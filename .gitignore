@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.pgdata/
+.env
+.env.*
+!.env.example
+.vscode/
+.DS_Store
+.claude/
