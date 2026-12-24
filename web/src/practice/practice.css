@@ -1,0 +1,170 @@
+.practice {
+  display: grid;
+  grid-template-areas: 'picker' 'counter' 'board' 'outcome' 'controls' 'settings';
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  width: min(100%, 34rem);
+  margin: 0 auto;
+}
+
+/* The parts of a game are laid out directly in the page grid. */
+.play {
+  display: contents;
+}
+
+.picker {
+  grid-area: picker;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.picker h2 {
+  font-size: var(--text-l);
+}
+
+.picker-list {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.picker-list button {
+  min-width: 2.75rem;
+  min-height: 2.5rem;
+  font-weight: 700;
+}
+
+.picker-list button[aria-pressed='true'] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.counter {
+  grid-area: counter;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--color-ink-soft);
+}
+
+.counter strong {
+  color: var(--color-ink);
+}
+
+.pips {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
+}
+
+.pip {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--color-ink-soft);
+  border-radius: 3px;
+  transform: rotate(45deg);
+}
+
+.pip-used {
+  background: var(--color-wrong);
+  border-color: var(--color-wrong);
+}
+
+.play-board {
+  grid-area: board;
+}
+
+.outcome {
+  grid-area: outcome;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 1.5rem;
+  font-weight: 700;
+}
+
+.outcome-finished,
+.outcome-failed {
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.outcome-failed {
+  border-color: var(--color-wrong);
+}
+
+.play-controls {
+  grid-area: controls;
+}
+
+.settings {
+  grid-area: settings;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.hint {
+  font-size: var(--text-s);
+  color: var(--color-ink-soft);
+}
+
+/* Wide screens, and phones on their side: the board on the left, everything else beside it. */
+@media (min-width: 52rem), (orientation: landscape) and (min-width: 34rem) {
+  .practice {
+    --board-size: min(100vw - 18rem, 100dvh - 5.5rem, 36rem);
+    width: fit-content;
+    max-width: 100%;
+    grid-template-columns: var(--board-size) minmax(15rem, 20rem);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      'board picker'
+      'board counter'
+      'board outcome'
+      'board controls'
+      'board settings';
+    column-gap: var(--space-4);
+  }
+
+  .picker {
+    flex-wrap: wrap;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .practice {
+    --board-size: min(100vw - 17.5rem, 100dvh - 1rem);
+  }
+
+  .settings {
+    margin-top: 0;
+  }
+
+  .practice .key {
+    min-height: 2.75rem;
+  }
+}
