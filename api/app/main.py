@@ -1,3 +1,6 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -6,9 +9,26 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.db import get_session
+from app.errors import install_error_handlers
+from app.identity.routes import router as identity_router
+from app.origin import OriginCheckMiddleware
 
-app = FastAPI(title="Sudoku4Two API")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    if settings.app_env != "development":
+        logging.getLogger(__name__).warning(
+            "No email provider is configured: password reset emails will not be sent."
+        )
+    yield
+
+
+app = FastAPI(title="Sudoku4Two API", lifespan=lifespan)
+install_error_handlers(app)
+app.add_middleware(OriginCheckMiddleware)
+app.include_router(identity_router)
 
 
 class Health(BaseModel):

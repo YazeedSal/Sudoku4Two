@@ -25,8 +25,8 @@ in `app.main`. The server writes its own routes with the same paths, models and 
 - **Notes:** 81 numbers, one per cell. Digit `d` is bit `d - 1`: notes 1 and 3 are `0b101` = 5.
 - **Times** are UTC (`2026-12-24T12:00:00Z`). **Durations** are whole milliseconds.
 - Every field is always present; "no value" is `null`. Unknown fields are rejected.
-- A browser never says who it is, how long it took, or what it scored. The server knows.
-  Accounts and guest identity are a later task.
+- A browser never says who it is, how long it took, or what it scored. The server knows who
+  from the session cookie (see Identity).
 - The solution is in no message. The server only says which entered cells are `wrong`, and not
   even that in a solo game that hides mistakes.
 
@@ -50,15 +50,60 @@ Every error is `{"error": {"code", "message", "fields"}}`.
 
 | Status | Codes |
 |---|---|
-| 401 | `unauthorized` |
-| 403 | `forbidden` |
+| 400 | `invalid_token` |
+| 401 | `unauthorized`, `invalid_credentials` (sign-in) |
+| 403 | `forbidden`, `invalid_credentials` (wrong current password) |
 | 404 | `not_found` |
-| 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused` |
+| 405 | `method_not_allowed` |
+| 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused`, `username_taken`, `email_taken`, `already_signed_in` |
 | 422 | `validation_error` |
 | 429 | `rate_limited` |
 | 500 | `internal_error` |
+| 503 | `service_unavailable` |
 
-FastAPI's default errors have another shape, so the server needs exception handlers for this one.
+`fields` names the invalid fields. Errors never repeat what was sent.
+
+## Identity
+
+| Call | Body | Returns |
+|---|---|---|
+| `POST /api/auth/guest` | | 201 `Me`, or 200 if already signed in |
+| `GET /api/auth/me` | | `Me` |
+| `PATCH /api/auth/me` | `{new_display_name}` | `Me` |
+| `POST /api/auth/sign-up` | `{username, email, password}` | 201 `Me` |
+| `POST /api/auth/sign-in` | `{identifier, password}` | `Me` |
+| `POST /api/auth/sign-out` | | `Done` |
+| `POST /api/auth/sign-out-all` | | `Done` |
+| `POST /api/auth/password` | `{current_password, new_password}` | `Me` |
+| `POST /api/auth/password-reset` | `{email}` | 202 `Done` |
+| `POST /api/auth/password-reset/confirm` | `{token, new_password}` | `Done` |
+| `POST /api/auth/delete` | `{password}` | `Done` |
+
+- The session is an HttpOnly cookie that the browser handles. The website never sees it.
+- Every request that changes something, and the WebSocket handshake, needs an `Origin` header
+  from an allowed origin. Browsers send it by themselves; other clients must add it.
+- A visitor starts with `GET /api/auth/me`; on 401, `POST /api/auth/guest`.
+- Signing up as a guest keeps the same `user_id` and display name. Signing in to another account
+  from a guest session leaves the guest's progress with the guest; nothing is merged.
+- `identifier` is an email or a username, without surrounding spaces.
+- Changing the password ends all other sessions. Resetting it ends all sessions.
+- The reset link is `PUBLIC_URL/reset-password#token=...`. The website reads the token after `#`
+  and sends it to `password-reset/confirm`.
+- `password-reset` answers the same whether or not the email has an account. `sign-up` does say
+  `email_taken`: without email confirmation it could not hide that anyway.
+- A 429 has a `Retry-After` header in seconds.
+
+| Limited | Attempts |
+|---|---|
+| New guests, per address | 20 an hour |
+| Sign-up, per address | 10 an hour |
+| Sign-in: per address / per address and name / per name | 30 / 10 / 50 in 15 minutes |
+| Reset request: per address / per email | 10 / 3 an hour |
+| Reset confirm, per address | 20 an hour |
+| Current password (change, delete), per user | 10 in 15 minutes |
+
+The limits are kept in the server process (see `api/app/identity/ratelimit.py`, also for which
+client address is used behind a proxy).
 
 ## Live connection
 
