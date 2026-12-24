@@ -1,5 +1,7 @@
 # Sudoku4Two
 
+[![CI](https://github.com/YazeedSal/Sudoku4Two/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YazeedSal/Sudoku4Two/actions/workflows/ci.yml)
+
 Sudoku alone, racing a friend on the same grid, or solving one grid together.
 
 ## Layout
