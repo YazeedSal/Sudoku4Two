@@ -128,6 +128,12 @@ A refused connection gets `error`: `room_full` (a third player), `not_found`, or
 - A client applies `move_accepted` only if its `seq` is the last one plus 1. A lower or equal
   `seq` is old: ignore its changes. A higher one means something was missed: reconnect.
 - `changes` lists every cell the move touched, as it is now.
+- `set` replaces whatever digit the player entered before; it does not need a `clear` first. It also
+  removes the cell's own notes, and that digit's note from every cell in the same row, column or box.
+- `cell_filled` is only for `toggle_note` on a cell that holds a digit. Changing a given is `given_cell`.
+- A move that changes nothing (the digit already there, clearing an empty cell) is accepted with
+  empty `changes`, and never counts as another mistake.
+- Every `set` of a wrong digit counts as one mistake. Removing the digit does not take it back.
 
 ## Flows
 
