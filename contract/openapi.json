@@ -1,0 +1,1156 @@
+{
+  "components": {
+    "schemas": {
+      "BoardState": {
+        "additionalProperties": false,
+        "description": "One board. It never says what the correct digits are.",
+        "properties": {
+          "grid": {
+            "$ref": "#/components/schemas/Grid"
+          },
+          "notes": {
+            "$ref": "#/components/schemas/Notes"
+          },
+          "puzzle": {
+            "$ref": "#/components/schemas/Grid"
+          },
+          "wrong_cells": {
+            "items": {
+              "$ref": "#/components/schemas/CellIndex"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "puzzle",
+          "grid",
+          "notes",
+          "wrong_cells"
+        ],
+        "title": "BoardState",
+        "type": "object"
+      },
+      "CellIndex": {
+        "description": "0-80, row * 9 + column.",
+        "maximum": 80.0,
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "CellState": {
+        "additionalProperties": false,
+        "description": "A cell as it is after a move.",
+        "properties": {
+          "cell": {
+            "$ref": "#/components/schemas/CellIndex"
+          },
+          "digit": {
+            "$ref": "#/components/schemas/CellValue"
+          },
+          "notes": {
+            "$ref": "#/components/schemas/NoteMask"
+          },
+          "wrong": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cell",
+          "digit",
+          "notes",
+          "wrong"
+        ],
+        "title": "CellState",
+        "type": "object"
+      },
+      "CellValue": {
+        "description": "0 is empty.",
+        "maximum": 9.0,
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "ClearCell": {
+        "additionalProperties": false,
+        "description": "Removes the digit and the notes of a cell.",
+        "properties": {
+          "cell": {
+            "$ref": "#/components/schemas/CellIndex"
+          },
+          "kind": {
+            "const": "clear",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cell",
+          "kind"
+        ],
+        "title": "ClearCell",
+        "type": "object"
+      },
+      "Count": {
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "CreateRoomRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RoomMode"
+          }
+        },
+        "required": [
+          "mode",
+          "difficulty"
+        ],
+        "title": "CreateRoomRequest",
+        "type": "object"
+      },
+      "Difficulty": {
+        "enum": [
+          "easy",
+          "medium",
+          "hard",
+          "expert"
+        ],
+        "type": "string"
+      },
+      "Digit": {
+        "maximum": 9.0,
+        "minimum": 1.0,
+        "type": "integer"
+      },
+      "DurationMs": {
+        "description": "Milliseconds.",
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "ErrorCode": {
+        "anyOf": [
+          {
+            "enum": [
+              "validation_error",
+              "unauthorized",
+              "forbidden",
+              "not_found",
+              "room_full",
+              "not_joined",
+              "internal_error"
+            ],
+            "type": "string"
+          },
+          {
+            "$ref": "#/components/schemas/MoveRejectReason"
+          }
+        ]
+      },
+      "ErrorInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "fields"
+        ],
+        "title": "ErrorInfo",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorInfo"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "FieldError": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ],
+        "title": "FieldError",
+        "type": "object"
+      },
+      "FilledCount": {
+        "description": "Cells that are not givens and hold a digit, right or wrong.",
+        "maximum": 81.0,
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "GameStatus": {
+        "enum": [
+          "waiting",
+          "countdown",
+          "active",
+          "finished",
+          "abandoned"
+        ],
+        "type": "string"
+      },
+      "Grid": {
+        "description": "81 characters, row by row; 0 is empty, 1-9 are digits.",
+        "maxLength": 81,
+        "minLength": 81,
+        "pattern": "^[0-9]{81}$",
+        "type": "string"
+      },
+      "Id": {
+        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+        "type": "string"
+      },
+      "JoinCode": {
+        "description": "6 upper-case letters and digits, without I, L, O, 0 and 1.",
+        "pattern": "^[A-HJKMNP-Z2-9]{6}$",
+        "type": "string"
+      },
+      "LevelPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LevelSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "page_size": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Count"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "title": "LevelPage",
+        "type": "object"
+      },
+      "LevelSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "level_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "number": {
+            "minimum": 1.0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level_id",
+          "difficulty",
+          "number"
+        ],
+        "title": "LevelSummary",
+        "type": "object"
+      },
+      "MoveAction": {
+        "discriminator": {
+          "mapping": {
+            "clear": "#/components/schemas/ClearCell",
+            "set": "#/components/schemas/SetDigit",
+            "toggle_note": "#/components/schemas/ToggleNote"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SetDigit"
+          },
+          {
+            "$ref": "#/components/schemas/ClearCell"
+          },
+          {
+            "$ref": "#/components/schemas/ToggleNote"
+          }
+        ]
+      },
+      "MoveId": {
+        "description": "Chosen by the client, unique per move (a UUID fits). Reused only to resend.",
+        "pattern": "^[A-Za-z0-9_-]{8,64}$",
+        "type": "string"
+      },
+      "MoveRejectReason": {
+        "enum": [
+          "game_not_active",
+          "game_paused",
+          "given_cell",
+          "cell_filled",
+          "move_id_reused",
+          "rate_limited"
+        ],
+        "type": "string"
+      },
+      "NoteMask": {
+        "description": "Pencil notes of one cell as bits: digit d is bit (d - 1). 0 is no notes.",
+        "maximum": 511.0,
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "Notes": {
+        "description": "One NoteMask per cell, by CellIndex.",
+        "items": {
+          "$ref": "#/components/schemas/NoteMask"
+        },
+        "maxItems": 81,
+        "minItems": 81,
+        "type": "array"
+      },
+      "Outcome": {
+        "enum": [
+          "won",
+          "lost",
+          "solved",
+          "gave_up",
+          "abandoned"
+        ],
+        "type": "string"
+      },
+      "PlayerResult": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_ms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DurationMs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filled_cells": {
+            "$ref": "#/components/schemas/FilledCount"
+          },
+          "mistakes": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "player_id": {
+            "$ref": "#/components/schemas/Id"
+          }
+        },
+        "required": [
+          "player_id",
+          "outcome",
+          "filled_cells",
+          "mistakes",
+          "duration_ms"
+        ],
+        "title": "PlayerResult",
+        "type": "object"
+      },
+      "Room": {
+        "additionalProperties": false,
+        "description": "A room, seen from outside. It carries no puzzle.",
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "game_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "join_code": {
+            "$ref": "#/components/schemas/JoinCode"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RoomMode"
+          },
+          "player_count": {
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GameStatus"
+          }
+        },
+        "required": [
+          "game_id",
+          "join_code",
+          "mode",
+          "difficulty",
+          "status",
+          "player_count"
+        ],
+        "title": "Room",
+        "type": "object"
+      },
+      "RoomMode": {
+        "enum": [
+          "race",
+          "coop"
+        ],
+        "type": "string"
+      },
+      "Seq": {
+        "description": "Number of accepted moves applied to the board the receiver sees.",
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "SetDigit": {
+        "additionalProperties": false,
+        "properties": {
+          "cell": {
+            "$ref": "#/components/schemas/CellIndex"
+          },
+          "digit": {
+            "$ref": "#/components/schemas/Digit"
+          },
+          "kind": {
+            "const": "set",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cell",
+          "digit",
+          "kind"
+        ],
+        "title": "SetDigit",
+        "type": "object"
+      },
+      "SoloGame": {
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "$ref": "#/components/schemas/BoardState"
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "elapsed_ms": {
+            "$ref": "#/components/schemas/DurationMs"
+          },
+          "filled_cells": {
+            "$ref": "#/components/schemas/FilledCount"
+          },
+          "game_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "level_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "mistakes": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seq": {
+            "$ref": "#/components/schemas/Seq"
+          },
+          "started_at": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "finished",
+              "abandoned"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id",
+          "level_id",
+          "difficulty",
+          "status",
+          "paused",
+          "seq",
+          "board",
+          "mistakes",
+          "filled_cells",
+          "elapsed_ms",
+          "started_at",
+          "result"
+        ],
+        "title": "SoloGame",
+        "type": "object"
+      },
+      "SoloMoveRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/MoveAction"
+          },
+          "move_id": {
+            "$ref": "#/components/schemas/MoveId"
+          }
+        },
+        "required": [
+          "move_id",
+          "action"
+        ],
+        "title": "SoloMoveRequest",
+        "type": "object"
+      },
+      "SoloMoveResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/CellState"
+            },
+            "type": "array"
+          },
+          "elapsed_ms": {
+            "$ref": "#/components/schemas/DurationMs"
+          },
+          "filled_cells": {
+            "$ref": "#/components/schemas/FilledCount"
+          },
+          "mistakes": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "move_id": {
+            "$ref": "#/components/schemas/MoveId"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seq": {
+            "$ref": "#/components/schemas/Seq"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GameStatus"
+          }
+        },
+        "required": [
+          "move_id",
+          "seq",
+          "changes",
+          "mistakes",
+          "filled_cells",
+          "status",
+          "elapsed_ms",
+          "result"
+        ],
+        "title": "SoloMoveResponse",
+        "type": "object"
+      },
+      "StartSoloGameRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "level_id": {
+            "$ref": "#/components/schemas/Id"
+          }
+        },
+        "required": [
+          "level_id"
+        ],
+        "title": "StartSoloGameRequest",
+        "type": "object"
+      },
+      "ToggleNote": {
+        "additionalProperties": false,
+        "properties": {
+          "cell": {
+            "$ref": "#/components/schemas/CellIndex"
+          },
+          "digit": {
+            "$ref": "#/components/schemas/Digit"
+          },
+          "kind": {
+            "const": "toggle_note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cell",
+          "digit",
+          "kind"
+        ],
+        "title": "ToggleNote",
+        "type": "object"
+      },
+      "UtcDatetime": {
+        "format": "date-time",
+        "type": "string"
+      }
+    }
+  },
+  "info": {
+    "title": "Sudoku4Two API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/games": {
+      "post": {
+        "operationId": "startSoloGame",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartSoloGameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoloGame"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Start Solo Game"
+      }
+    },
+    "/api/games/{game_id}": {
+      "get": {
+        "operationId": "getGame",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoloGame"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Game"
+      }
+    },
+    "/api/games/{game_id}/moves": {
+      "post": {
+        "operationId": "submitMove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoloMoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoloMoveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Submit Move"
+      }
+    },
+    "/api/games/{game_id}/pause": {
+      "post": {
+        "operationId": "pauseGame",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoloGame"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Pause Game"
+      }
+    },
+    "/api/games/{game_id}/resume": {
+      "post": {
+        "operationId": "resumeGame",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoloGame"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Resume Game"
+      }
+    },
+    "/api/levels": {
+      "get": {
+        "operationId": "listLevels",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "difficulty",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Difficulty"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LevelPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "List Levels"
+      }
+    },
+    "/api/rooms": {
+      "post": {
+        "operationId": "createRoom",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoomRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Create Room"
+      }
+    },
+    "/api/rooms/{join_code}": {
+      "get": {
+        "operationId": "getRoomByCode",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "join_code",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/JoinCode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Room By Code"
+      }
+    }
+  }
+}

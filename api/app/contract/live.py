@@ -1,0 +1,240 @@
+"""Messages of the live (WebSocket) connection for race and co-op games.
+
+The connection is opened at LIVE_PATH. The server knows the game from the path
+and the player from the connection, so messages never say who sent them.
+"""
+
+from typing import Annotated, Literal, Self
+
+from pydantic import Field, StrictBool, TypeAdapter, model_validator
+
+from app.contract.common import (
+    BoardState,
+    CellIndex,
+    CellState,
+    ContractModel,
+    Count,
+    Difficulty,
+    DurationMs,
+    ErrorCode,
+    FilledCount,
+    GameStatus,
+    Id,
+    JoinCode,
+    MoveAction,
+    MoveId,
+    MoveRejectReason,
+    PlayerResult,
+    RoomMode,
+    Seq,
+    UtcDatetime,
+)
+
+LIVE_PATH = "/api/live/{game_id}"
+
+type PingId = Annotated[int, Field(strict=True, ge=0)]
+
+# --- Client to server ------------------------------------------------------
+
+
+class Join(ContractModel):
+    """Must be the first message on every connection."""
+
+    type: Literal["join"]
+    last_seq: Seq | None
+    """Null on the first join, otherwise the last seq the client applied."""
+
+
+class Ready(ContractModel):
+    type: Literal["ready"]
+    ready: StrictBool
+
+
+class Move(ContractModel):
+    type: Literal["move"]
+    move_id: MoveId
+    action: MoveAction
+
+
+class Cursor(ContractModel):
+    """Co-op only."""
+
+    type: Literal["cursor"]
+    cell: CellIndex | None
+
+
+class GiveUp(ContractModel):
+    type: Literal["give_up"]
+
+
+class Ping(ContractModel):
+    type: Literal["ping"]
+    ping_id: PingId
+
+
+type ClientMessage = Annotated[
+    Join | Ready | Move | Cursor | GiveUp | Ping, Field(discriminator="type")
+]
+
+# --- Server to client ------------------------------------------------------
+
+
+class PlayerInfo(ContractModel):
+    player_id: Id
+    """Identifies a seat in this game. Not an account id."""
+    display_name: str
+    connected: StrictBool
+    ready: StrictBool
+
+
+class Progress(ContractModel):
+    """All that a player in a race learns about the other's board: counts."""
+
+    player_id: Id
+    filled_cells: FilledCount
+    mistakes: Count
+
+
+class Joined(ContractModel):
+    type: Literal["joined"] = "joined"
+    game_id: Id
+    join_code: JoinCode
+    mode: RoomMode
+    difficulty: Difficulty
+    you: Id
+    """The receiver's player_id."""
+    players: list[PlayerInfo] = Field(max_length=2)
+
+
+class State(ContractModel):
+    """Full snapshot. The client replaces what it has with it."""
+
+    type: Literal["state"] = "state"
+    seq: Seq
+    status: GameStatus
+    players: list[PlayerInfo] = Field(max_length=2)
+    board: BoardState | None
+    """Race: the receiver's own board. Co-op: the shared one. Null before the start."""
+    mistakes: Count
+    """Race: the receiver's own. Co-op: the team's."""
+    opponents: list[Progress] = Field(max_length=1)
+    """Race only, empty in co-op."""
+    starts_at: UtcDatetime | None
+    """Set from the countdown on."""
+    server_time: UtcDatetime
+    elapsed_ms: DurationMs
+    results: list[PlayerResult] | None
+    """Set once the status is finished or abandoned."""
+
+    @model_validator(mode="after")
+    def no_board_before_start(self) -> Self:
+        if self.status in ("waiting", "countdown") and self.board is not None:
+            raise ValueError("the puzzle must not be sent before the game starts")
+        return self
+
+
+class PlayerJoined(ContractModel):
+    type: Literal["player_joined"] = "player_joined"
+    player: PlayerInfo
+
+
+class PlayerLeft(ContractModel):
+    """The player's connection is gone. The seat stays theirs."""
+
+    type: Literal["player_left"] = "player_left"
+    player_id: Id
+
+
+class PlayerReconnected(ContractModel):
+    type: Literal["player_reconnected"] = "player_reconnected"
+    player_id: Id
+
+
+class PlayerReady(ContractModel):
+    type: Literal["player_ready"] = "player_ready"
+    player_id: Id
+    ready: StrictBool
+
+
+class Countdown(ContractModel):
+    type: Literal["countdown"] = "countdown"
+    starts_at: UtcDatetime
+    server_time: UtcDatetime
+    """Server clock when sent, to correct for a wrong client clock."""
+
+
+class MoveAccepted(ContractModel):
+    """Race: sent only to the player who moved. Co-op: sent to both."""
+
+    type: Literal["move_accepted"] = "move_accepted"
+    seq: Seq
+    move_id: MoveId
+    player_id: Id
+    """Who made the move."""
+    changes: list[CellState]
+    mistakes: Count
+    filled_cells: FilledCount
+
+
+class MoveRejected(ContractModel):
+    """Sent only to the player who tried the move. Nothing changed."""
+
+    type: Literal["move_rejected"] = "move_rejected"
+    move_id: MoveId
+    reason: MoveRejectReason
+
+
+class OpponentProgress(Progress):
+    """Race only."""
+
+    type: Literal["opponent_progress"] = "opponent_progress"
+
+
+class PartnerCursor(ContractModel):
+    """Co-op only, never sent in a race."""
+
+    type: Literal["partner_cursor"] = "partner_cursor"
+    player_id: Id
+    cell: CellIndex | None
+
+
+class Finished(ContractModel):
+    type: Literal["finished"] = "finished"
+    status: Literal["finished", "abandoned"]
+    results: list[PlayerResult] = Field(max_length=2)
+
+
+class ErrorMessage(ContractModel):
+    """A message could not be handled. Moves are refused with move_rejected."""
+
+    type: Literal["error"] = "error"
+    code: ErrorCode
+    message: str
+
+
+class Pong(ContractModel):
+    type: Literal["pong"] = "pong"
+    ping_id: PingId
+    server_time: UtcDatetime
+
+
+type ServerMessage = Annotated[
+    Joined
+    | State
+    | PlayerJoined
+    | PlayerLeft
+    | PlayerReconnected
+    | PlayerReady
+    | Countdown
+    | MoveAccepted
+    | MoveRejected
+    | OpponentProgress
+    | PartnerCursor
+    | Finished
+    | ErrorMessage
+    | Pong,
+    Field(discriminator="type"),
+]
+
+client_message: TypeAdapter[ClientMessage] = TypeAdapter(ClientMessage)
+server_message: TypeAdapter[ServerMessage] = TypeAdapter(ServerMessage)
