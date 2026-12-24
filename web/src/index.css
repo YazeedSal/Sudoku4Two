@@ -1,4 +1,119 @@
+/* Every colour, space and type size is defined here. */
 :root {
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+
+  --color-page: #f5f1e8;
+  --color-surface: #fffdf8;
+  --color-ink: #1c2233;
+  --color-ink-soft: #545b6d;
+  --color-given: #141927;
+  --color-entry: #1a52a8;
+  --color-partner: #9c2a64;
+  --color-note: #4d5467;
+  --color-wrong: #b0201a;
+  --color-cell-line: #cfc9ba;
+  --color-box-line: #1c2233;
+  --color-key-edge: #8d8778;
+  --color-peer: #efebfa;
+  --color-same: #d8cff8;
+  --color-selected: #ffd15c;
+  --color-accent: #5537c8;
+  --color-on-accent: #ffffff;
+  --color-focus: #5537c8;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1.25rem;
+
+  --font: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif;
+  --text-s: 0.8125rem;
+  --text-m: 1rem;
+  --text-l: 1.25rem;
+  --text-xl: 1.5rem;
+
+  --radius-m: 0.625rem;
+  --line-box: 2px;
+
+  font-family: var(--font);
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #12141c;
+    --color-surface: #1b1e2a;
+    --color-ink: #f0eee6;
+    --color-ink-soft: #b1b5c6;
+    --color-given: #ffffff;
+    --color-entry: #93bcff;
+    --color-partner: #ff9ccc;
+    --color-note: #c0c4d4;
+    --color-wrong: #ff948a;
+    --color-cell-line: #3b4054;
+    --color-box-line: #c3c6d8;
+    --color-key-edge: #5f6580;
+    --color-peer: #282b3f;
+    --color-same: #43397a;
+    --color-selected: #533c00;
+    --color-accent: #b5a2ff;
+    --color-on-accent: #17122e;
+    --color-focus: #ffd15c;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+/* A flat key with a solid edge that sinks when pressed. */
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-key-edge);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-m);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
