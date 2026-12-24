@@ -24,6 +24,8 @@ from app.contract.common import (
     UtcDatetime,
 )
 
+type SoloStatus = Literal["active", "finished", "abandoned"]
+
 
 class FieldError(ContractModel):
     field: str
@@ -71,7 +73,7 @@ class SoloGame(ContractModel):
     game_id: Id
     level_id: Id
     difficulty: Difficulty
-    status: Literal["active", "finished", "abandoned"]
+    status: SoloStatus
     paused: StrictBool
     seq: Seq
     board: BoardState
@@ -96,7 +98,7 @@ class SoloMoveResponse(ContractModel):
     changes: list[CellState]
     mistakes: Count
     filled_cells: FilledCount
-    status: GameStatus
+    status: SoloStatus
     elapsed_ms: DurationMs
     result: PlayerResult | None
 

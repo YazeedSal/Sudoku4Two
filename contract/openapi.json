@@ -497,12 +497,7 @@
             "$ref": "#/components/schemas/UtcDatetime"
           },
           "status": {
-            "enum": [
-              "active",
-              "finished",
-              "abandoned"
-            ],
-            "type": "string"
+            "$ref": "#/components/schemas/SoloStatus"
           }
         },
         "required": [
@@ -574,7 +569,7 @@
             "$ref": "#/components/schemas/Seq"
           },
           "status": {
-            "$ref": "#/components/schemas/GameStatus"
+            "$ref": "#/components/schemas/SoloStatus"
           }
         },
         "required": [
@@ -589,6 +584,14 @@
         ],
         "title": "SoloMoveResponse",
         "type": "object"
+      },
+      "SoloStatus": {
+        "enum": [
+          "active",
+          "finished",
+          "abandoned"
+        ],
+        "type": "string"
       },
       "StartSoloGameRequest": {
         "additionalProperties": false,

@@ -81,6 +81,11 @@ export type Seq = number;
 export type UtcDatetime = string;
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SoloStatus".
+ */
+export type SoloStatus = "active" | "finished" | "abandoned";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "MoveAction".
  */
 export type MoveAction = SetDigit | ClearCell | ToggleNote;
@@ -105,11 +110,6 @@ export type MoveId = string;
 export type CellValue = number;
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
- * via the `definition` "GameStatus".
- */
-export type GameStatus = "waiting" | "countdown" | "active" | "finished" | "abandoned";
-/**
- * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "RoomMode".
  */
 export type RoomMode = "race" | "coop";
@@ -120,6 +120,11 @@ export type RoomMode = "race" | "coop";
  * via the `definition` "JoinCode".
  */
 export type JoinCode = string;
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "GameStatus".
+ */
+export type GameStatus = "waiting" | "countdown" | "active" | "finished" | "abandoned";
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "ErrorCode".
@@ -240,7 +245,7 @@ export interface SoloGame {
   result: PlayerResult | null;
   seq: Seq;
   started_at: UtcDatetime;
-  status: "active" | "finished" | "abandoned";
+  status: SoloStatus;
 }
 /**
  * One board. It never says what the correct digits are.
@@ -313,7 +318,7 @@ export interface SoloMoveResponse {
   move_id: MoveId;
   result: PlayerResult | null;
   seq: Seq;
-  status: GameStatus;
+  status: SoloStatus;
 }
 /**
  * A cell as it is after a move.
