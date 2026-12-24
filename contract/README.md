@@ -1,1 +1,129 @@
-Shared API and live message contract between web/ and api/. See the README.
+# The contract
+
+What the website and the server say to each other. Both are built from it, so change it first.
+
+| File | What it is |
+|---|---|
+| `api/app/contract/` | **The source of truth** (Pydantic models) |
+| `contract/openapi.json` | REST schema, generated |
+| `contract/live.schema.json` | WebSocket message schema, generated |
+| `web/src/contract/rest.ts`, `live.ts` | TypeScript types, generated |
+
+## Changing it
+
+1. Edit the models in `api/app/contract/`. REST endpoints are declared in `routes.py`.
+2. Run `make contract`.
+3. Add examples to `api/tests/contract/`, then run `make test lint contract-check`.
+4. Commit the models and the generated files together.
+
+Never edit generated files. `routes.py` exists only to build `openapi.json`: it is never mounted
+in `app.main`. The server writes its own routes with the same paths, models and status codes.
+
+## Conventions
+
+- **Grid:** 81 characters, row by row, `0` for empty. Cell index 0-80 = `row * 9 + column`.
+- **Notes:** 81 numbers, one per cell. Digit `d` is bit `d - 1`: notes 1 and 3 are `0b101` = 5.
+- **Times** are UTC (`2026-12-24T12:00:00Z`). **Durations** are whole milliseconds.
+- Every field is always present; "no value" is `null`. Unknown fields are rejected.
+- A browser never says who it is, how long it took, or what it scored. The server knows.
+  Accounts and guest identity are a later task.
+- The solution is in no message. The server only says which entered cells are `wrong`.
+
+## REST
+
+| Call | Body | Returns |
+|---|---|---|
+| `GET /api/levels?difficulty=&page=&page_size=` | | `LevelPage` |
+| `POST /api/games` | `{level_id}` | 201 `SoloGame` |
+| `GET /api/games/{game_id}` | | `SoloGame` |
+| `POST /api/games/{game_id}/moves` | `{move_id, action}` | `SoloMoveResponse` |
+| `POST /api/games/{game_id}/pause` | | `SoloGame` |
+| `POST /api/games/{game_id}/resume` | | `SoloGame` |
+| `POST /api/rooms` | `{mode, difficulty}` | 201 `Room` |
+| `GET /api/rooms/{join_code}` | | `Room` |
+
+An action is `{"kind": "set", "cell", "digit"}`, `{"kind": "clear", "cell"}` or
+`{"kind": "toggle_note", "cell", "digit"}`.
+
+Every error is `{"error": {"code", "message", "fields"}}`.
+
+| Status | Codes |
+|---|---|
+| 401 | `unauthorized` |
+| 403 | `forbidden` |
+| 404 | `not_found` |
+| 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused` |
+| 422 | `validation_error` |
+| 429 | `rate_limited` |
+| 500 | `internal_error` |
+
+FastAPI's default errors have another shape, so the server needs exception handlers for this one.
+
+## Live connection
+
+`/api/live/{game_id}`, one JSON message per frame, told apart by `type`.
+
+| Client sends | Server sends |
+|---|---|
+| `join`, `ready`, `move`, `cursor`, `give_up`, `ping` | `joined`, `state`, `player_joined`, `player_left`, `player_reconnected`, `player_ready`, `countdown`, `move_accepted`, `move_rejected`, `opponent_progress`, `partner_cursor`, `finished`, `error`, `pong` |
+
+A refused connection gets `error`: `room_full` (a third player), `not_found`, or `not_joined`
+(something sent before `join`).
+
+`ping` carries a `ping_id`, which the `pong` repeats. Race and co-op only; solo uses REST.
+
+### Rules for moves
+
+- `move_id` is new for every move. Sending the same move again is safe: the server does not apply
+  it twice, and answers with the original `move_accepted` (same `seq`). The same id with a
+  different action is rejected with `move_id_reused`.
+- `seq` counts the accepted moves on the board **you** see: your own in a race, the shared one in
+  co-op. It starts at 0 and goes up by 1.
+- A client applies `move_accepted` only if its `seq` is the last one plus 1. A lower or equal
+  `seq` is old: ignore its changes. A higher one means something was missed: reconnect.
+- `changes` lists every cell the move touched, as it is now.
+
+## Flows
+
+### Solo game
+
+1. `GET /api/levels?difficulty=easy`, pick a level, `POST /api/games`.
+2. Each move: `POST .../moves`. Apply `changes`, show `mistakes`.
+3. `pause` and `resume` as needed; `elapsed_ms` does not count pauses. Repeating either is harmless.
+4. To continue later: `GET /api/games/{game_id}`.
+5. When `status` is `finished`, `result` is filled.
+
+### Race
+
+1. A player calls `POST /api/rooms` with `mode: "race"` and shares the `join_code`.
+2. The friend looks it up with `GET /api/rooms/{join_code}`.
+3. Both connect and send `join`. Each gets `joined`, then `state` (no board yet).
+   The first player also gets `player_joined`.
+4. Both send `ready`; the other sees `player_ready`.
+5. Both get `countdown` with `starts_at`. Use `server_time` to correct the local clock.
+6. At the start, both get `state` with `status: "active"` and the puzzle.
+7. A mover gets `move_accepted` or `move_rejected`. The other gets only `opponent_progress`:
+   two counts, never digits or cells.
+8. First to complete the grid wins. Both get `finished`. `give_up` makes the other the winner.
+
+In a race the server never sends `partner_cursor`, or a `move_accepted` for the other's move.
+The message shapes cannot enforce who receives what: the server must, and test it.
+
+### Co-op
+
+Steps 1-6 as above with `mode: "coop"`; there is one shared board.
+
+7. `move_accepted` goes to **both** players; `player_id` says who moved. `move_rejected` goes only
+   to the mover. Moves are applied in the order the server receives them.
+8. `cursor` from one player arrives at the other as `partner_cursor`.
+9. When the grid is complete, both get `finished` with outcome `solved`.
+
+### Reconnecting
+
+1. Connect again and send `join` with `last_seq` (the last `seq` applied).
+2. You get `joined`, then a full `state`. Replace everything with it. The others get
+   `player_reconnected` (they got `player_left` when you dropped).
+3. Resend any move that was never answered, with the same `move_id`.
+
+The server may later use `last_seq` to send only what was missed; for now it always sends `state`.
+The partner's cursor is not in `state`: it returns when they next move it.

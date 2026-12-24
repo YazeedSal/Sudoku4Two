@@ -1,0 +1,1070 @@
+{
+  "$defs": {
+    "BoardState": {
+      "additionalProperties": false,
+      "description": "One board. It never says what the correct digits are.",
+      "properties": {
+        "grid": {
+          "$ref": "#/$defs/Grid"
+        },
+        "notes": {
+          "$ref": "#/$defs/Notes"
+        },
+        "puzzle": {
+          "$ref": "#/$defs/Grid"
+        },
+        "wrong_cells": {
+          "items": {
+            "$ref": "#/$defs/CellIndex"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "puzzle",
+        "grid",
+        "notes",
+        "wrong_cells"
+      ],
+      "title": "BoardState",
+      "type": "object"
+    },
+    "CellIndex": {
+      "description": "0-80, row * 9 + column.",
+      "maximum": 80,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "CellState": {
+      "additionalProperties": false,
+      "description": "A cell as it is after a move.",
+      "properties": {
+        "cell": {
+          "$ref": "#/$defs/CellIndex"
+        },
+        "digit": {
+          "$ref": "#/$defs/CellValue"
+        },
+        "notes": {
+          "$ref": "#/$defs/NoteMask"
+        },
+        "wrong": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "cell",
+        "digit",
+        "notes",
+        "wrong"
+      ],
+      "title": "CellState",
+      "type": "object"
+    },
+    "CellValue": {
+      "description": "0 is empty.",
+      "maximum": 9,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "ClearCell": {
+      "additionalProperties": false,
+      "description": "Removes the digit and the notes of a cell.",
+      "properties": {
+        "cell": {
+          "$ref": "#/$defs/CellIndex"
+        },
+        "kind": {
+          "const": "clear",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell",
+        "kind"
+      ],
+      "title": "ClearCell",
+      "type": "object"
+    },
+    "ClientMessage": {
+      "discriminator": {
+        "mapping": {
+          "cursor": "#/$defs/Cursor",
+          "give_up": "#/$defs/GiveUp",
+          "join": "#/$defs/Join",
+          "move": "#/$defs/Move",
+          "ping": "#/$defs/Ping",
+          "ready": "#/$defs/Ready"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Join"
+        },
+        {
+          "$ref": "#/$defs/Ready"
+        },
+        {
+          "$ref": "#/$defs/Move"
+        },
+        {
+          "$ref": "#/$defs/Cursor"
+        },
+        {
+          "$ref": "#/$defs/GiveUp"
+        },
+        {
+          "$ref": "#/$defs/Ping"
+        }
+      ]
+    },
+    "Count": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "Countdown": {
+      "additionalProperties": false,
+      "properties": {
+        "server_time": {
+          "$ref": "#/$defs/UtcDatetime"
+        },
+        "starts_at": {
+          "$ref": "#/$defs/UtcDatetime"
+        },
+        "type": {
+          "const": "countdown",
+          "default": "countdown",
+          "type": "string"
+        }
+      },
+      "required": [
+        "server_time",
+        "starts_at",
+        "type"
+      ],
+      "title": "Countdown",
+      "type": "object"
+    },
+    "Cursor": {
+      "additionalProperties": false,
+      "description": "Co-op only.",
+      "properties": {
+        "cell": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CellIndex"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "const": "cursor",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell",
+        "type"
+      ],
+      "title": "Cursor",
+      "type": "object"
+    },
+    "Difficulty": {
+      "enum": [
+        "easy",
+        "medium",
+        "hard",
+        "expert"
+      ],
+      "type": "string"
+    },
+    "Digit": {
+      "maximum": 9,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "DurationMs": {
+      "description": "Milliseconds.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "ErrorCode": {
+      "anyOf": [
+        {
+          "enum": [
+            "validation_error",
+            "unauthorized",
+            "forbidden",
+            "not_found",
+            "room_full",
+            "not_joined",
+            "internal_error"
+          ],
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/MoveRejectReason"
+        }
+      ]
+    },
+    "ErrorMessage": {
+      "additionalProperties": false,
+      "description": "A message could not be handled. Moves are refused with move_rejected.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "type": "string"
+        },
+        "type": {
+          "const": "error",
+          "default": "error",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "type"
+      ],
+      "title": "ErrorMessage",
+      "type": "object"
+    },
+    "FilledCount": {
+      "description": "Cells that are not givens and hold a digit, right or wrong.",
+      "maximum": 81,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "Finished": {
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "$ref": "#/$defs/PlayerResult"
+          },
+          "maxItems": 2,
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "finished",
+            "abandoned"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "finished",
+          "default": "finished",
+          "type": "string"
+        }
+      },
+      "required": [
+        "results",
+        "status",
+        "type"
+      ],
+      "title": "Finished",
+      "type": "object"
+    },
+    "GameMode": {
+      "enum": [
+        "solo",
+        "race",
+        "coop"
+      ],
+      "type": "string"
+    },
+    "GameStatus": {
+      "enum": [
+        "waiting",
+        "countdown",
+        "active",
+        "finished",
+        "abandoned"
+      ],
+      "type": "string"
+    },
+    "GiveUp": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "give_up",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "GiveUp",
+      "type": "object"
+    },
+    "Grid": {
+      "description": "81 characters, row by row; 0 is empty, 1-9 are digits.",
+      "maxLength": 81,
+      "minLength": 81,
+      "pattern": "^[0-9]{81}$",
+      "type": "string"
+    },
+    "Id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+    },
+    "Join": {
+      "additionalProperties": false,
+      "description": "Must be the first message on every connection.",
+      "properties": {
+        "last_seq": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Seq"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "const": "join",
+          "type": "string"
+        }
+      },
+      "required": [
+        "last_seq",
+        "type"
+      ],
+      "title": "Join",
+      "type": "object"
+    },
+    "JoinCode": {
+      "description": "6 upper-case letters and digits, without I, L, O, 0 and 1.",
+      "pattern": "^[A-HJKMNP-Z2-9]{6}$",
+      "type": "string"
+    },
+    "Joined": {
+      "additionalProperties": false,
+      "properties": {
+        "difficulty": {
+          "$ref": "#/$defs/Difficulty"
+        },
+        "game_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "join_code": {
+          "$ref": "#/$defs/JoinCode"
+        },
+        "mode": {
+          "$ref": "#/$defs/RoomMode"
+        },
+        "players": {
+          "items": {
+            "$ref": "#/$defs/PlayerInfo"
+          },
+          "maxItems": 2,
+          "type": "array"
+        },
+        "type": {
+          "const": "joined",
+          "default": "joined",
+          "type": "string"
+        },
+        "you": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "difficulty",
+        "game_id",
+        "join_code",
+        "mode",
+        "players",
+        "type",
+        "you"
+      ],
+      "title": "Joined",
+      "type": "object"
+    },
+    "Move": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/MoveAction"
+        },
+        "move_id": {
+          "$ref": "#/$defs/MoveId"
+        },
+        "type": {
+          "const": "move",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "move_id",
+        "type"
+      ],
+      "title": "Move",
+      "type": "object"
+    },
+    "MoveAccepted": {
+      "additionalProperties": false,
+      "description": "Race: sent only to the player who moved. Co-op: sent to both.",
+      "properties": {
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/CellState"
+          },
+          "type": "array"
+        },
+        "filled_cells": {
+          "$ref": "#/$defs/FilledCount"
+        },
+        "mistakes": {
+          "$ref": "#/$defs/Count"
+        },
+        "move_id": {
+          "$ref": "#/$defs/MoveId"
+        },
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "seq": {
+          "$ref": "#/$defs/Seq"
+        },
+        "type": {
+          "const": "move_accepted",
+          "default": "move_accepted",
+          "type": "string"
+        }
+      },
+      "required": [
+        "changes",
+        "filled_cells",
+        "mistakes",
+        "move_id",
+        "player_id",
+        "seq",
+        "type"
+      ],
+      "title": "MoveAccepted",
+      "type": "object"
+    },
+    "MoveAction": {
+      "discriminator": {
+        "mapping": {
+          "clear": "#/$defs/ClearCell",
+          "set": "#/$defs/SetDigit",
+          "toggle_note": "#/$defs/ToggleNote"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SetDigit"
+        },
+        {
+          "$ref": "#/$defs/ClearCell"
+        },
+        {
+          "$ref": "#/$defs/ToggleNote"
+        }
+      ]
+    },
+    "MoveId": {
+      "description": "Chosen by the client, unique per move (a UUID fits). Reused only to resend.",
+      "pattern": "^[A-Za-z0-9_-]{8,64}$",
+      "type": "string"
+    },
+    "MoveRejectReason": {
+      "enum": [
+        "game_not_active",
+        "game_paused",
+        "given_cell",
+        "cell_filled",
+        "move_id_reused",
+        "rate_limited"
+      ],
+      "type": "string"
+    },
+    "MoveRejected": {
+      "additionalProperties": false,
+      "description": "Sent only to the player who tried the move. Nothing changed.",
+      "properties": {
+        "move_id": {
+          "$ref": "#/$defs/MoveId"
+        },
+        "reason": {
+          "$ref": "#/$defs/MoveRejectReason"
+        },
+        "type": {
+          "const": "move_rejected",
+          "default": "move_rejected",
+          "type": "string"
+        }
+      },
+      "required": [
+        "move_id",
+        "reason",
+        "type"
+      ],
+      "title": "MoveRejected",
+      "type": "object"
+    },
+    "NoteMask": {
+      "description": "Pencil notes of one cell as bits: digit d is bit (d - 1). 0 is no notes.",
+      "maximum": 511,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "Notes": {
+      "description": "One NoteMask per cell, by CellIndex.",
+      "items": {
+        "$ref": "#/$defs/NoteMask"
+      },
+      "maxItems": 81,
+      "minItems": 81,
+      "type": "array"
+    },
+    "OpponentProgress": {
+      "additionalProperties": false,
+      "description": "Race only.",
+      "properties": {
+        "filled_cells": {
+          "$ref": "#/$defs/FilledCount"
+        },
+        "mistakes": {
+          "$ref": "#/$defs/Count"
+        },
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "type": {
+          "const": "opponent_progress",
+          "default": "opponent_progress",
+          "type": "string"
+        }
+      },
+      "required": [
+        "filled_cells",
+        "mistakes",
+        "player_id",
+        "type"
+      ],
+      "title": "OpponentProgress",
+      "type": "object"
+    },
+    "Outcome": {
+      "enum": [
+        "won",
+        "lost",
+        "solved",
+        "gave_up",
+        "abandoned"
+      ],
+      "type": "string"
+    },
+    "PartnerCursor": {
+      "additionalProperties": false,
+      "description": "Co-op only, never sent in a race.",
+      "properties": {
+        "cell": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CellIndex"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "type": {
+          "const": "partner_cursor",
+          "default": "partner_cursor",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell",
+        "player_id",
+        "type"
+      ],
+      "title": "PartnerCursor",
+      "type": "object"
+    },
+    "Ping": {
+      "additionalProperties": false,
+      "properties": {
+        "ping_id": {
+          "$ref": "#/$defs/PingId"
+        },
+        "type": {
+          "const": "ping",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ping_id",
+        "type"
+      ],
+      "title": "Ping",
+      "type": "object"
+    },
+    "PingId": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "PlayerInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "connected": {
+          "type": "boolean"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "ready": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "player_id",
+        "display_name",
+        "connected",
+        "ready"
+      ],
+      "title": "PlayerInfo",
+      "type": "object"
+    },
+    "PlayerJoined": {
+      "additionalProperties": false,
+      "properties": {
+        "player": {
+          "$ref": "#/$defs/PlayerInfo"
+        },
+        "type": {
+          "const": "player_joined",
+          "default": "player_joined",
+          "type": "string"
+        }
+      },
+      "required": [
+        "player",
+        "type"
+      ],
+      "title": "PlayerJoined",
+      "type": "object"
+    },
+    "PlayerLeft": {
+      "additionalProperties": false,
+      "description": "The player's connection is gone. The seat stays theirs.",
+      "properties": {
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "type": {
+          "const": "player_left",
+          "default": "player_left",
+          "type": "string"
+        }
+      },
+      "required": [
+        "player_id",
+        "type"
+      ],
+      "title": "PlayerLeft",
+      "type": "object"
+    },
+    "PlayerReady": {
+      "additionalProperties": false,
+      "properties": {
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "type": {
+          "const": "player_ready",
+          "default": "player_ready",
+          "type": "string"
+        }
+      },
+      "required": [
+        "player_id",
+        "ready",
+        "type"
+      ],
+      "title": "PlayerReady",
+      "type": "object"
+    },
+    "PlayerReconnected": {
+      "additionalProperties": false,
+      "properties": {
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "type": {
+          "const": "player_reconnected",
+          "default": "player_reconnected",
+          "type": "string"
+        }
+      },
+      "required": [
+        "player_id",
+        "type"
+      ],
+      "title": "PlayerReconnected",
+      "type": "object"
+    },
+    "PlayerResult": {
+      "additionalProperties": false,
+      "properties": {
+        "duration_ms": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DurationMs"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "filled_cells": {
+          "$ref": "#/$defs/FilledCount"
+        },
+        "mistakes": {
+          "$ref": "#/$defs/Count"
+        },
+        "outcome": {
+          "$ref": "#/$defs/Outcome"
+        },
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "player_id",
+        "outcome",
+        "filled_cells",
+        "mistakes",
+        "duration_ms"
+      ],
+      "title": "PlayerResult",
+      "type": "object"
+    },
+    "Pong": {
+      "additionalProperties": false,
+      "properties": {
+        "ping_id": {
+          "$ref": "#/$defs/PingId"
+        },
+        "server_time": {
+          "$ref": "#/$defs/UtcDatetime"
+        },
+        "type": {
+          "const": "pong",
+          "default": "pong",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ping_id",
+        "server_time",
+        "type"
+      ],
+      "title": "Pong",
+      "type": "object"
+    },
+    "Progress": {
+      "additionalProperties": false,
+      "description": "All that a player in a race learns about the other's board: counts.",
+      "properties": {
+        "filled_cells": {
+          "$ref": "#/$defs/FilledCount"
+        },
+        "mistakes": {
+          "$ref": "#/$defs/Count"
+        },
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "player_id",
+        "filled_cells",
+        "mistakes"
+      ],
+      "title": "Progress",
+      "type": "object"
+    },
+    "Ready": {
+      "additionalProperties": false,
+      "properties": {
+        "ready": {
+          "type": "boolean"
+        },
+        "type": {
+          "const": "ready",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ready",
+        "type"
+      ],
+      "title": "Ready",
+      "type": "object"
+    },
+    "RoomMode": {
+      "enum": [
+        "race",
+        "coop"
+      ],
+      "type": "string"
+    },
+    "Seq": {
+      "description": "Number of accepted moves applied to the board the receiver sees.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "ServerMessage": {
+      "discriminator": {
+        "mapping": {
+          "countdown": "#/$defs/Countdown",
+          "error": "#/$defs/ErrorMessage",
+          "finished": "#/$defs/Finished",
+          "joined": "#/$defs/Joined",
+          "move_accepted": "#/$defs/MoveAccepted",
+          "move_rejected": "#/$defs/MoveRejected",
+          "opponent_progress": "#/$defs/OpponentProgress",
+          "partner_cursor": "#/$defs/PartnerCursor",
+          "player_joined": "#/$defs/PlayerJoined",
+          "player_left": "#/$defs/PlayerLeft",
+          "player_ready": "#/$defs/PlayerReady",
+          "player_reconnected": "#/$defs/PlayerReconnected",
+          "pong": "#/$defs/Pong",
+          "state": "#/$defs/State"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Joined"
+        },
+        {
+          "$ref": "#/$defs/State"
+        },
+        {
+          "$ref": "#/$defs/PlayerJoined"
+        },
+        {
+          "$ref": "#/$defs/PlayerLeft"
+        },
+        {
+          "$ref": "#/$defs/PlayerReconnected"
+        },
+        {
+          "$ref": "#/$defs/PlayerReady"
+        },
+        {
+          "$ref": "#/$defs/Countdown"
+        },
+        {
+          "$ref": "#/$defs/MoveAccepted"
+        },
+        {
+          "$ref": "#/$defs/MoveRejected"
+        },
+        {
+          "$ref": "#/$defs/OpponentProgress"
+        },
+        {
+          "$ref": "#/$defs/PartnerCursor"
+        },
+        {
+          "$ref": "#/$defs/Finished"
+        },
+        {
+          "$ref": "#/$defs/ErrorMessage"
+        },
+        {
+          "$ref": "#/$defs/Pong"
+        }
+      ]
+    },
+    "SetDigit": {
+      "additionalProperties": false,
+      "properties": {
+        "cell": {
+          "$ref": "#/$defs/CellIndex"
+        },
+        "digit": {
+          "$ref": "#/$defs/Digit"
+        },
+        "kind": {
+          "const": "set",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell",
+        "digit",
+        "kind"
+      ],
+      "title": "SetDigit",
+      "type": "object"
+    },
+    "State": {
+      "additionalProperties": false,
+      "description": "Full snapshot. The client replaces what it has with it.",
+      "properties": {
+        "board": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BoardState"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elapsed_ms": {
+          "$ref": "#/$defs/DurationMs"
+        },
+        "mistakes": {
+          "$ref": "#/$defs/Count"
+        },
+        "opponents": {
+          "items": {
+            "$ref": "#/$defs/Progress"
+          },
+          "maxItems": 1,
+          "type": "array"
+        },
+        "players": {
+          "items": {
+            "$ref": "#/$defs/PlayerInfo"
+          },
+          "maxItems": 2,
+          "type": "array"
+        },
+        "results": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/PlayerResult"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seq": {
+          "$ref": "#/$defs/Seq"
+        },
+        "server_time": {
+          "$ref": "#/$defs/UtcDatetime"
+        },
+        "starts_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UtcDatetime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/GameStatus"
+        },
+        "type": {
+          "const": "state",
+          "default": "state",
+          "type": "string"
+        }
+      },
+      "required": [
+        "board",
+        "elapsed_ms",
+        "mistakes",
+        "opponents",
+        "players",
+        "results",
+        "seq",
+        "server_time",
+        "starts_at",
+        "status",
+        "type"
+      ],
+      "title": "State",
+      "type": "object"
+    },
+    "ToggleNote": {
+      "additionalProperties": false,
+      "properties": {
+        "cell": {
+          "$ref": "#/$defs/CellIndex"
+        },
+        "digit": {
+          "$ref": "#/$defs/Digit"
+        },
+        "kind": {
+          "const": "toggle_note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell",
+        "digit",
+        "kind"
+      ],
+      "title": "ToggleNote",
+      "type": "object"
+    },
+    "UtcDatetime": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Messages on the WebSocket at /api/live/{game_id}.",
+  "properties": {
+    "client": {
+      "$ref": "#/$defs/ClientMessage"
+    },
+    "difficulty": {
+      "$ref": "#/$defs/Difficulty"
+    },
+    "game_mode": {
+      "$ref": "#/$defs/GameMode"
+    },
+    "game_status": {
+      "$ref": "#/$defs/GameStatus"
+    },
+    "server": {
+      "$ref": "#/$defs/ServerMessage"
+    }
+  },
+  "required": [
+    "client",
+    "server",
+    "difficulty",
+    "game_mode",
+    "game_status"
+  ],
+  "title": "LiveContract",
+  "type": "object"
+}
