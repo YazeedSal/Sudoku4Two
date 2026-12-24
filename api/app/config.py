@@ -1,10 +1,43 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Annotated, Literal, Self
+
+from pydantic import Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
+    # A startup error must not print the values: the database URL can hold a password.
+    model_config = SettingsConfigDict(env_file="../.env", extra="ignore", hide_input_in_errors=True)
 
     database_url: str = "postgresql+asyncpg://sudoku@localhost:5433/sudoku4two"
+
+    # The safe value is the default: development conveniences must be asked for.
+    app_env: Literal["development", "production"] = "production"
+    public_url: str = "http://localhost:5173"
+    """Where people reach the website. Used in the links of emails."""
+    allowed_origins: Annotated[list[str], NoDecode] = []
+    """Origins that may change state, comma separated. Empty: the origin of public_url."""
+    cookie_secure: bool = True
+
+    session_days: int = Field(30, ge=1)
+    guest_session_days: int = Field(180, ge=1)
+    reset_token_minutes: int = Field(30, ge=1)
+
+    argon2_time_cost: int = Field(3, ge=1)
+    argon2_memory_kib: int = Field(65536, ge=8)
+    argon2_parallelism: int = Field(4, ge=1)
+
+    @field_validator("allowed_origins", mode="before")
+    @classmethod
+    def split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [part.strip() for part in value.split(",") if part.strip()]
+        return value
+
+    @model_validator(mode="after")
+    def check_cookie(self) -> Self:
+        if not self.cookie_secure and self.app_env != "development":
+            raise ValueError("COOKIE_SECURE=false is only allowed with APP_ENV=development")
+        return self
 
 
 settings = Settings()

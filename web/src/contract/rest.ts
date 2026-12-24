@@ -3,10 +3,46 @@
 // Source: api/app/contract/ (via contract/openapi.json). Regenerate with `make contract`.
 
 /**
+ * An existing password.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "GivenPassword".
+ */
+export type GivenPassword = string;
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "UtcDatetime".
+ */
+export type UtcDatetime = string;
+/**
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "Id".
  */
 export type Id = string;
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "DisplayName".
+ */
+export type DisplayName = string;
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "NewPassword".
+ */
+export type NewPassword = string;
+/**
+ * Unique ignoring case.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Email".
+ */
+export type Email = string;
+/**
+ * Letters, digits and underscore. Unique ignoring case.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Username".
+ */
+export type Username = string;
 /**
  * 81 characters, row by row; 0 is empty, 1-9 are digits.
  *
@@ -83,11 +119,6 @@ export type Outcome = "won" | "lost" | "solved" | "failed" | "gave_up" | "abando
 export type Seq = number;
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
- * via the `definition` "UtcDatetime".
- */
-export type UtcDatetime = string;
-/**
- * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "SoloStatus".
  */
 export type SoloStatus = "active" | "finished" | "failed" | "abandoned";
@@ -137,7 +168,22 @@ export type GameStatus = "waiting" | "countdown" | "active" | "finished" | "aban
  * via the `definition` "ErrorCode".
  */
 export type ErrorCode =
-  | ("validation_error" | "unauthorized" | "forbidden" | "not_found" | "room_full" | "not_joined" | "internal_error")
+  | (
+      | "validation_error"
+      | "unauthorized"
+      | "forbidden"
+      | "not_found"
+      | "room_full"
+      | "not_joined"
+      | "internal_error"
+      | "method_not_allowed"
+      | "service_unavailable"
+      | "username_taken"
+      | "email_taken"
+      | "already_signed_in"
+      | "invalid_credentials"
+      | "invalid_token"
+    )
   | MoveRejectReason;
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
@@ -150,6 +196,94 @@ export type MoveRejectReason =
  * The REST endpoints by operation id.
  */
 export interface Endpoints {
+  deleteAccount: {
+    method: "POST";
+    path: "/api/auth/delete";
+    params: null;
+    query: null;
+    body: DeleteAccountRequest;
+    response: Done;
+  };
+  createGuest: {
+    method: "POST";
+    path: "/api/auth/guest";
+    params: null;
+    query: null;
+    body: null;
+    response: Me;
+  };
+  getMe: {
+    method: "GET";
+    path: "/api/auth/me";
+    params: null;
+    query: null;
+    body: null;
+    response: Me;
+  };
+  changeDisplayName: {
+    method: "PATCH";
+    path: "/api/auth/me";
+    params: null;
+    query: null;
+    body: ChangeDisplayNameRequest;
+    response: Me;
+  };
+  changePassword: {
+    method: "POST";
+    path: "/api/auth/password";
+    params: null;
+    query: null;
+    body: ChangePasswordRequest;
+    response: Me;
+  };
+  requestPasswordReset: {
+    method: "POST";
+    path: "/api/auth/password-reset";
+    params: null;
+    query: null;
+    body: PasswordResetRequest;
+    response: Done;
+  };
+  resetPassword: {
+    method: "POST";
+    path: "/api/auth/password-reset/confirm";
+    params: null;
+    query: null;
+    body: ResetPasswordRequest;
+    response: Done;
+  };
+  signIn: {
+    method: "POST";
+    path: "/api/auth/sign-in";
+    params: null;
+    query: null;
+    body: SignInRequest;
+    response: Me;
+  };
+  signOut: {
+    method: "POST";
+    path: "/api/auth/sign-out";
+    params: null;
+    query: null;
+    body: null;
+    response: Done;
+  };
+  signOutEverywhere: {
+    method: "POST";
+    path: "/api/auth/sign-out-all";
+    params: null;
+    query: null;
+    body: null;
+    response: Done;
+  };
+  signUp: {
+    method: "POST";
+    path: "/api/auth/sign-up";
+    params: null;
+    query: null;
+    body: SignUpRequest;
+    response: Me;
+  };
   startSoloGame: {
     method: "POST";
     path: "/api/games";
@@ -228,6 +362,81 @@ export interface Endpoints {
     body: null;
     response: Room;
   };
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "DeleteAccountRequest".
+ */
+export interface DeleteAccountRequest {
+  password: GivenPassword | null;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Done".
+ */
+export interface Done {
+  ok: true;
+}
+/**
+ * The signed-in user, as told to that user only.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Me".
+ */
+export interface Me {
+  created_at: UtcDatetime;
+  display_name: string;
+  email: string | null;
+  is_guest: boolean;
+  user_id: Id;
+  username: string | null;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "ChangeDisplayNameRequest".
+ */
+export interface ChangeDisplayNameRequest {
+  new_display_name: DisplayName;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "ChangePasswordRequest".
+ */
+export interface ChangePasswordRequest {
+  current_password: GivenPassword;
+  new_password: NewPassword;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PasswordResetRequest".
+ */
+export interface PasswordResetRequest {
+  email: Email;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "ResetPasswordRequest".
+ */
+export interface ResetPasswordRequest {
+  new_password: NewPassword;
+  token: string;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SignInRequest".
+ */
+export interface SignInRequest {
+  identifier: string;
+  password: GivenPassword;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SignUpRequest".
+ */
+export interface SignUpRequest {
+  email: Email;
+  password: NewPassword;
+  username: Username;
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema

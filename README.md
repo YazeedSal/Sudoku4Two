@@ -26,6 +26,14 @@ make lint
 make db-stop # stop the project's database
 ```
 
+`make dev` writes password reset links to the server log: there is no email provider yet.
+Open the website as `http://localhost:5173`; other origins are refused. Settings are listed in
+`.env.example`, the identity endpoints in `contract/README.md`.
+
+Before going live: serve over HTTPS, set `PUBLIC_URL`, add an email provider in
+`api/app/identity/mail.py`, run `alembic upgrade head`, and if the proxy is on another machine
+give uvicorn its address in `--forwarded-allow-ips`.
+
 The development database lives in `.pgdata/` on port 5433, separate from any system PostgreSQL.
 
 ## Rules

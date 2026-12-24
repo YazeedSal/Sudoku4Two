@@ -178,6 +178,13 @@ type ErrorCode = (
         "room_full",
         "not_joined",
         "internal_error",
+        "method_not_allowed",
+        "service_unavailable",
+        "username_taken",
+        "email_taken",
+        "already_signed_in",
+        "invalid_credentials",
+        "invalid_token",
     ]
     | MoveRejectReason
 )

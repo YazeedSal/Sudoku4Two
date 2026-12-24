@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Path, Query
 
-from app.contract import rest
+from app.contract import auth, rest
 from app.contract.common import Id, JoinCode
 
 router = APIRouter(prefix="/api")
@@ -59,4 +59,79 @@ def create_room(body: rest.CreateRoomRequest) -> rest.Room:
 
 @router.get("/rooms/{join_code}", operation_id="getRoomByCode", responses=_errors(404))
 def get_room_by_code(join_code: Annotated[JoinCode, Path()]) -> rest.Room:
+    raise NotImplementedError
+
+
+# --- Identity --------------------------------------------------------------
+
+
+@router.post(
+    "/auth/guest",
+    operation_id="createGuest",
+    status_code=201,
+    # 200: the caller already has a session, and gets that user back.
+    responses={200: {"model": auth.Me}, **_errors(403, 429)},
+)
+def create_guest() -> auth.Me:
+    raise NotImplementedError
+
+
+@router.get("/auth/me", operation_id="getMe", responses=_errors())
+def get_me() -> auth.Me:
+    raise NotImplementedError
+
+
+@router.patch("/auth/me", operation_id="changeDisplayName", responses=_errors(403))
+def change_display_name(body: auth.ChangeDisplayNameRequest) -> auth.Me:
+    raise NotImplementedError
+
+
+@router.post(
+    "/auth/sign-up", operation_id="signUp", status_code=201, responses=_errors(403, 409, 429)
+)
+def sign_up(body: auth.SignUpRequest) -> auth.Me:
+    raise NotImplementedError
+
+
+@router.post("/auth/sign-in", operation_id="signIn", responses=_errors(403, 429))
+def sign_in(body: auth.SignInRequest) -> auth.Me:
+    raise NotImplementedError
+
+
+@router.post("/auth/sign-out", operation_id="signOut", responses=_errors(403))
+def sign_out() -> auth.Done:
+    raise NotImplementedError
+
+
+@router.post("/auth/sign-out-all", operation_id="signOutEverywhere", responses=_errors(403))
+def sign_out_everywhere() -> auth.Done:
+    raise NotImplementedError
+
+
+@router.post("/auth/password", operation_id="changePassword", responses=_errors(403, 429))
+def change_password(body: auth.ChangePasswordRequest) -> auth.Me:
+    raise NotImplementedError
+
+
+@router.post(
+    "/auth/password-reset",
+    operation_id="requestPasswordReset",
+    status_code=202,
+    responses=_errors(403, 429),
+)
+def request_password_reset(body: auth.PasswordResetRequest) -> auth.Done:
+    raise NotImplementedError
+
+
+@router.post(
+    "/auth/password-reset/confirm",
+    operation_id="resetPassword",
+    responses=_errors(400, 403, 429),
+)
+def reset_password(body: auth.ResetPasswordRequest) -> auth.Done:
+    raise NotImplementedError
+
+
+@router.post("/auth/delete", operation_id="deleteAccount", responses=_errors(403, 429))
+def delete_account(body: auth.DeleteAccountRequest) -> auth.Done:
     raise NotImplementedError
