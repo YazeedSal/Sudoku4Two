@@ -342,6 +342,7 @@
           "won",
           "lost",
           "solved",
+          "failed",
           "gave_up",
           "abandoned"
         ],
@@ -453,6 +454,17 @@
         "title": "SetDigit",
         "type": "object"
       },
+      "ShownMistakes": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Count"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Null while the game hides mistakes."
+      },
       "SoloGame": {
         "additionalProperties": false,
         "properties": {
@@ -474,8 +486,19 @@
           "level_id": {
             "$ref": "#/components/schemas/Id"
           },
+          "mistake_limit": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "mistakes": {
-            "$ref": "#/components/schemas/Count"
+            "$ref": "#/components/schemas/ShownMistakes"
           },
           "paused": {
             "type": "boolean"
@@ -493,6 +516,9 @@
           "seq": {
             "$ref": "#/components/schemas/Seq"
           },
+          "show_mistakes": {
+            "type": "boolean"
+          },
           "started_at": {
             "$ref": "#/components/schemas/UtcDatetime"
           },
@@ -508,6 +534,8 @@
           "paused",
           "seq",
           "board",
+          "show_mistakes",
+          "mistake_limit",
           "mistakes",
           "filled_cells",
           "elapsed_ms",
@@ -550,7 +578,7 @@
             "$ref": "#/components/schemas/FilledCount"
           },
           "mistakes": {
-            "$ref": "#/components/schemas/Count"
+            "$ref": "#/components/schemas/ShownMistakes"
           },
           "move_id": {
             "$ref": "#/components/schemas/MoveId"
@@ -589,6 +617,7 @@
         "enum": [
           "active",
           "finished",
+          "failed",
           "abandoned"
         ],
         "type": "string"
@@ -598,10 +627,14 @@
         "properties": {
           "level_id": {
             "$ref": "#/components/schemas/Id"
+          },
+          "show_mistakes": {
+            "type": "boolean"
           }
         },
         "required": [
-          "level_id"
+          "level_id",
+          "show_mistakes"
         ],
         "title": "StartSoloGameRequest",
         "type": "object"

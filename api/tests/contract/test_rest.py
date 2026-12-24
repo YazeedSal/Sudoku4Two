@@ -20,11 +20,20 @@ GAME = {
     "paused": False,
     "seq": 0,
     "board": BOARD,
-    "mistakes": 0,
+    "show_mistakes": True,
+    "mistake_limit": 3,
+    "mistakes": 1,
     "filled_cells": 0,
     "elapsed_ms": 0,
     "started_at": TIME,
     "result": None,
+}
+HIDDEN_GAME = {
+    **GAME,
+    "board": {**BOARD, "wrong_cells": []},
+    "show_mistakes": False,
+    "mistake_limit": None,
+    "mistakes": None,
 }
 
 VALID = [
@@ -38,8 +47,10 @@ VALID = [
             "total": 1,
         },
     ),
-    (rest.StartSoloGameRequest, {"level_id": "l1"}),
+    (rest.StartSoloGameRequest, {"level_id": "l1", "show_mistakes": False}),
     (rest.SoloGame, GAME),
+    (rest.SoloGame, {**GAME, "status": "failed", "mistakes": 3}),
+    (rest.SoloGame, HIDDEN_GAME),
     (rest.SoloMoveRequest, {"move_id": MOVE_ID, "action": {"kind": "clear", "cell": 5}}),
     (
         rest.SoloMoveResponse,
@@ -77,8 +88,8 @@ INVALID = [
     (rest.LevelQuery, {"difficulty": "easy", "page": 0}),
     (rest.LevelQuery, {"difficulty": "easy", "page_size": 101}),
     (rest.LevelQuery, {"difficulty": "easy", "sort": "x"}),
-    (rest.StartSoloGameRequest, {"level_id": "l1", "user_id": "u1"}),
-    (rest.StartSoloGameRequest, {"level_id": "../x"}),
+    (rest.StartSoloGameRequest, {"level_id": "l1", "show_mistakes": True, "user_id": "u1"}),
+    (rest.StartSoloGameRequest, {"level_id": "../x", "show_mistakes": True}),
     (rest.SoloMoveRequest, {"move_id": MOVE_ID, "action": {"kind": "set", "cell": 1}}),
     (
         rest.SoloMoveRequest,
@@ -88,6 +99,10 @@ INVALID = [
     (rest.Room, {"game_id": "g1", "join_code": "ABC10O"}),
     (rest.SoloGame, {**GAME, "solution": EMPTY}),
     (rest.SoloGame, {**GAME, "status": "waiting"}),
+    (rest.SoloGame, {**GAME, "mistakes": None}),
+    (rest.SoloGame, {**HIDDEN_GAME, "mistakes": 1}),
+    (rest.SoloGame, {**HIDDEN_GAME, "mistake_limit": 3}),
+    (rest.SoloGame, {**HIDDEN_GAME, "board": BOARD}),
 ]
 
 

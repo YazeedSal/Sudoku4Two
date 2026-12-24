@@ -1,8 +1,8 @@
 """Request and response bodies of the REST endpoints (listed in routes.py)."""
 
-from typing import Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, StrictBool
+from pydantic import Field, StrictBool, model_validator
 
 from app.contract.common import (
     BoardState,
@@ -24,7 +24,12 @@ from app.contract.common import (
     UtcDatetime,
 )
 
-type SoloStatus = Literal["active", "finished", "abandoned"]
+type SoloStatus = Literal["active", "finished", "failed", "abandoned"]
+
+SOLO_MISTAKE_LIMIT = 3
+type ShownMistakes = Annotated[
+    Count | None, Field(description="Null while the game hides mistakes.")
+]
 
 
 class FieldError(ContractModel):
@@ -67,6 +72,8 @@ class LevelPage(ContractModel):
 
 class StartSoloGameRequest(ContractModel):
     level_id: Id
+    show_mistakes: StrictBool
+    """The player's setting. It is fixed for the whole game."""
 
 
 class SoloGame(ContractModel):
@@ -77,13 +84,25 @@ class SoloGame(ContractModel):
     paused: StrictBool
     seq: Seq
     board: BoardState
-    mistakes: Count
+    show_mistakes: StrictBool
+    mistake_limit: Annotated[int, Field(strict=True, ge=1)] | None
+    """The game fails at this many mistakes. Null when mistakes are hidden: there is no limit."""
+    mistakes: ShownMistakes
     filled_cells: FilledCount
     elapsed_ms: DurationMs
     """Playing time without pauses, measured by the server, at the time of the response."""
     started_at: UtcDatetime
     result: PlayerResult | None
-    """Set once the status is finished or abandoned."""
+    """Set once the status is no longer active."""
+
+    @model_validator(mode="after")
+    def hidden_mistakes_stay_hidden(self) -> Self:
+        if self.show_mistakes:
+            if self.mistakes is None or self.mistake_limit is None:
+                raise ValueError("a game that shows mistakes needs a count and a limit")
+        elif self.board.wrong_cells or not (self.mistakes is self.mistake_limit is None):
+            raise ValueError("a game that hides mistakes must not reveal them")
+        return self
 
 
 class SoloMoveRequest(ContractModel):
@@ -96,7 +115,7 @@ class SoloMoveResponse(ContractModel):
     seq: Seq
     """The seq of this move. A resend returns the original seq and changes."""
     changes: list[CellState]
-    mistakes: Count
+    mistakes: ShownMistakes
     filled_cells: FilledCount
     status: SoloStatus
     elapsed_ms: DurationMs

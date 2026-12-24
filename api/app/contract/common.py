@@ -59,7 +59,7 @@ type Difficulty = Literal["easy", "medium", "hard", "expert"]
 type GameMode = Literal["solo", "race", "coop"]
 type RoomMode = Literal["race", "coop"]
 type GameStatus = Literal["waiting", "countdown", "active", "finished", "abandoned"]
-type Outcome = Literal["won", "lost", "solved", "gave_up", "abandoned"]
+type Outcome = Literal["won", "lost", "solved", "failed", "gave_up", "abandoned"]
 
 # --- Identifiers, counters, time -------------------------------------------
 
@@ -143,6 +143,7 @@ class CellState(ContractModel):
     digit: CellValue
     notes: NoteMask
     wrong: StrictBool
+    """Always false in a solo game that hides mistakes."""
 
 
 class BoardState(ContractModel):
@@ -154,7 +155,7 @@ class BoardState(ContractModel):
     """Givens plus the digits entered so far."""
     notes: Notes
     wrong_cells: list[CellIndex]
-    """Cells whose entered digit is wrong."""
+    """Cells whose entered digit is wrong. Always empty in a solo game that hides mistakes."""
 
 
 class PlayerResult(ContractModel):

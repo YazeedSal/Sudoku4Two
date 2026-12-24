@@ -58,6 +58,13 @@ export type DurationMs = number;
  */
 export type FilledCount = number;
 /**
+ * Null while the game hides mistakes.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "ShownMistakes".
+ */
+export type ShownMistakes = Count | null;
+/**
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "Count".
  */
@@ -66,7 +73,7 @@ export type Count = number;
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "Outcome".
  */
-export type Outcome = "won" | "lost" | "solved" | "gave_up" | "abandoned";
+export type Outcome = "won" | "lost" | "solved" | "failed" | "gave_up" | "abandoned";
 /**
  * Number of accepted moves applied to the board the receiver sees.
  *
@@ -83,7 +90,7 @@ export type UtcDatetime = string;
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "SoloStatus".
  */
-export type SoloStatus = "active" | "finished" | "abandoned";
+export type SoloStatus = "active" | "finished" | "failed" | "abandoned";
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "MoveAction".
@@ -228,6 +235,7 @@ export interface Endpoints {
  */
 export interface StartSoloGameRequest {
   level_id: Id;
+  show_mistakes: boolean;
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
@@ -240,10 +248,12 @@ export interface SoloGame {
   filled_cells: FilledCount;
   game_id: Id;
   level_id: Id;
-  mistakes: Count;
+  mistake_limit: number | null;
+  mistakes: ShownMistakes;
   paused: boolean;
   result: PlayerResult | null;
   seq: Seq;
+  show_mistakes: boolean;
   started_at: UtcDatetime;
   status: SoloStatus;
 }
@@ -314,7 +324,7 @@ export interface SoloMoveResponse {
   changes: CellState[];
   elapsed_ms: DurationMs;
   filled_cells: FilledCount;
-  mistakes: Count;
+  mistakes: ShownMistakes;
   move_id: MoveId;
   result: PlayerResult | null;
   seq: Seq;

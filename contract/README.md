@@ -27,14 +27,15 @@ in `app.main`. The server writes its own routes with the same paths, models and 
 - Every field is always present; "no value" is `null`. Unknown fields are rejected.
 - A browser never says who it is, how long it took, or what it scored. The server knows.
   Accounts and guest identity are a later task.
-- The solution is in no message. The server only says which entered cells are `wrong`.
+- The solution is in no message. The server only says which entered cells are `wrong`, and not
+  even that in a solo game that hides mistakes.
 
 ## REST
 
 | Call | Body | Returns |
 |---|---|---|
 | `GET /api/levels?difficulty=&page=&page_size=` | | `LevelPage` |
-| `POST /api/games` | `{level_id}` | 201 `SoloGame` |
+| `POST /api/games` | `{level_id, show_mistakes}` | 201 `SoloGame` |
 | `GET /api/games/{game_id}` | | `SoloGame` |
 | `POST /api/games/{game_id}/moves` | `{move_id, action}` | `SoloMoveResponse` |
 | `POST /api/games/{game_id}/pause` | | `SoloGame` |
@@ -92,6 +93,13 @@ A refused connection gets `error`: `room_full` (a third player), `not_found`, or
 3. `pause` and `resume` as needed; `elapsed_ms` does not count pauses. Repeating either is harmless.
 4. To continue later: `GET /api/games/{game_id}`.
 5. When `status` is `finished`, `result` is filled.
+
+`show_mistakes` is the player's setting, chosen at the start and fixed for that game:
+
+- **Shown:** wrong digits are marked at once. The third mistake (`mistake_limit`) ends the game with
+  `status: "failed"`. To restart, call `POST /api/games` again with the same level.
+- **Hidden:** `mistakes` is `null`, `wrong` is always false, and there is no limit. If the grid is
+  full but the game is still `active`, tell the player that something is wrong, not where.
 
 ### Race
 

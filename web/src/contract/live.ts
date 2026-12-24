@@ -141,7 +141,7 @@ export type FilledCount = number;
  * This interface was referenced by `LiveContract`'s JSON-Schema
  * via the `definition` "Outcome".
  */
-export type Outcome = "won" | "lost" | "solved" | "gave_up" | "abandoned";
+export type Outcome = "won" | "lost" | "solved" | "failed" | "gave_up" | "abandoned";
 /**
  * This interface was referenced by `LiveContract`'s JSON-Schema
  * via the `definition` "UtcDatetime".

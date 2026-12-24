@@ -562,6 +562,7 @@
         "won",
         "lost",
         "solved",
+        "failed",
         "gave_up",
         "abandoned"
       ],
