@@ -21,7 +21,13 @@ export interface PendingMove {
  * only when everything before it has been answered: by then it is known which of those
  * digits are wrong, and those are not entered again.
  */
-export type Pending = PendingMove | { targets: Targets }
+export type Pending = PendingMove | Restore
+
+/** `since`: see `changedByOthers`. Only a shared board has it. */
+export interface Restore {
+  targets: Targets
+  since?: number
+}
 
 export interface Ledger {
   /** The board as the server last told it. */
@@ -31,6 +37,10 @@ export interface Ledger {
   readonly pending: readonly Pending[]
   /** Every "cell:digit" the server has ever called wrong. */
   readonly wrong: ReadonlySet<string>
+  /** On a shared board: how many changes by others have been seen, */
+  readonly others: number
+  /** and, by cell, the number of the last of them that touched it. */
+  readonly othersAt: ReadonlyMap<number, number>
 }
 
 export interface Answer {
@@ -60,15 +70,34 @@ export const createLedger = (board: BoardState, seq: Seq): Ledger => ({
   seq,
   pending: [],
   wrong: new Set(wrongOnBoard(board)),
+  others: 0,
+  othersAt: new Map(),
 })
+
+/** Whether another player has changed this cell after `others` stood at `since`. */
+export const changedByOthers = (ledger: Ledger, cell: number, since: number) =>
+  (ledger.othersAt.get(cell) ?? 0) > since
+
+function markOthers(ledger: Ledger, cells: readonly number[]): Ledger {
+  if (cells.length === 0) return ledger
+  const others = ledger.others + 1
+  const othersAt = new Map(ledger.othersAt)
+  for (const cell of cells) othersAt.set(cell, others)
+  return { ...ledger, others, othersAt }
+}
 
 export const isKnownWrong = (ledger: Ledger, cell: number, digit: number) =>
   ledger.wrong.has(key(cell, digit))
 
-function movesFor(ledger: Ledger, board: BoardState, targets: Targets): MoveAction[] {
+function movesFor(ledger: Ledger, board: BoardState, { targets, since }: Restore): MoveAction[] {
+  // Asked again here: the other player may have moved since the undo was pressed.
+  const mine =
+    since === undefined
+      ? targets
+      : new Map([...targets].filter(([cell]) => !changedByOthers(ledger, cell, since)))
   return movesTo(
     board,
-    safeTargets(targets, (cell, digit) => isKnownWrong(ledger, cell, digit)),
+    safeTargets(mine, (cell, digit) => isKnownWrong(ledger, cell, digit)),
   )
 }
 
@@ -77,7 +106,7 @@ export function view(ledger: Ledger): BoardState {
     (board, entry) =>
       'action' in entry
         ? applyAction(board, entry.action)
-        : movesFor(ledger, board, entry.targets).reduce(applyAction, board),
+        : movesFor(ledger, board, entry).reduce(applyAction, board),
     ledger.confirmed,
   )
 }
@@ -92,7 +121,7 @@ export function expand(ledger: Ledger, newId: () => MoveId): Ledger {
   let next = ledger
   while (next.pending.length > 0 && 'targets' in next.pending[0]) {
     const [head, ...rest] = next.pending
-    const moves = movesFor(next, next.confirmed, (head as { targets: Targets }).targets)
+    const moves = movesFor(next, next.confirmed, head as Restore)
     next = { ...next, pending: [...moves.map((action) => ({ id: newId(), action })), ...rest] }
   }
   return next
@@ -128,7 +157,11 @@ const sameCells = (a: BoardState, b: BoardState) =>
  * The server accepted a move: one of ours, or on a shared board someone else's, which then
  * matches nothing that is pending. Changes are applied only in order (see "Rules for moves").
  */
-export function accept(ledger: Ledger, answer: Answer): { ledger: Ledger; verdict: Verdict } {
+export function accept(
+  ledger: Ledger,
+  answer: Answer,
+  byOther = false,
+): { ledger: Ledger; verdict: Verdict } {
   const own = ledger.pending.find(
     (entry): entry is PendingMove => 'id' in entry && entry.id === answer.moveId,
   )
@@ -137,7 +170,7 @@ export function accept(ledger: Ledger, answer: Answer): { ledger: Ledger; verdic
 
   const confirmed = withCells(ledger.confirmed, answer.changes)
   const next: Ledger = {
-    ...rest,
+    ...(byOther ? markOthers(rest, answer.changes.map((c) => c.cell)) : rest),
     confirmed,
     seq: answer.seq,
     wrong: learn(
@@ -159,3 +192,23 @@ export const adopt = (ledger: Ledger, board: BoardState, seq: Seq): Ledger => ({
   seq,
   wrong: learn(ledger.wrong, wrongOnBoard(board)),
 })
+
+/**
+ * `adopt` on a shared board. Cells that are neither as before nor as our own unanswered moves
+ * would make them were changed by the other player, as were those in `theirs`.
+ */
+export function adoptShared(
+  ledger: Ledger,
+  board: BoardState,
+  seq: Seq,
+  theirs: readonly number[] = [],
+): Ledger {
+  const before = ledger.confirmed
+  const expected = view(ledger)
+  const differs = (other: BoardState, cell: number) =>
+    board.grid[cell] !== other.grid[cell] || board.notes[cell] !== other.notes[cell]
+  const changed = board.notes.flatMap((_, cell) =>
+    theirs.includes(cell) || (differs(before, cell) && differs(expected, cell)) ? [cell] : [],
+  )
+  return adopt(markOthers(ledger, changed), board, seq)
+}

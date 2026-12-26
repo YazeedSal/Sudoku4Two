@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { LiveBanner } from '../live/LiveBanner'
 import { safePath, withNext } from '../safePath'
 import { useSession } from '../session/context'
 import './layout.css'
@@ -52,11 +53,18 @@ export function Layout() {
           Sudoku<span>4Two</span>
         </Link>
         <nav aria-label="Main">
+          <NavLink to="/together">
+            {/* One box, or the space between the words would be lost. */}
+            <span className="nav-together">
+              <span className="nav-long">Play </span>together
+            </span>
+          </NavLink>
           <NavLink to="/levels">Levels</NavLink>
           <NavLink to="/practice" className="nav-practice">Practice</NavLink>
         </nav>
         <AccountLink />
       </header>
+      <LiveBanner />
       <main className="app" id="content" tabIndex={-1}>
         <Outlet />
       </main>

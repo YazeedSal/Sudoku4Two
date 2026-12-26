@@ -78,7 +78,7 @@ export interface Snapshot {
   halted: Halt | null
 }
 
-const uuid = () =>
+export const uuid = () =>
   typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
     : // Pages served without HTTPS have no randomUUID.

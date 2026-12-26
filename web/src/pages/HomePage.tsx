@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { DIFFICULTY_NAMES } from '../game/format'
 import { lastGame } from '../game/lastGame'
 import { Page } from '../layout/Page'
+import { ContinueLive } from '../live/ContinueLive'
 import { useSession } from '../session/context'
 
 /** The game left unfinished in this browser, for the player who left it. */
@@ -37,6 +38,10 @@ export function HomePage() {
           <Continue />
           <Link to="/levels" className="button-link">
             Play
+          </Link>
+          <ContinueLive />
+          <Link to="/together" className="button-link">
+            Play together
           </Link>
           <Link to="/practice" className="text-link">
             Play a practice puzzle
