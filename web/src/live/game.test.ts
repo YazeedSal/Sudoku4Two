@@ -457,14 +457,14 @@ describe('the end', () => {
     const game = playing('race')
     game.move(set(a, right(a)))
     wait(61_000)
-    socket().say({ type: 'finished', status: 'finished', results })
+    socket().say({ type: 'finished', status: 'finished', results, xp: null })
     expect(game.get()).toMatchObject({ status: 'finished', pending: 0, results })
     expect(game.get().elapsedMs).toBeGreaterThanOrEqual(61_000)
   })
 
   test('a rematch is asked, offered and ready', () => {
     const game = playing('race')
-    socket().say({ type: 'finished', status: 'finished', results })
+    socket().say({ type: 'finished', status: 'finished', results, xp: null })
     socket().say({ type: 'rematch_requested', player_id: 'p2' })
     expect(game.get().rematch.theirs).toBe(true)
     game.askRematch()
@@ -475,7 +475,7 @@ describe('the end', () => {
 
   test('no rematch once the other left', () => {
     const game = playing('race')
-    socket().say({ type: 'finished', status: 'finished', results })
+    socket().say({ type: 'finished', status: 'finished', results, xp: null })
     socket().say({ type: 'player_quit', player_id: 'p2' })
     expect(game.get().rematch.gone).toBe(true)
     game.askRematch()

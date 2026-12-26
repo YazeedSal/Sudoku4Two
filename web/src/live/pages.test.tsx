@@ -207,7 +207,7 @@ const results = (mine: PlayerResult['outcome'], theirs: PlayerResult['outcome'])
 
 test('the result and the rematch, which both go to', async () => {
   await open(joined('race'), state('race'))
-  say({ type: 'finished', status: 'finished', results: results('won', 'gave_up') })
+  say({ type: 'finished', status: 'finished', results: results('won', 'gave_up'), xp: null })
   expect(screen.getByRole('heading', { name: 'You won! Bob gave up.' })).toHaveFocus()
   expect(screen.getByRole('cell', { name: '1:15' })).toBeInTheDocument()
   say({ type: 'rematch_requested', player_id: 'p2' })
@@ -224,7 +224,7 @@ test('co-op: the partner is told apart, and solved together', async () => {
   expect(cells()[a]).toHaveAccessibleName(/entered by partner/)
   expect(cells()[a]).toHaveClass('cell-by-partner')
   expect(cells()[b]).toHaveAccessibleName(/partner is here/)
-  say({ type: 'finished', status: 'finished', results: results('solved', 'solved') })
+  say({ type: 'finished', status: 'finished', results: results('solved', 'solved'), xp: null })
   expect(screen.getByRole('heading', { name: 'Solved together!' })).toBeInTheDocument()
 })
 
@@ -291,4 +291,37 @@ test('a second game does not break the first', async () => {
   act(() => socket().open())
   say(joined('coop', { game_id: 'g2' }), state('coop'))
   expect(screen.getByText(/Your race is still going/)).toBeInTheDocument()
+})
+
+const gain = {
+  amount: 30,
+  parts: [
+    { kind: 'repeat' as const, xp: 5 },
+    { kind: 'won' as const, xp: 25 },
+  ],
+  level_before: 1,
+  level_after: 2,
+}
+
+test('the XP the server counted is shown, also after a reload', async () => {
+  await open(
+    joined('race'),
+    state('race', { status: 'finished', results: results('won', 'lost'), xp: gain }),
+  )
+  expect(screen.getByText('+30 XP')).toBeInTheDocument()
+  expect(screen.getByText(/Winning the race/)).toBeInTheDocument()
+  expect(screen.getByText(/solved this puzzle before/)).toBeInTheDocument()
+  expect(screen.getByText(/You reached level 2/)).toBeInTheDocument()
+})
+
+test('XP arrives with the end', async () => {
+  await open(joined('race'), state('race'))
+  say({ type: 'finished', status: 'finished', results: results('won', 'lost'), xp: gain })
+  expect(screen.getByText('+30 XP')).toBeInTheDocument()
+})
+
+test('nothing is said when nothing was earned', async () => {
+  await open(joined('race'), state('race'))
+  say({ type: 'finished', status: 'finished', results: results('gave_up', 'won'), xp: null })
+  expect(screen.queryByText(/XP/)).not.toBeInTheDocument()
 })

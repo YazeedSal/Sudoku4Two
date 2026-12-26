@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function Result({ game, snapshot, onRematch }: Props) {
-  const { info, results, rematch, elapsedMs } = snapshot
+  const { info, results, rematch, elapsedMs, xp } = snapshot
   const race = info?.mode === 'race'
   const name = otherName(snapshot)
   const other = playerNamed(snapshot, false)
@@ -78,8 +78,7 @@ export function Result({ game, snapshot, onRematch }: Props) {
           </Fragment>
         )
       )}
-      {/* The server does not send XP for live games yet. Pass it here when it does. */}
-      <XpReward xp={null} />
+      <XpReward xp={xp} repeatHint="You had solved this puzzle before, so it earned less." />
       <p role="status" className="status">
         {offer}
       </p>

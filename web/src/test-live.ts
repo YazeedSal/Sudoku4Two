@@ -87,6 +87,7 @@ export const state = (mode: RoomMode, extra: Partial<State> = {}): State => ({
   server_time: new Date(Date.now()).toISOString(),
   elapsed_ms: 0,
   results: null,
+  xp: null,
   locked_until: null,
   entered_by: mode === 'coop' ? Array<string | null>(81).fill(null) : null,
   ...extra,

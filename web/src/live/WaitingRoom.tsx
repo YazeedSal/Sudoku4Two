@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { DIFFICULTY_NAMES } from '../game/format'
 import { Page } from '../layout/Page'
 import { inviteLink } from './code'
+import { InviteFriend } from './InviteFriend'
 import type { LiveGame, Player, Snapshot } from './game'
 import { MODE_NAMES, playerNamed } from './names'
 import { useNow } from './useNow'
@@ -102,6 +103,7 @@ export function WaitingRoom({ game, snapshot }: Props) {
           <Seat player={mine} you />
           <Seat player={other} you={false} />
         </ul>
+        {!other && <InviteFriend gameId={game.gameId} />}
         <div className="waiting-actions">
           <button
             type="button"

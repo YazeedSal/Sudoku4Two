@@ -17,6 +17,7 @@ import type {
   PlayerResult,
   ServerMessage,
   State,
+  XpGain,
 } from '../contract/live'
 import type { BoardState, CellIndex, MoveAction, MoveId, RoomMode } from '../contract/rest'
 import * as ledgers from '../game/ledger'
@@ -90,6 +91,8 @@ export interface Snapshot {
   /** By the local clock; null when moves are allowed. */
   lockedUntil: number | null
   results: PlayerResult[] | null
+  /** What this player earned, once it is over. Null when nothing was. */
+  xp: XpGain | null
   /** How long the game lasted, once it is over. */
   elapsedMs: number
   rematch: Rematch
@@ -120,6 +123,7 @@ export function createLiveGame(
   let partnerCell: CellIndex | null = null
   let lockedUntil: number | null = null
   let results: PlayerResult[] | null = null
+  let xp: XpGain | null = null
   let elapsedMs = 0
   let rematch = noRematch
   let event: Snapshot['event'] = null
@@ -193,6 +197,7 @@ export function createLiveGame(
       pending: ledger?.pending.length ?? 0,
       lockedUntil: local(lockedUntil),
       results,
+      xp,
       elapsedMs,
       rematch,
       event,
@@ -316,6 +321,7 @@ export function createLiveGame(
     const other = message.opponents[0]
     opponent = other ? { filled: other.filled_cells, mistakes: other.mistakes } : null
     results = message.results
+    xp = message.xp
     elapsedMs = message.elapsed_ms
 
     const entered = message.entered_by
@@ -458,6 +464,7 @@ export function createLiveGame(
       case 'finished':
         status = message.status
         results = message.results
+        xp = message.xp
         elapsedMs = startsAt === null ? 0 : Math.max(0, serverNow() - startsAt)
         if (ledger) ledger = ledgers.clearPending(ledger)
         stopSending()
