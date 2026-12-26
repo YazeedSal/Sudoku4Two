@@ -10,6 +10,8 @@ import type { CellIndex } from '../contract/rest'
 import { usePageTitle } from '../layout/usePageTitle'
 import { DIFFICULTY_NAMES } from './format'
 import { GameClock } from './GameClock'
+import { hintMarks, type HintView } from './hintMarks'
+import { HintPanel } from './HintPanel'
 import { forgetGame, rememberGame } from './lastGame'
 import { findLevel, type LevelInfo } from './levelInfo'
 import { MistakeCounter } from './MistakeCounter'
@@ -58,6 +60,14 @@ export function GameView({ userId, sync, facts }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [restarting, setRestarting] = useState(false)
   const [restartError, setRestartError] = useState<unknown>(null)
+  /** The warning before a game's first hint is on screen. */
+  const [asking, setAsking] = useState(false)
+  /** How far into the hint the player has gone. Belongs to one hint. */
+  const [shown, setShown] = useState<HintView & { of: unknown }>({
+    of: null,
+    full: false,
+    step: 0,
+  })
   const area = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const resume = useRef<HTMLButtonElement>(null)
@@ -74,6 +84,23 @@ export function GameView({ userId, sync, facts }: Props) {
     active: playable,
   })
   useBoardKeys({ area, selected, onSelect: setSelected, input })
+
+  const hint = playable ? game.hint : null
+  const view: HintView = shown.of === hint ? shown : { full: false, step: 0 }
+  const warning = asking && playable && game.hintsUsed === 0
+  const hinting = playable && (warning || !!hint || game.hintPending || game.hintError !== null)
+
+  function askForHint() {
+    if (game.hintsUsed === 0) setAsking(true)
+    else sync.requestHint()
+  }
+
+  function closeHint() {
+    setAsking(false)
+    sync.dismissHint()
+    // Back to where the player was, once the button can be had again.
+    setTimeout(() => area.current?.querySelector<HTMLElement>('.key-hint')?.focus())
+  }
 
   const name = `${DIFFICULTY_NAMES[facts.difficulty]}${info ? ` ${info.level.number}` : ''}`
   usePageTitle(name)
@@ -147,7 +174,12 @@ export function GameView({ userId, sync, facts }: Props) {
   )
 
   return (
-    <div className={over ? 'play-page play-over' : 'play-page'} ref={area}>
+    <div
+      className={['play-page', over && 'play-over', hinting && 'play-hinting']
+        .filter(Boolean)
+        .join(' ')}
+      ref={area}
+    >
       <div className="play-bar">
         <h1 tabIndex={-1} ref={heading}>
           {name}
@@ -170,7 +202,12 @@ export function GameView({ userId, sync, facts }: Props) {
 
       <div className="play-board">
         <div style={game.paused ? { visibility: 'hidden' } : undefined}>
-          <Board board={game.board} selected={selected} onSelect={setSelected} />
+          <Board
+            board={game.board}
+            selected={selected}
+            onSelect={setSelected}
+            marks={hint ? hintMarks(hint, view) : undefined}
+          />
         </div>
         {game.paused && (
           <div className="cover">
@@ -233,8 +270,28 @@ export function GameView({ userId, sync, facts }: Props) {
         </div>
       ) : (
         <>
+          {facts.showMistakes && (
+            <HintPanel
+              hint={hint}
+              view={view}
+              onView={(next) => setShown({ ...next, of: hint })}
+              pending={playable && game.hintPending}
+              error={playable ? game.hintError : null}
+              warning={warning}
+              onAccept={() => {
+                setAsking(false)
+                sync.requestHint()
+              }}
+              onClose={closeHint}
+            />
+          )}
           <div className="play-controls">
-            <Controls input={input} remaining={remainingCounts(game.board)} disabled={!playable} />
+            <Controls
+              input={input}
+              remaining={remainingCounts(game.board)}
+              disabled={!playable}
+              onHint={facts.showMistakes ? askForHint : undefined}
+            />
           </div>
           {!game.paused && <div className="play-extra">{restartControl}</div>}
         </>

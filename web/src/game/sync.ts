@@ -14,6 +14,7 @@ import type {
   MoveId,
   PlayerResult,
   SoloGame,
+  SoloHint,
   SoloMoveResponse,
   SoloStatus,
   XpGain,
@@ -28,6 +29,7 @@ export interface Transport {
   get(): Promise<SoloGame>
   pause(): Promise<SoloGame>
   resume(): Promise<SoloGame>
+  hint(): Promise<SoloHint>
 }
 
 export const restTransport = (gameId: string): Transport => {
@@ -37,6 +39,7 @@ export const restTransport = (gameId: string): Transport => {
     get: () => api('getGame', { params }),
     pause: () => api('pauseGame', { params }),
     resume: () => api('resumeGame', { params }),
+    hint: () => api('getHint', { params }),
   }
 }
 
@@ -71,9 +74,19 @@ export interface Snapshot {
   full: boolean
   connection: Connection
   halted: Halt | null
+  /** The hint for the digits on the board, else null: it goes as soon as they change. */
+  hint: SoloHint | null
+  /** A hint has been asked for and has not arrived. */
+  hintPending: boolean
+  /** Why the last hint asked for could not be had. */
+  hintError: unknown
+  hintsUsed: number
 }
 
-type Job = 'move' | 'pause' | 'resume' | 'get'
+type Job = 'move' | 'pause' | 'resume' | 'get' | 'hint'
+
+/** Failures after which asking for the same hint again is worth it. */
+const HINT_RETRY = new Set(['network_error', 'invalid_response', 'service_unavailable'])
 
 export function createSoloSync(
   game: SoloGame,
@@ -96,6 +109,14 @@ export function createSoloSync(
   }
   let needsReload = false
   let wantSync = false
+  let hintsUsed = game.hints_used
+  let hint: SoloHint | null = null
+  let hintError: unknown = null
+  /**
+   * Set while a hint is wanted. `grid` is what it was asked about, so that a digit entered
+   * meanwhile cancels it; null if any board will do.
+   */
+  let wanted: { grid: string | null } | null = null
   const line = createLine({
     next: nextTask,
     changed: () => changed(),
@@ -108,8 +129,11 @@ export function createSoloSync(
   const listeners = new Set<() => void>()
 
   function makeSnapshot(): Snapshot {
+    const board = ledgers.view(ledger)
+    if (hint && hint.grid !== board.grid) hint = null
+    if (wanted?.grid != null && wanted.grid !== board.grid) wanted = null
     return {
-      board: ledgers.view(ledger),
+      board,
       status,
       mistakes,
       result,
@@ -120,6 +144,10 @@ export function createSoloSync(
       full: ledger.pending.length >= MAX_PENDING,
       connection: line.connection(),
       halted: line.halted(),
+      hint,
+      hintPending: wanted !== null,
+      hintError,
+      hintsUsed,
     }
   }
   let snapshot = makeSnapshot()
@@ -138,9 +166,16 @@ export function createSoloSync(
     }
   }
 
+  function dropHint() {
+    wanted = null
+    hint = null
+    hintError = null
+  }
+
   function end() {
     ledger = ledgers.clearPending(ledger)
     paused = false
+    dropHint()
   }
 
   function takeGame(next: SoloGame, asked: number) {
@@ -149,6 +184,7 @@ export function createSoloSync(
     mistakes = next.mistakes
     result = next.result
     xp = next.xp
+    hintsUsed = next.hints_used
     serverPaused = next.paused
     // Paused from elsewhere, unless the player has said otherwise since this was asked.
     if (next.paused && asked === intent) paused = true
@@ -178,6 +214,19 @@ export function createSoloSync(
     setTime(answer.elapsed_ms)
   }
 
+  function takeHint(answer: SoloHint) {
+    hintsUsed = answer.hints_used
+    if (!wanted) return
+    if (answer.seq !== ledger.seq) {
+      // The game was changed elsewhere: load it, then ask about what it is now.
+      needsReload = true
+      wanted = { grid: null }
+      return
+    }
+    hint = answer
+    wanted = null
+  }
+
   function nextJob(): Job | null {
     if (needsReload) return 'get'
     if (status === 'active') {
@@ -185,6 +234,7 @@ export function createSoloSync(
       if (!serverPaused) {
         ledger = ledgers.expand(ledger, newId)
         if (ledger.pending.length > 0) return 'move'
+        if (wanted && !paused) return 'hint'
         if (paused) return 'pause'
       }
     }
@@ -193,6 +243,19 @@ export function createSoloSync(
 
   function failed(error: unknown, job: Job, moveId: MoveId | null) {
     const code = error instanceof ApiError ? error.code : 'invalid_response'
+    if (job === 'hint') {
+      // Never retried into a refusal, which would hold up the moves behind it.
+      const elsewhere = ['unauthorized', 'not_found', 'forbidden', 'game_paused', 'game_not_active']
+      if (!elsewhere.includes(code)) {
+        if (HINT_RETRY.has(code)) line.retry(error)
+        else {
+          wanted = null
+          hintError = error
+        }
+        return
+      }
+      wanted = null
+    }
     switch (code) {
       case 'unauthorized':
         return halt('signed-out')
@@ -241,6 +304,10 @@ export function createSoloSync(
           const answer = await transport.move(head.id, head.action)
           return () => takeAnswer(answer)
         }
+        if (job === 'hint') {
+          const answer = await transport.hint()
+          return () => takeHint(answer)
+        }
         const next = await transport[job as 'get' | 'pause' | 'resume']()
         return () => {
           if (job === 'get') {
@@ -281,9 +348,23 @@ export function createSoloSync(
       const running = !next && !line.halted()
       timer = { elapsedMs: timeOn(timer, Date.now()), at: Date.now(), running }
       paused = next
+      if (next) wanted = null
       intent += 1
       changed()
       void line.pump()
+    },
+    /** Asks for the next step. The moves already made are sent first. */
+    requestHint() {
+      if (line.disposed() || line.halted() || status !== 'active' || paused) return
+      if (!game.show_mistakes || wanted || hint) return
+      hintError = null
+      wanted = { grid: ledgers.view(ledger).grid }
+      changed()
+      void line.pump()
+    },
+    dismissHint() {
+      dropHint()
+      changed()
     },
     /** Asks for the game again: it keeps the time counting and finds changes made elsewhere. */
     refresh() {

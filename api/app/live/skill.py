@@ -36,7 +36,12 @@ async def _samples(db: AsyncSession, user_id: uuid.UUID, difficulty: Difficulty 
     solo = (
         select(SoloGameRow.ended_at, SoloGameRow.elapsed_ms, Puzzle.difficulty)
         .join(Puzzle, Puzzle.id == SoloGameRow.puzzle_id)
-        .where(SoloGameRow.user_id == user_id, SoloGameRow.status == "finished")
+        .where(
+            SoloGameRow.user_id == user_id,
+            SoloGameRow.status == "finished",
+            # A time with hints says little about how fast somebody is.
+            SoloGameRow.hints_used == 0,
+        )
         .order_by(SoloGameRow.ended_at.desc())
         .limit(SAMPLES)
     )

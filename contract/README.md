@@ -38,6 +38,7 @@ in `app.main`. The server writes its own routes with the same paths, models and 
 | `POST /api/games` | `{level_id, show_mistakes}` | 201 `SoloGame` |
 | `GET /api/games/{game_id}` | | `SoloGame` |
 | `POST /api/games/{game_id}/moves` | `{move_id, action}` | `SoloMoveResponse` |
+| `POST /api/games/{game_id}/hint` | | `SoloHint` (see Hints) |
 | `POST /api/games/{game_id}/pause` | | `SoloGame` |
 | `POST /api/games/{game_id}/resume` | | `SoloGame` |
 | `GET /api/me/stats` | | `PlayerStats` |
@@ -91,7 +92,7 @@ Every error is `{"error": {"code", "message", "fields"}}`.
 | 403 | `forbidden`, `invalid_credentials` (wrong current password) |
 | 404 | `not_found` |
 | 405 | `method_not_allowed` |
-| 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused`, `username_taken`, `email_taken`, `already_signed_in`, `penalty`, `tournament_not_running`, `tournament_started`, `join_closed`, `limit_reached`, `wrong_puzzle`, `skip_not_ready`, `own_account`, `blocked_by_you`, `room_full` (invite) |
+| 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused`, `username_taken`, `email_taken`, `already_signed_in`, `penalty`, `tournament_not_running`, `tournament_started`, `join_closed`, `limit_reached`, `wrong_puzzle`, `skip_not_ready`, `own_account`, `blocked_by_you`, `room_full` (invite), `hints_off` |
 | 422 | `validation_error` |
 | 429 | `rate_limited` |
 | 500 | `internal_error` |
@@ -322,7 +323,7 @@ tab cannot report itself, so time is counted from one request on the game (accep
 and thinking for less between two moves counts in full. A page may `GET` the game now and then while
 the grid is visible, so that longer thinking counts too.
 
-**Limits, per player:** 600 moves a minute, 60 game starts in 10 minutes.
+**Limits, per player:** 600 moves a minute, 90 hints a minute, 60 game starts in 10 minutes.
 
 `show_mistakes` is the player's setting, chosen at the start and fixed for that game:
 
@@ -331,6 +332,36 @@ the grid is visible, so that longer thinking counts too.
 - **Hidden:** `mistakes` is `null` (also in `result`), `wrong` is always false, and there is no limit. If the grid is
   full but the game is still `active`, tell the player that something is wrong, not where.
 
+### Hints
+
+Solo games that show mistakes only. Races, co-op and tournaments have none, and only the numbered
+level puzzles can be played solo, so hints cannot be used to solve a room's puzzle.
+
+`POST /api/games/{game_id}/hint` answers from the digits on the board, never from notes. It is the
+easiest technique of the engine that helps.
+
+- `kind: "logic"`: `steps` ends with the one digit to `place`. If the easiest technique only rules
+  candidates out, the search goes on until a digit can be placed; the steps before are the
+  eliminations that digit depends on, and no others.
+- `kind: "wrong_digit"`: a digit on the board is wrong, and one step names it. It tells nothing the
+  marked board does not, and is not counted.
+- `kind: "reveal"`: no technique helps (not on a puzzle of the bank), so one digit is given.
+
+Each step has a `name`, `where` to look (with `area`), `why` (with `cells`) and the `action`. The
+website shows `where` first and the rest when asked. The words come from `app/game/hint_text.py`;
+rows, columns and boxes are counted from 1.
+
+- Nothing else of the solution is sent.
+- `hints_used` counts a hint once for each position: asking again about the same digits, also after
+  a lost reply or after notes, gives the same hint and counts nothing. So the call needs no id.
+- The answer is about `grid` at `seq`. Send it after the moves before it have been answered, and
+  drop it when the digits change.
+- Refused: `hints_off` (mistakes are hidden), `game_paused`, `game_not_active`, `not_found`
+  (another's game, or not a solo game), `rate_limited` (90 a minute per player).
+- A game with a hint earns the base XP without `speed` and `no_mistakes`, and sets no best time:
+  the level counts as `completed`, but `best_time_ms` (levels and stats) leaves the game out. So
+  does the skill estimate of quick match.
+
 ### XP, levels and streaks
 
 The server awards XP once, together with the end of a solved game; failed and abandoned games earn
@@ -338,6 +369,7 @@ nothing. `xp` holds the `amount`, its `parts` (solo: `solved`, `no_mistakes`, `s
 for a level solved before) and the player level before and after. A resend and a later `GET` give
 the same. It is `null` for every other game. The numbers are in `api/app/xp/rules.py`.
 
+- A game with a hint earns neither `speed` nor `no_mistakes` (see Hints).
 - `speed` is only for the first attempt at a level: starting it again, or any earlier game, loses it.
 - `no_mistakes` also applies when mistakes are hidden. After such a game is solved, its presence
   says whether there was any mistake, never how many or where.

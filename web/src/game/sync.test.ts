@@ -56,6 +56,7 @@ function setup(options: Parameters<typeof fakeGame>[0] = {}) {
   }
 
   const transport: Transport = {
+    hint: () => call('hint', server.hint),
     move: (id, action) => {
       ids.push(id)
       return call<SoloMoveResponse>(`move ${action.kind} ${action.cell}`, () =>
@@ -274,4 +275,95 @@ test.each([false, true])('undo before the answer (mistakes shown: %s)', async (s
   expect(server.view().board.grid[a]).toBe(showMistakes ? '0' : String(wrong(a)))
   expect(server.view().mistakes).toBe(showMistakes ? 1 : null)
   expect(sync.get().board.grid[a]).toBe(server.view().board.grid[a])
+})
+
+test('a hint is asked for only after the moves made before it', async () => {
+  const { sync, log, held, faults } = setup()
+  faults.push('hold')
+  sync.move(set(a, right(a)))
+  sync.requestHint()
+  await tick()
+  expect(log).toEqual([`move set ${a}`])
+  expect(sync.get().hintPending).toBe(true)
+  held[0]()
+  await tick()
+  expect(log).toEqual([`move set ${a}`, 'hint'])
+  expect(sync.get()).toMatchObject({ hintPending: false, hintsUsed: 1 })
+  expect(sync.get().hint?.grid).toBe(sync.get().board.grid)
+})
+
+test('a lost hint is asked again and counted once', async () => {
+  const { sync, server, faults, log } = setup()
+  faults.push('lost')
+  sync.requestHint()
+  await tick()
+  await tick(RETRY_MS[0])
+  expect(log).toEqual(['hint', 'hint'])
+  expect(sync.get().hintsUsed).toBe(1)
+  expect(server.view().hints_used).toBe(1)
+})
+
+test('a digit entered while a hint is on its way cancels it', async () => {
+  const { sync, held, faults } = setup()
+  faults.push('hold')
+  sync.requestHint()
+  await tick()
+  sync.move(set(a, right(a)))
+  expect(sync.get().hintPending).toBe(false)
+  held[0]()
+  await tick()
+  expect(sync.get()).toMatchObject({ hint: null, pending: 0, hintsUsed: 1 })
+})
+
+test('a hint goes when a digit changes, not when a note does', async () => {
+  const { sync } = setup()
+  sync.requestHint()
+  await tick()
+  sync.move({ kind: 'toggle_note', cell: a, digit: 3 })
+  expect(sync.get().hint).not.toBeNull()
+  sync.move(set(a, right(a)))
+  expect(sync.get().hint).toBeNull()
+})
+
+test.each(['rate_limited', 'internal_error'] as const)(
+  'a hint refused with %s is given up, and moves are not held up',
+  async (code) => {
+    const { sync, faults, log } = setup()
+    faults.push(new ApiError(code, 'no', code === 'rate_limited' ? 429 : 500, [], 60))
+    sync.requestHint()
+    await tick()
+    expect(sync.get()).toMatchObject({ hintPending: false, connection: 'ok' })
+    expect((sync.get().hintError as ApiError).code).toBe(code)
+    sync.move(set(a, right(a)))
+    await tick()
+    expect(log).toEqual(['hint', `move set ${a}`])
+  },
+)
+
+test('a game changed elsewhere is loaded before the hint is shown', async () => {
+  const { sync, server, log } = setup()
+  server.elsewhere(set(b, right(b)))
+  sync.requestHint()
+  await tick()
+  expect(log).toEqual(['hint', 'get', 'hint'])
+  expect(sync.get().hint?.grid[b]).toBe(String(right(b)))
+  expect(sync.get().hintsUsed).toBe(1)
+})
+
+test('pausing gives up a hint on its way', async () => {
+  const { sync, held, faults } = setup()
+  faults.push('hold')
+  sync.requestHint()
+  await tick()
+  sync.setPaused(true)
+  held[0]()
+  await tick()
+  expect(sync.get()).toMatchObject({ hint: null, hintPending: false })
+})
+
+test('a game that hides mistakes asks for no hint', async () => {
+  const { sync, log } = setup({ showMistakes: false })
+  sync.requestHint()
+  await tick()
+  expect(log).toEqual([])
 })

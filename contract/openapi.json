@@ -346,7 +346,8 @@
               "wrong_puzzle",
               "skip_not_ready",
               "own_account",
-              "blocked_by_you"
+              "blocked_by_you",
+              "hints_off"
             ],
             "type": "string"
           },
@@ -526,6 +527,117 @@
         "maxLength": 81,
         "minLength": 81,
         "pattern": "^[0-9]{81}$",
+        "type": "string"
+      },
+      "HintDigit": {
+        "additionalProperties": false,
+        "properties": {
+          "cell": {
+            "$ref": "#/components/schemas/CellIndex"
+          },
+          "digit": {
+            "$ref": "#/components/schemas/Digit"
+          }
+        },
+        "required": [
+          "cell",
+          "digit"
+        ],
+        "title": "HintDigit",
+        "type": "object"
+      },
+      "HintKind": {
+        "enum": [
+          "logic",
+          "wrong_digit",
+          "reveal"
+        ],
+        "type": "string"
+      },
+      "HintStep": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "area": {
+            "items": {
+              "$ref": "#/components/schemas/CellIndex"
+            },
+            "type": "array"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/CellIndex"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HintDigit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remove": {
+            "items": {
+              "$ref": "#/components/schemas/HintDigit"
+            },
+            "type": "array"
+          },
+          "technique": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HintTechnique"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "where": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "technique",
+          "name",
+          "where",
+          "why",
+          "action",
+          "area",
+          "cells",
+          "remove",
+          "place"
+        ],
+        "title": "HintStep",
+        "type": "object"
+      },
+      "HintTechnique": {
+        "enum": [
+          "naked_single",
+          "hidden_single",
+          "pointing",
+          "claiming",
+          "naked_pair",
+          "hidden_pair",
+          "naked_triple",
+          "hidden_triple",
+          "x_wing",
+          "xy_wing",
+          "naked_quad",
+          "hidden_quad",
+          "swordfish"
+        ],
         "type": "string"
       },
       "HistoryGame": {
@@ -1516,6 +1628,9 @@
           "game_id": {
             "$ref": "#/components/schemas/Id"
           },
+          "hints_used": {
+            "$ref": "#/components/schemas/Count"
+          },
           "level_id": {
             "$ref": "#/components/schemas/Id"
           },
@@ -1583,10 +1698,44 @@
           "filled_cells",
           "elapsed_ms",
           "started_at",
+          "hints_used",
           "result",
           "xp"
         ],
         "title": "SoloGame",
+        "type": "object"
+      },
+      "SoloHint": {
+        "additionalProperties": false,
+        "properties": {
+          "grid": {
+            "$ref": "#/components/schemas/Grid"
+          },
+          "hints_used": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HintKind"
+          },
+          "seq": {
+            "$ref": "#/components/schemas/Seq"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/HintStep"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "grid",
+          "hints_used",
+          "steps"
+        ],
+        "title": "SoloHint",
         "type": "object"
       },
       "SoloMoveRequest": {
@@ -3002,6 +3151,84 @@
           }
         },
         "summary": "Get Game"
+      }
+    },
+    "/api/games/{game_id}/hint": {
+      "post": {
+        "operationId": "getHint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoloHint"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Get Hint"
       }
     },
     "/api/games/{game_id}/moves": {

@@ -206,6 +206,7 @@ export type ErrorCode =
       | "skip_not_ready"
       | "own_account"
       | "blocked_by_you"
+      | "hints_off"
     )
   | MoveRejectReason;
 

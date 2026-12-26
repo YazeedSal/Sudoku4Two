@@ -8,6 +8,8 @@ interface Props {
   /** How many of each digit are left, digit 1 first. */
   remaining: number[]
   disabled?: boolean
+  /** Only where hints exist: a solo level that shows mistakes. */
+  onHint?: () => void
 }
 
 function Icon({ children }: { children: ReactNode }) {
@@ -18,7 +20,7 @@ function Icon({ children }: { children: ReactNode }) {
   )
 }
 
-export function Controls({ input, remaining, disabled = false }: Props) {
+export function Controls({ input, remaining, disabled = false, onHint }: Props) {
   return (
     <div className="controls">
       <div className="pad" role="group" aria-label={input.notesMode ? 'Note digits' : 'Digits'}>
@@ -45,7 +47,7 @@ export function Controls({ input, remaining, disabled = false }: Props) {
           <span className="key-name">Erase</span>
         </button>
       </div>
-      <div className="tools">
+      <div className={onHint ? 'tools tools-hint' : 'tools'}>
         <button
           type="button"
           className="key key-notes"
@@ -73,6 +75,14 @@ export function Controls({ input, remaining, disabled = false }: Props) {
           </Icon>
           <span className="key-name">Redo</span>
         </button>
+        {onHint && (
+          <button type="button" className="key key-hint" disabled={disabled} onClick={onHint}>
+            <Icon>
+              <path d="M9 18h6 M10 21h4 M12 3a6 6 0 00-3.5 10.9V15h7v-1.1A6 6 0 0012 3z" />
+            </Icon>
+            <span className="key-name">Hint</span>
+          </button>
+        )}
       </div>
     </div>
   )

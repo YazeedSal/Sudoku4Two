@@ -44,6 +44,12 @@ async def submit_move(
     return await service.submit_move(db, user, game_id, body)
 
 
+@router.post("/games/{game_id}/hint", operation_id="getHint", responses=errors(404, 409, 429))
+async def get_hint(game_id: GameId, db: Database, user: CurrentUser) -> rest.SoloHint:
+    limits.check(limits.HINTS_PER_USER, str(user.id))
+    return await service.get_hint(db, user, game_id)
+
+
 @router.post("/games/{game_id}/pause", operation_id="pauseGame", responses=errors(404, 409))
 async def pause_game(game_id: GameId, db: Database, user: CurrentUser) -> rest.SoloGame:
     return await service.set_paused(db, user, game_id, True)

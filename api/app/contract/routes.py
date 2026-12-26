@@ -42,6 +42,11 @@ def submit_move(game_id: GameId, body: rest.SoloMoveRequest) -> rest.SoloMoveRes
     raise NotImplementedError
 
 
+@router.post("/games/{game_id}/hint", operation_id="getHint", responses=_errors(404, 409, 429))
+def get_hint(game_id: GameId) -> rest.SoloHint:
+    raise NotImplementedError
+
+
 @router.post("/games/{game_id}/pause", operation_id="pauseGame", responses=_errors(404, 409))
 def pause_game(game_id: GameId) -> rest.SoloGame:
     raise NotImplementedError

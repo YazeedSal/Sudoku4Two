@@ -255,7 +255,8 @@
             "wrong_puzzle",
             "skip_not_ready",
             "own_account",
-            "blocked_by_you"
+            "blocked_by_you",
+            "hints_off"
           ],
           "type": "string"
         },

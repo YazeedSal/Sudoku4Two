@@ -1,0 +1,139 @@
+.hint-panel {
+  grid-area: hint;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  font-size: var(--text-s);
+  line-height: 1.35;
+}
+
+/* Kept in the page for the announcements, but it takes no room. */
+.hint-closed {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0;
+  border: 0;
+}
+
+.hint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.hint-title {
+  font-weight: 900;
+}
+
+.hint-count {
+  margin-left: var(--space-2);
+  color: var(--color-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.hint-actions button {
+  min-height: 2.75rem;
+}
+
+.hint-actions button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hint-text {
+  overflow-y: auto;
+}
+
+/* A row for the hint only while there is one: an empty row would still cost a gap. */
+.play-page.play-hinting {
+  grid-template-areas: 'bar' 'board' 'note' 'hint' 'controls' 'extra';
+}
+
+/* Board on the left, as in play.css. */
+@media (min-width: 52rem), (orientation: landscape) and (min-width: 34rem) {
+  .play-page.play-hinting {
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      'board bar'
+      'board note'
+      'board hint'
+      'board controls'
+      'board extra';
+  }
+}
+
+/* One column: the hint takes the place of what can wait until it is closed. */
+@media (max-width: 51.99rem) and (orientation: portrait), (max-width: 33.99rem) {
+  .play-hinting .tools,
+  .play-hinting .play-extra,
+  .play-hinting .play-note:not(:has(.connection:not(:empty), [role='alert'])) {
+    position: absolute;
+    grid-area: auto;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* No height to spare: the bar as well, and a long text scrolls inside the hint. */
+@media (max-height: 44rem) {
+  .play-hinting .play-bar,
+  .play-hinting .tools,
+  .play-hinting .play-note:not(:has(.connection:not(:empty), [role='alert'])) {
+    position: absolute;
+    grid-area: auto;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .hint-text {
+    max-height: max(5rem, 100dvh - 35rem);
+  }
+}
+
+@media (max-height: 44rem) and (orientation: portrait) and (max-width: 51.99rem) {
+  .play-page.play-hinting {
+    grid-template-areas: 'board' 'hint' 'controls';
+  }
+
+  .play-page.play-hinting:has(.play-note :is(.connection:not(:empty), [role='alert'])) {
+    grid-template-areas: 'board' 'hint' 'controls' 'note';
+  }
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .play-page.play-hinting {
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'board note'
+      'board hint'
+      'board controls';
+  }
+
+  .hint-text {
+    max-height: calc(100dvh - 14rem);
+  }
+}

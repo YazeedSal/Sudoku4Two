@@ -98,7 +98,8 @@ export function ResultPanel({ facts, game, info, wasOver, onRestart, restarting 
   const duration = game.result?.duration_ms ?? game.timer.elapsedMs
   const best = info?.level.best_time_ms
   // The best time was asked for before this game ended, or else already includes it.
-  const isBest = best !== undefined && (best === null || duration <= best)
+  const hinted = game.hintsUsed > 0
+  const isBest = !hinted && best !== undefined && (best === null || duration <= best)
 
   return (
     <Panel title="Solved!">
@@ -113,6 +114,12 @@ export function ResultPanel({ facts, game, info, wasOver, onRestart, restarting 
             <dd>{game.mistakes}</dd>
           </div>
         )}
+        {hinted && (
+          <div>
+            <dt>Hints</dt>
+            <dd>{game.hintsUsed}</dd>
+          </div>
+        )}
         {best != null && !isBest && (
           <div>
             <dt>Best</dt>
@@ -122,6 +129,7 @@ export function ResultPanel({ facts, game, info, wasOver, onRestart, restarting 
       </dl>
       {isBest && <p className="new-best">{wasOver ? 'Your best time.' : 'New best time!'}</p>}
       <XpReward xp={game.xp} />
+      {hinted && <p className="hint">No bonuses or best time with hints.</p>}
       {error !== null && <p role="alert">{friendlyMessage(error)}</p>}
       <div className="result-actions">
         {info?.next !== null && (
