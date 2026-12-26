@@ -4,6 +4,7 @@ from sqlalchemy import text
 
 from app.db import SessionLocal, engine
 from app.game import clock
+from app.live.matchmaker import matchmaker
 from app.live.service import live
 from app.puzzles.models import ROOM_POOL, Puzzle
 from tests.game.conftest import Clock
@@ -27,6 +28,7 @@ async def empty_bank(database):
         # Also empties the live games, which point at puzzles.
         await connection.execute(text("TRUNCATE puzzles CASCADE"))
     live.reset()
+    matchmaker.reset()
 
 
 @pytest_asyncio.fixture(loop_scope="session")
@@ -91,6 +93,7 @@ async def player(make_client, bank):
     for socket in sockets:
         await socket.kill()
     live.reset()
+    matchmaker.reset()
 
 
 @pytest_asyncio.fixture(loop_scope="session")

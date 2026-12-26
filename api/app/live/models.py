@@ -60,6 +60,8 @@ class LiveGame(BoardColumns, Base):
         ForeignKey("live_games.id", ondelete="SET NULL"), index=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    ready_by: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    """Quick matches only (null otherwise), also after the start: both ready by then."""
 
     __table_args__ = (
         CheckConstraint("mode IN ('race', 'coop')", name="mode"),

@@ -35,6 +35,32 @@ LIVE_PATH = "/api/live/{game_id}"
 
 type PingId = Annotated[int, Field(strict=True, ge=0)]
 
+type ReactionId = Literal[
+    "well_played",
+    "good_luck",
+    "wow",
+    "oops",
+    "thanks",
+    "hurry_up",
+    "heart",
+    "laugh",
+    "look_here",
+]
+"""All that players can say to each other: there is no free text."""
+
+
+class _Reacting(ContractModel):
+    reaction: ReactionId
+    cell: CellIndex | None
+    """The cell pointed at, with look_here (co-op only). Null with every other reaction."""
+
+    @model_validator(mode="after")
+    def cell_only_when_pointing(self) -> Self:
+        if (self.cell is not None) != (self.reaction == "look_here"):
+            raise ValueError("a cell goes with look_here, and with nothing else")
+        return self
+
+
 # --- Client to server ------------------------------------------------------
 
 
@@ -64,6 +90,12 @@ class Cursor(ContractModel):
     cell: CellIndex | None
 
 
+class React(_Reacting):
+    """To the other player. Allowed before, during and after the game."""
+
+    type: Literal["react"]
+
+
 class GiveUp(ContractModel):
     type: Literal["give_up"]
 
@@ -86,7 +118,7 @@ class Ping(ContractModel):
 
 
 type ClientMessage = Annotated[
-    Join | Ready | Move | Cursor | GiveUp | Leave | Rematch | Ping,
+    Join | Ready | Move | Cursor | React | GiveUp | Leave | Rematch | Ping,
     Field(discriminator="type"),
 ]
 
@@ -118,6 +150,8 @@ class Joined(ContractModel):
     you: Id
     """The receiver's player_id."""
     players: list[PlayerInfo] = Field(max_length=2)
+    quick: StrictBool
+    """A quick match with a stranger: nobody else can join, and both must be ready in time."""
 
 
 class State(ContractModel):
@@ -145,6 +179,8 @@ class State(ContractModel):
     """What the finished game gave the receiver. Null before the end or if it gave nothing."""
     entered_by: list[Id | None] | None = Field(min_length=81, max_length=81)
     """Co-op only, null in a race: per cell, the player_id that entered its digit."""
+    ready_by: UtcDatetime | None
+    """Quick match, before the start: both must be ready by then. Else null."""
 
     @model_validator(mode="after")
     def no_board_before_start(self) -> Self:
@@ -206,6 +242,8 @@ class CountdownCancelled(ContractModel):
     """The game is waiting again: somebody is no longer ready or no longer there."""
 
     type: Literal["countdown_cancelled"] = "countdown_cancelled"
+    ready_by: UtcDatetime | None
+    """Quick match: the new time to be ready by. Else null."""
 
 
 class MoveAccepted(ContractModel):
@@ -274,6 +312,28 @@ class RematchReady(ContractModel):
     join_code: JoinCode
 
 
+class Reaction(_Reacting):
+    """From the other player. The sender gets nothing back."""
+
+    type: Literal["reaction"] = "reaction"
+    player_id: Id
+
+
+class ReactionRefused(ContractModel):
+    """Too many reactions: this one was not passed on."""
+
+    type: Literal["reaction_refused"] = "reaction_refused"
+    retry_after_ms: DurationMs
+
+
+class MatchClosed(ContractModel):
+    """A quick match that did not start: somebody was not there or not ready. The room is
+    gone and the connection is closed."""
+
+    type: Literal["match_closed"] = "match_closed"
+    reason: Literal["you_missing", "partner_missing"]
+
+
 class ErrorMessage(ContractModel):
     """A message could not be handled. Moves are refused with move_rejected."""
 
@@ -305,6 +365,9 @@ type ServerMessage = Annotated[
     | Finished
     | RematchRequested
     | RematchReady
+    | Reaction
+    | ReactionRefused
+    | MatchClosed
     | ErrorMessage
     | Pong,
     Field(discriminator="type"),

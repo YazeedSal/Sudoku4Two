@@ -51,6 +51,11 @@ ROOM_LOOKUPS_PER_IP = Limit("room-lookup-ip", 60, 10 * MINUTES)
 FAILED_JOINS_PER_USER = Limit("room-join-failed-user", 20, 10 * MINUTES)
 FAILED_JOINS_PER_IP = Limit("room-join-failed-ip", 40, 10 * MINUTES)
 LIVE_CONNECTS_PER_USER = Limit("live-connect-user", 60, MINUTES)
+# Quick match. A new search (not the polls that keep one going) counts as a start.
+MATCH_STARTS_PER_USER = Limit("match-start-user", 20, 10 * MINUTES)
+MATCH_STARTS_PER_IP = Limit("match-start-ip", 120, 10 * MINUTES)
+MATCH_POLLS_PER_USER = Limit("match-poll-user", 90, MINUTES)
+REACTIONS_PER_USER = Limit("reaction-user", 5, 10)
 # Friends. Requests are limited so that usernames and invite codes cannot be searched.
 FRIEND_REQUESTS_PER_USER = Limit("friend-request-user", 30, HOUR)
 FRIEND_REQUESTS_PER_IP = Limit("friend-request-ip", 60, HOUR)

@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Path, Query
 
-from app.contract import auth, rest, social, stats, tournaments
+from app.contract import auth, match, rest, social, stats, tournaments
 from app.contract.common import Id, JoinCode
 
 router = APIRouter(prefix="/api")
@@ -59,6 +59,16 @@ def create_room(body: rest.CreateRoomRequest) -> rest.Room:
 
 @router.get("/rooms/{join_code}", operation_id="getRoomByCode", responses=_errors(404, 429))
 def get_room_by_code(join_code: Annotated[JoinCode, Path()]) -> rest.Room:
+    raise NotImplementedError
+
+
+@router.post("/match", operation_id="pollQuickMatch", responses=_errors(403, 429, 503))
+def poll_quick_match(body: match.QuickMatchRequest) -> match.QuickMatchStatus:
+    raise NotImplementedError
+
+
+@router.post("/match/cancel", operation_id="cancelQuickMatch", responses=_errors(403, 429))
+def cancel_quick_match(body: match.CancelQuickMatchRequest) -> auth.Done:
     raise NotImplementedError
 
 

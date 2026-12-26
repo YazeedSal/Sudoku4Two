@@ -97,6 +97,8 @@ class _Session:
             connection.send(messages.Pong(ping_id=message.ping_id, server_time=clock.now()))
         elif isinstance(message, messages.Cursor):
             self.cursor(message)
+        elif isinstance(message, messages.React):
+            self.react(message)
         else:
             await self.act(message)
 
@@ -110,6 +112,25 @@ class _Session:
             connection.game_id,
             partner,
             messages.PartnerCursor(player_id=rooms.player_id(connection.seat), cell=message.cell),
+        )
+
+    def react(self, message: messages.React) -> None:
+        connection = self.connection
+        if message.cell is not None and connection.mode != "coop":
+            self.refuse_invalid("forbidden", "A race has no cells to point at.")
+            return
+        wait = limits.rate_limiter.hit(limits.REACTIONS_PER_USER, str(connection.user_id))
+        if wait is not None:
+            connection.send(messages.ReactionRefused(retry_after_ms=wait * 1000))
+            return
+        live.hub.send(
+            connection.game_id,
+            3 - connection.seat,
+            messages.Reaction(
+                player_id=rooms.player_id(connection.seat),
+                reaction=message.reaction,
+                cell=message.cell,
+            ),
         )
 
     async def join(self) -> None:

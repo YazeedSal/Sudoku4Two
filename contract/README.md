@@ -43,7 +43,9 @@ in `app.main`. The server writes its own routes with the same paths, models and 
 | `GET /api/me/stats` | | `PlayerStats` |
 | `GET /api/me/games?page=&page_size=` | | `GameHistoryPage` |
 | `POST /api/rooms` | `{mode, difficulty}` | 201 `Room` |
-| `GET /api/rooms/{join_code}` | | `Room` (open rooms only, no names) |
+| `GET /api/rooms/{join_code}` | | `Room` (open rooms only, no names; never a quick match) |
+| `POST /api/match` | `{search_id, mode, difficulty}` | `QuickMatchStatus` (see Quick match) |
+| `POST /api/match/cancel` | `{search_id}` | `Done` |
 | `GET /api/tournaments` | | `TournamentList` |
 | `POST /api/tournaments` | `{name, difficulty, length_minutes, starts_at}` | 201 `Tournament` |
 | `GET /api/tournaments/by-code/{join_code}` | | `Tournament` |
@@ -236,7 +238,7 @@ At most 100 friends, 100 unanswered requests of your own and 500 blocked players
 
 | Client sends | Server sends |
 |---|---|
-| `join`, `ready`, `move`, `cursor`, `give_up`, `leave`, `rematch`, `ping` | `joined`, `state`, `player_joined`, `player_left`, `player_reconnected`, `player_quit`, `player_ready`, `countdown`, `countdown_cancelled`, `move_accepted`, `move_rejected`, `opponent_progress`, `partner_cursor`, `finished`, `rematch_requested`, `rematch_ready`, `error`, `pong` |
+| `join`, `ready`, `move`, `cursor`, `react`, `give_up`, `leave`, `rematch`, `ping` | `joined`, `state`, `player_joined`, `player_left`, `player_reconnected`, `player_quit`, `player_ready`, `countdown`, `countdown_cancelled`, `move_accepted`, `move_rejected`, `opponent_progress`, `partner_cursor`, `finished`, `rematch_requested`, `rematch_ready`, `reaction`, `reaction_refused`, `match_closed`, `error`, `pong` |
 
 A refused connection gets `error` and is closed: `room_full` (a third player), `not_found`,
 `unauthorized` or `rate_limited`. Something sent before `join` gets `not_joined`.
@@ -261,6 +263,7 @@ message that changes the game is accepted from it meanwhile.
 | 4404 | no such game | no |
 | 4408 | no `join` within 10 seconds | yes |
 | 4409 | replaced: the same player connected again | no |
+| 4410 | a quick match did not start (`match_closed` came first) | no |
 | 4429 | too many messages, connections or failed joins | later |
 
 | Limit | |
@@ -268,6 +271,7 @@ message that changes the game is accepted from it meanwhile.
 | Message length | 1024 characters |
 | Messages per connection | 40 at once, then 20 a second; after 100 over that, closed |
 | Moves per player | 600 a minute |
+| Reactions per player | 5 in 10 seconds (`reaction_refused` with `retry_after_ms`) |
 | Invalid messages per connection | 10 |
 | Connections per player | 6, and 60 new ones a minute |
 | Failed joins | 20 in 10 minutes per player, 40 per address |
@@ -425,11 +429,55 @@ closed with 4409.
 The server may later use `last_seq` to send only what was missed; for now it always sends `state`.
 The partner's cursor is not in `state`: it returns when they next move it.
 
+### Reactions
+
+`react` sends one of a fixed set to the other player, who gets `reaction`; the sender gets nothing
+back. There is no free text. Ids: `well_played`, `good_luck`, `wow`, `oops`, `thanks`, `hurry_up`,
+`heart`, `laugh`, and in co-op `look_here` with the `cell` pointed at. `cell` is null with every
+other id, so nothing about a grid passes in a race; `look_here` there is `forbidden`. They work
+while waiting, during a game and after it, and go nowhere if nobody is there. Muting and switching
+reactions off is done by the website: the server is not told.
+
+### Quick match
+
+A game with whoever else is looking for one. Guests too. No WebSocket: the page polls, about
+every 2 seconds, `POST /api/match` with a `search_id` it chose for this search. The same call
+starts the search and keeps it going; the answer is
+
+- `waiting`, with `elsewhere`: other difficulties of this mode where somebody waits now;
+- `matched`, with `game_id`: connect and `join` as usual;
+- `stopped`: this search was cancelled, or a later one (another tab) took its place.
+
+A search that is not polled for 8 seconds is gone, so closing the page or losing the connection
+ends the wait; `cancel` ends it at once. The list is kept in the server process: after a restart
+the next poll simply waits again. 503 `service_unavailable` if there are no room puzzles.
+
+**Pairing.** Same mode and difficulty; never a player with themselves (only the latest tab
+searches); never two of whom one blocked the other, and nothing says so to either. Among the
+rest the closest skill: see `app/live/skill.py` (finished grids of the difficulty, alone or in a
+race; never sent to anybody). The accepted difference grows with the longer of the two waits and
+after 30 seconds anybody will do; who waited that long comes first. Two who were just paired
+meet again only if nobody else is waiting, and after 15 seconds.
+
+**The room** is an ordinary one with both seated and `quick: true` in `joined`. It has no code to
+look up, and no third player. Both still send `ready`: a click is the only proof that a person is
+there. Each has 15 seconds from the pairing to connect and 30 to be ready (`ready_by` in
+`state`); a stopped countdown gives at least 10 more, up to 60 in all. Whoever does not, or
+leaves before the start, ends the match: both get `match_closed` (`you_missing` or
+`partner_missing`), the room is gone, and the page of the one who was there searches again.
+A rematch of a quick match is a quick room too.
+
+| Limited | Attempts |
+|---|---|
+| New searches: per player / per address | 20 / 120 in 10 minutes |
+| Polls and cancels, per player | 90 a minute |
+
 ### Absent players
 
 | Game | When | What happens |
 |---|---|---|
 | Waiting | nobody connected for 1 hour | the room is removed |
+| Waiting, quick match | somebody not there or not ready in time | the room is removed (see Quick match) |
 | Race | one player away for 2 minutes, the other connected | the absent one is `abandoned`, the other has `won` |
 | Race | one away for 2 minutes, the other away for less | nothing yet: whoever comes back in time has `won` |
 | Race | both away for 2 minutes | the race is `abandoned` |

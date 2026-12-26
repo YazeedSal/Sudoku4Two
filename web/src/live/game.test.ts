@@ -216,7 +216,7 @@ describe('the clock', () => {
       { type: 'ready', ready: true },
       { type: 'ready', ready: false },
     ])
-    socket().say({ type: 'countdown_cancelled' })
+    socket().say({ type: 'countdown_cancelled', ready_by: null })
     expect(game.get()).toMatchObject({ status: 'waiting', startsAt: null })
     expect(game.ready()).toBe(false)
   })

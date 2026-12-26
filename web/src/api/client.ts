@@ -48,6 +48,8 @@ const ROUTES: { [Op in Operation]: [Endpoints[Op]['method'], Endpoints[Op]['path
   listMyGames: ['GET', '/api/me/games'],
   createRoom: ['POST', '/api/rooms'],
   getRoomByCode: ['GET', '/api/rooms/{join_code}'],
+  pollQuickMatch: ['POST', '/api/match'],
+  cancelQuickMatch: ['POST', '/api/match/cancel'],
   listTournaments: ['GET', '/api/tournaments'],
   createTournament: ['POST', '/api/tournaments'],
   getTournamentByCode: ['GET', '/api/tournaments/by-code/{join_code}'],

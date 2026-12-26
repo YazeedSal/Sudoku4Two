@@ -14,7 +14,7 @@ import uuid
 from fastapi import WebSocket
 
 from app.contract.common import ContractModel
-from app.contract.live import Joined, PartnerCursor
+from app.contract.live import Joined, PartnerCursor, Reaction
 
 # Messages waiting for one receiver. A receiver that falls this far behind is disconnected.
 QUEUE_SIZE = 128
@@ -49,8 +49,8 @@ class Connection:
     def send(self, message: ContractModel) -> None:
         if self.closing:
             return
-        # The partner's cursor does not wait for the game's lock, but must not come first.
-        if isinstance(message, PartnerCursor) and not self._welcomed:
+        # What the partner sends does not wait for the game's lock, but must not come first.
+        if isinstance(message, PartnerCursor | Reaction) and not self._welcomed:
             return
         self._welcomed = self._welcomed or isinstance(message, Joined)
         try:

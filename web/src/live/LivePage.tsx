@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { friendlyMessage } from '../api/messages'
@@ -6,6 +6,7 @@ import { Page } from '../layout/Page'
 import { withNext } from '../safePath'
 import { useSession } from '../session/context'
 import { announcement } from './announce'
+import { ReactionNews } from './Reactions'
 import { Duel } from './Duel'
 import type { LiveGame, Snapshot } from './game'
 import type { Stop } from './link'
@@ -14,7 +15,7 @@ import { forgetSeat, knowsSeat, rememberSeat } from './seats'
 import { WaitingRoom } from './WaitingRoom'
 import './live.css'
 
-const STOPPED: Record<Exclude<Stop, 'left'>, [title: string, text: string, again: string | null]> =
+const STOPPED: Record<Exclude<Stop, 'left' | 'closed'>, [title: string, text: string, again: string | null]> =
   {
     'signed-out': ['You were signed out', 'Sign in again to carry on.', null],
     full: ['This room is full', 'Two players are in it already.', null],
@@ -37,7 +38,13 @@ const STOPPED: Record<Exclude<Stop, 'left'>, [title: string, text: string, again
     refused: ['Connection refused', 'Reload the page, or try again.', 'Try again'],
   }
 
-function Stopped({ game, stopped }: { game: LiveGame; stopped: Exclude<Stop, 'left'> }) {
+function Stopped({
+  game,
+  stopped,
+}: {
+  game: LiveGame
+  stopped: Exclude<Stop, 'left' | 'closed'>
+}) {
   const [title, text, again] = STOPPED[stopped]
   return (
     <Page title={title}>
@@ -47,6 +54,42 @@ function Stopped({ game, stopped }: { game: LiveGame; stopped: Exclude<Stop, 'le
           {again}
         </button>
       )}
+      <p>
+        <Link to="/together" className="text-link">
+          Play together
+        </Link>
+      </p>
+    </Page>
+  )
+}
+
+/** A quick match that did not start. Who was there searches again at once. */
+function Closed({ game, snapshot, userId }: { game: LiveGame; snapshot: Snapshot; userId: string }) {
+  const navigate = useNavigate()
+  const { info, closed } = snapshot
+  const mine = closed === 'you_missing'
+
+  const searchAgain = useCallback(
+    (again: boolean) => {
+      discard(userId, game.gameId)
+      const quick = info && { mode: info.mode, difficulty: info.difficulty, again }
+      navigate('/together', { replace: true, state: quick && { quick } })
+    },
+    [game, info, navigate, userId],
+  )
+
+  useEffect(() => {
+    forgetSeat(userId, game.gameId)
+    if (!mine) searchAgain(true)
+  }, [game, mine, searchAgain, userId])
+
+  if (!mine) return null
+  return (
+    <Page title="The match was called off">
+      <p role="alert">You were not ready in time.</p>
+      <button type="button" className="button-primary" onClick={() => searchAgain(false)}>
+        Search again
+      </button>
       <p>
         <Link to="/together" className="text-link">
           Play together
@@ -104,7 +147,9 @@ function Connected({ game, userId }: { game: LiveGame; userId: string }) {
 
   let body
   if (stopped === 'left') body = <Left game={game} snapshot={snapshot} userId={userId} />
-  else if (stopped) body = <Stopped game={game} stopped={stopped} />
+  else if (stopped === 'closed') {
+    body = <Closed game={game} snapshot={snapshot} userId={userId} />
+  } else if (stopped) body = <Stopped game={game} stopped={stopped} />
   else if (!info || !status) {
     body = (
       <Page title="Your game">
@@ -130,6 +175,7 @@ function Connected({ game, userId }: { game: LiveGame; userId: string }) {
       <p className="visually-hidden" role="status" aria-label="Game events">
         {announcement(snapshot)}
       </p>
+      <ReactionNews snapshot={snapshot} />
       {body}
     </>
   )

@@ -64,6 +64,7 @@ export const joined = (mode: RoomMode, extra: Partial<Joined> = {}): Joined => (
   difficulty: 'easy',
   you: 'p1',
   players: BOTH,
+  quick: false,
   ...extra,
 })
 
@@ -90,6 +91,7 @@ export const state = (mode: RoomMode, extra: Partial<State> = {}): State => ({
   xp: null,
   locked_until: null,
   entered_by: mode === 'coop' ? Array<string | null>(81).fill(null) : null,
+  ready_by: null,
   ...extra,
 })
 

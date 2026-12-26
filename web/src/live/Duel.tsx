@@ -1,8 +1,8 @@
 /** A race or co-op game on screen, while it is played and after. */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Board } from '../board/Board'
-import { digitAt, isGiven, remainingCounts } from '../board/cells'
+import { columnOf, digitAt, isGiven, remainingCounts, rowOf } from '../board/cells'
 import { Controls } from '../board/Controls'
 import { useBoardKeys } from '../board/useBoardKeys'
 import { useMoveInput } from '../board/useMoveInput'
@@ -12,6 +12,7 @@ import { usePageTitle } from '../layout/usePageTitle'
 import { announcement, isNotice } from './announce'
 import type { LiveGame, Snapshot } from './game'
 import { MODE_NAMES, otherName, playerNamed } from './names'
+import { Bubble, ReactButton, ReactionPicker } from './Reactions'
 import { discard } from './registry'
 import { Result } from './Result'
 import { rememberSeat } from './seats'
@@ -47,12 +48,14 @@ function Racer({
   total,
   mistakes,
   other,
+  children,
 }: {
   name: string
   filled: number
   total: number
   mistakes: number
   other?: boolean
+  children?: ReactNode
 }) {
   return (
     <div className={other ? 'racer racer-other' : 'racer'}>
@@ -62,6 +65,7 @@ function Racer({
         {filled}/{total}
       </span>
       <span className="racer-mistakes">{mistakesText(mistakes)}</span>
+      {children}
     </div>
   )
 }
@@ -119,6 +123,12 @@ export function Duel({ game, snapshot, userId }: Props) {
   const [selected, setSelected] = useState<CellIndex | null>(null)
   const [confirming, setConfirming] = useState(false)
   const askedHere = useRef(false)
+  const [picking, setPicking] = useState(false)
+  const reactButton = useRef<HTMLButtonElement>(null)
+  const closePicker = () => {
+    setPicking(false)
+    reactButton.current?.focus({ preventScroll: true })
+  }
   const area = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const now = useNow(!over)
@@ -184,6 +194,8 @@ export function Duel({ game, snapshot, userId }: Props) {
   const left = Math.min(MAX_FREEZE_S, Math.max(1, seconds))
   const note = noteFor(snapshot, board, notice)
   const quitting = race ? 'Give up' : 'Leave'
+  const pointed =
+    !over && snapshot.reaction?.reaction === 'look_here' ? snapshot.reaction.cell : null
 
   return (
     <div className={over ? 'play-page duel play-over' : 'play-page duel'} ref={area}>
@@ -194,6 +206,12 @@ export function Duel({ game, snapshot, userId }: Props) {
         <span className="clock" role="timer" aria-label="Time">
           {formatTime(elapsed)}
         </span>
+        <ReactButton
+          snapshot={snapshot}
+          open={picking}
+          onClick={() => setPicking(!picking)}
+          buttonRef={reactButton}
+        />
         {!over && (
           <button type="button" className="quit" onClick={() => setConfirming(true)}>
             {quitting}
@@ -209,11 +227,14 @@ export function Duel({ game, snapshot, userId }: Props) {
                 total={total}
                 mistakes={snapshot.opponent?.mistakes ?? 0}
                 other
-              />
+              >
+                <Bubble snapshot={snapshot} />
+              </Racer>
             </>
           ) : (
             <>
               <p className="team">
+                <Bubble snapshot={snapshot} />
                 <span>
                   With <strong className="partner-name">{name}</strong>
                 </span>
@@ -238,6 +259,18 @@ export function Duel({ game, snapshot, userId }: Props) {
           partnerCell={race || over ? null : snapshot.partnerCell}
           enteredBy={race ? undefined : snapshot.enteredBy}
         />
+        {pointed !== null && (
+          // Said by ReactionNews.
+          <span
+            className="look-here"
+            key={snapshot.reaction!.id}
+            aria-hidden="true"
+            style={{
+              left: `${(columnOf(pointed) * 100) / 9}%`,
+              top: `${(rowOf(pointed) * 100) / 9}%`,
+            }}
+          />
+        )}
         {frozen && (
           // Said once by the announcements; the seconds are not read out one by one.
           <div className="freeze">
@@ -262,6 +295,16 @@ export function Duel({ game, snapshot, userId }: Props) {
       </div>
 
       <div className="play-controls">
+        {picking && (
+          <ReactionPicker
+            game={game}
+            snapshot={snapshot}
+            selected={selected}
+            onClose={closePicker}
+          />
+        )}
+        {/* Kept, not remounted: the result takes the focus when it first shows. */}
+        <div hidden={picking}>
         {over ? (
           <Result game={game} snapshot={snapshot} onRematch={toRematch} />
         ) : confirming ? (
@@ -289,6 +332,7 @@ export function Duel({ game, snapshot, userId }: Props) {
         ) : (
           <Controls input={input} remaining={remainingCounts(board)} disabled={!playable} />
         )}
+        </div>
       </div>
     </div>
   )

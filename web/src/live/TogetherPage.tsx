@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { api } from '../api/client'
 import { friendlyMessage } from '../api/messages'
 import type { Difficulty, RoomMode } from '../contract/rest'
@@ -9,6 +9,8 @@ import { useSession } from '../session/context'
 import { codeProblem, tidyCode } from './code'
 import { ContinueLive } from './ContinueLive'
 import { MODE_NAMES } from './names'
+import { QuickSearch, type Wanted } from './QuickSearch'
+import { setReactionsOn, useReactionsOn } from './reactions'
 import { rememberSeat } from './seats'
 import '../forms/forms.css'
 import './live.css'
@@ -27,6 +29,17 @@ export function TogetherPage() {
   const [error, setError] = useState<unknown>(null)
   const [text, setText] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
+  const location = useLocation()
+  // A match that did not start sends its player here to search again.
+  const [searching, setSearching] = useState<Wanted | null>(
+    () => (location.state as { quick?: Wanted } | null)?.quick ?? null,
+  )
+  const reactions = useReactionsOn()
+
+  // A reload must not start a search by itself.
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true, state: null })
+  }, [location, navigate])
 
   async function create(event: FormEvent) {
     event.preventDefault()
@@ -50,6 +63,12 @@ export function TogetherPage() {
     const found = codeProblem(code)
     setProblem(found)
     if (!found) navigate(`/join/${code}`)
+  }
+
+  if (searching) {
+    return (
+      <QuickSearch wanted={searching} onChange={setSearching} onCancel={() => setSearching(null)} />
+    )
   }
 
   return (
@@ -87,9 +106,19 @@ export function TogetherPage() {
             ))}
           </fieldset>
           {error !== null && <p role="alert">{friendlyMessage(error)}</p>}
-          <button type="submit" className="button-primary" aria-disabled={busy}>
-            Create room
-          </button>
+          <div className="start-actions">
+            <button
+              type="button"
+              className="button-primary"
+              onClick={() => setSearching({ mode, difficulty })}
+            >
+              Quick match
+            </button>
+            <button type="submit" aria-disabled={busy}>
+              Create room
+            </button>
+          </div>
+          <p className="hint">Quick match finds anybody. A room is for a friend.</p>
         </form>
 
         <form className="panel form" onSubmit={enter} noValidate>
@@ -118,6 +147,15 @@ export function TogetherPage() {
             </p>
           </div>
         </form>
+
+        <label className="setting">
+          <input
+            type="checkbox"
+            checked={reactions}
+            onChange={(event) => setReactionsOn(event.target.checked)}
+          />
+          Show reactions in games
+        </label>
       </Page>
     </div>
   )
