@@ -11,6 +11,8 @@ interface Options<Name extends string> {
   send: (values: Record<Name, string>) => Promise<void>
   /** Which field a failed call is about, and what to say there. Otherwise: under the form. */
   fieldError?: (error: ApiError) => Errors<Name> | null
+  /** What to say under the form about any other failure. */
+  failureMessage?: (error: unknown) => string
 }
 
 /**
@@ -50,7 +52,7 @@ export function useForm<Name extends string>(options: Options<Name>) {
     } catch (error) {
       const fields = error instanceof ApiError ? (options.fieldError?.(error) ?? null) : null
       if (fields) fail(fields)
-      else fail({}, friendlyMessage(error))
+      else fail({}, (options.failureMessage ?? friendlyMessage)(error))
     } finally {
       sending.current = false
       setBusy(false)

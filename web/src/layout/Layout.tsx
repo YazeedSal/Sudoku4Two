@@ -54,6 +54,7 @@ export function Layout() {
         <nav aria-label="Main">
           <NavLink to="/levels">Levels</NavLink>
           <NavLink to="/practice" className="nav-practice">Practice</NavLink>
+          <NavLink to="/tournaments">Tournaments</NavLink>
         </nav>
         <AccountLink />
       </header>

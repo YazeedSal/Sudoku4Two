@@ -147,15 +147,40 @@ main:focus {
     font-size: var(--text-s);
   }
 
+  /* The longest word of the menu must fit the narrow column. */
+  .site-header nav a[href='/tournaments'] {
+    font-size: 0.625rem;
+  }
+
   .app {
     padding-bottom: var(--space-2);
   }
 }
 
-/* The narrowest phones: leave more of the line to the player's name. */
-@media (max-width: 22rem) {
+/* Phones held upright: five things do not fit. Practice stays on the home and levels pages. */
+@media (max-width: 34rem) and (orientation: portrait) {
   .site-header {
     gap: var(--space-1);
+  }
+
+  .site-header nav a.nav-practice {
+    display: none;
+  }
+
+  .site-header nav a,
+  .account-link {
+    padding: 0 var(--space-1);
+  }
+}
+
+/* The narrowest phones: leave more of the line to the player's name. */
+@media (max-width: 25rem) {
+  .site-header {
+    gap: var(--space-1);
+  }
+
+  .site-header nav {
+    gap: 0;
   }
 
   .wordmark {
@@ -165,12 +190,6 @@ main:focus {
   .site-header nav a,
   .account-link {
     padding: 0 var(--space-1);
-  }
-}
-
-/* Four things do not fit on the narrowest phones. Practice stays on the home and levels pages. */
-@media (max-width: 22rem) and (orientation: portrait) {
-  .site-header nav a.nav-practice {
-    display: none;
+    font-size: var(--text-s);
   }
 }
