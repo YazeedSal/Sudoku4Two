@@ -3,6 +3,9 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { LiveBanner } from '../live/LiveBanner'
 import { safePath, withNext } from '../safePath'
 import { useSession } from '../session/context'
+import { InviteAnnouncer, InviteBanner, InviteChip } from '../social/InviteNotice'
+import { useBoardShown } from '../social/useBoardShown'
+import { Navigation } from './Navigation'
 import './layout.css'
 
 function AccountLink() {
@@ -35,6 +38,8 @@ function AccountLink() {
 export function Layout() {
   const { pathname } = useLocation()
   const shown = useRef(pathname)
+  // Nothing is put above a board: what would be there waits in the header.
+  const board = useBoardShown()
 
   // After moving to another page, start reading and tabbing from its heading.
   useEffect(() => {
@@ -44,31 +49,26 @@ export function Layout() {
   }, [pathname])
 
   return (
-    <div className="site">
+    <div className={board ? 'site has-board' : 'site'}>
       <a className="skip-link" href="#content">
         Skip to content
       </a>
       <header className="site-header">
         <Link to="/" className="wordmark">
-          Sudoku<span>4Two</span>
+          <span className="wordmark-first">Sudoku</span>
+          <span className="wordmark-tile">4Two</span>
         </Link>
-        <nav aria-label="Main">
-          <NavLink to="/together">
-            {/* One box, or the space between the words would be lost. */}
-            <span className="nav-together">
-              <span className="nav-long">Play </span>together
-            </span>
-          </NavLink>
-          <NavLink to="/levels">Levels</NavLink>
-          <NavLink to="/practice" className="nav-practice">Practice</NavLink>
-          <NavLink to="/tournaments">Tournaments</NavLink>
-        </nav>
+        <Navigation />
+        {board && <LiveBanner compact />}
+        <InviteChip />
         <AccountLink />
       </header>
-      <LiveBanner />
+      {!board && <LiveBanner />}
       <main className="app" id="content" tabIndex={-1}>
+        <InviteBanner />
         <Outlet />
       </main>
+      <InviteAnnouncer />
     </div>
   )
 }

@@ -55,7 +55,6 @@ heartbeat is uvicorn's (`--ws-ping-interval`, 20 s by default). In production al
 `--ws-max-size 4096` to uvicorn: the server refuses messages over 1024 characters, but only after
 receiving them.
 
-<<<<<<< HEAD
 ## Tournaments
 
 The server makes one public tournament a day and stores results by itself (`api/app/tournaments/`).
@@ -69,12 +68,11 @@ uv run python -m app.tournaments.review approve ENTRY_ID   # or: reject ENTRY_ID
 
 The limits are in `app/tournaments/rules.py`. Approving after the end pays that player's XP;
 XP already paid to others stays.
-=======
+
 ## Friends and leaderboards
 
-Server side only so far (`api/app/social/`), described in `contract/README.md`. Online status
-depends on the single server process, like the live games.
->>>>>>> api-social
+The server side is in `api/app/social/`, the pages in `web/src/social/`. The rules
+are in `contract/README.md`. Online status depends on the single server process, like the live games.
 
 ## Rules
 

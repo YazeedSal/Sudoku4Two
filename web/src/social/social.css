@@ -1,0 +1,234 @@
+.social .page {
+  width: min(100%, 30rem);
+}
+
+.people {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-cell-line);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.player-name {
+  overflow-wrap: anywhere;
+}
+
+.player-facts,
+.social .hint,
+.invite-friends .hint {
+  font-size: var(--text-s);
+  color: var(--color-ink-soft);
+}
+
+/* Words say the status; the filled or hollow dot only helps to find who is there. */
+.presence {
+  font-weight: 700;
+}
+
+.presence::before {
+  content: '';
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: var(--space-2);
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.presence-off {
+  font-weight: 400;
+  color: var(--color-ink-soft);
+}
+
+.presence-off::before {
+  border-color: var(--color-ink-soft);
+  background: transparent;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.ask p {
+  width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.ask p:focus,
+.panel > [tabindex='-1']:focus {
+  outline: none;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  font-weight: 700;
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  accent-color: var(--color-accent);
+}
+
+.load-failed {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.invite-friends {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+/* A long list scrolls by itself, so that the rest of the room stays close. */
+.invite-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .invite-list {
+    max-height: 7rem;
+  }
+}
+
+.invite-friends button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.invite-list:empty {
+  display: none;
+}
+
+.invite-list .people li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.invite-list .people li > .player-name,
+.invite-list .people li > .presence {
+  grid-column: 1;
+}
+
+.invite-list .people li > .row-actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* Also used outside `.page`, so the buttons are sized here. */
+.invite-friends button,
+.invite-notice button {
+  min-height: 2.75rem;
+  padding: var(--space-1) var(--space-3);
+  font-weight: 700;
+}
+
+.invite-banner {
+  width: min(100%, 30rem);
+  margin: var(--space-2) auto 0;
+}
+
+.invite-notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.invite-text {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.invite-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.invite-notice button.invite-join {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.invite-notice .form-error:empty {
+  position: absolute;
+}
+
+.invite-chip > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.75rem;
+  font-weight: 700;
+  border-color: var(--color-accent);
+}
+
+/* Below the header, or beside it on a phone on its side. */
+.invite-popup {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  right: var(--space-2);
+  width: min(20rem, calc(100vw - 1rem));
+  text-align: left;
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .invite-popup {
+    top: var(--space-2);
+    right: auto;
+    left: 100%;
+  }
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: 1rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-s);
+  font-weight: 800;
+  line-height: 1;
+}
