@@ -15,7 +15,14 @@ const PARTS: Record<XpPart['kind'], string> = {
 }
 
 /** The experience a solved game earned, as the server counted it. */
-export function XpReward({ xp }: { xp: XpGain | null }) {
+export function XpReward({
+  xp,
+  repeatHint = 'You had solved this one already. New levels earn much more.',
+}: {
+  xp: XpGain | null
+  /** Why a puzzle solved before earned little. The default speaks of solo levels. */
+  repeatHint?: string
+}) {
   if (!xp) return null
   const repeat = xp.parts.some((part) => part.kind === 'repeat')
   return (
@@ -29,7 +36,7 @@ export function XpReward({ xp }: { xp: XpGain | null }) {
         ))}
       </ul>
       {repeat && (
-        <p className="hint">You had solved this one already. New levels earn much more.</p>
+        <p className="hint">{repeatHint}</p>
       )}
       {xp.level_after > xp.level_before && (
         <p className="level-up">

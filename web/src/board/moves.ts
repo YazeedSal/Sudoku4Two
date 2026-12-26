@@ -48,7 +48,11 @@ export interface CellValues {
 }
 
 /** One undoable step: every cell it touched. */
-type Step = { cell: CellIndex; before: CellValues; after: CellValues }[]
+interface Step {
+  changes: { cell: CellIndex; before: CellValues; after: CellValues }[]
+  /** On a shared board: how far the other player's moves had got. */
+  since: number
+}
 
 export interface History {
   undo: Step[]
@@ -65,16 +69,21 @@ const valuesAt = (board: BoardState, cell: CellIndex): CellValues => ({
 const same = (a: CellValues, b: CellValues) => a.digit === b.digit && a.notes === b.notes
 
 /** Remembers a move about to be made on this board. A new move drops the redo steps. */
-export function record(history: History, board: BoardState, action: MoveAction): History {
+export function record(
+  history: History,
+  board: BoardState,
+  action: MoveAction,
+  since = 0,
+): History {
   const next = applyAction(board, action)
   if (next === board) return history
-  const step: Step = CELLS.map((cell) => ({
+  const changes: Step['changes'] = CELLS.map((cell) => ({
     cell,
     // A digit marked wrong is never put back: that would cost another mistake.
     before: board.wrong_cells.includes(cell) ? { digit: 0, notes: 0 } : valuesAt(board, cell),
     after: valuesAt(next, cell),
   })).filter(({ before, after }) => !same(before, after))
-  return { undo: step.length ? [...history.undo, step] : history.undo, redo: [] }
+  return { undo: changes.length ? [...history.undo, { changes, since }] : history.undo, redo: [] }
 }
 
 /** The values some cells are to have again: what an undo or a redo asks for. */
@@ -121,30 +130,56 @@ export function movesTo(board: BoardState, targets: Targets): MoveAction[] {
   return actions
 }
 
+/** What another player on the same board has done, so that undo leaves it alone. */
+export interface Ownership {
+  stamp(): number
+  changedSince(cell: CellIndex, since: number): boolean
+}
+
+const alone: Ownership = { stamp: () => 0, changedSince: () => false }
+
+/**
+ * Cells the other player changed since the step are left as they are: the rest of the step
+ * still happens. A step with nothing left is dropped, and the one before it is taken.
+ */
 function travel(
   history: History,
   board: BoardState,
   direction: 'undo' | 'redo',
   isWrong: IsWrong,
+  { stamp, changedSince }: Ownership,
 ) {
   const other = direction === 'undo' ? 'redo' : 'undo'
   const side = direction === 'undo' ? 'before' : 'after'
   const stack = [...history[direction]]
+  let skipped = false
 
   let step: Step | undefined
   while ((step = stack.pop())) {
-    const targets: Targets = new Map(step.map((change) => [change.cell, change[side]]))
+    const { since } = step
+    const mine = step.changes.filter(({ cell }) => !changedSince(cell, since))
+    if (mine.length < step.changes.length) skipped = true
+    const targets: Targets = new Map(mine.map((change) => [change.cell, change[side]]))
     const actions = movesTo(board, safeTargets(targets, isWrong))
     if (actions.length === 0) continue
     // Taking away a wrong digit is one way: redoing it would be a second mistake.
-    const removesWrong = step.some(({ cell }) => board.wrong_cells.includes(cell))
-    const opposite = removesWrong ? history[other] : [...history[other], step]
-    return { history: { ...history, [direction]: stack, [other]: opposite }, actions, targets }
+    const removesWrong = mine.some(({ cell }) => board.wrong_cells.includes(cell))
+    const opposite = removesWrong
+      ? history[other]
+      : [...history[other], { changes: mine, since: stamp() }]
+    return {
+      history: { ...history, [direction]: stack, [other]: opposite },
+      actions,
+      targets,
+      since,
+      skipped,
+    }
   }
-  return { history: { ...history, [direction]: stack }, actions: [], targets: null }
+  const emptied = { ...history, [direction]: stack }
+  return { history: emptied, actions: [], targets: null, since: 0, skipped }
 }
 
-export const undo = (history: History, board: BoardState, isWrong = nothingKnown) =>
-  travel(history, board, 'undo', isWrong)
-export const redo = (history: History, board: BoardState, isWrong = nothingKnown) =>
-  travel(history, board, 'redo', isWrong)
+export const undo = (history: History, board: BoardState, isWrong = nothingKnown, own = alone) =>
+  travel(history, board, 'undo', isWrong, own)
+export const redo = (history: History, board: BoardState, isWrong = nothingKnown, own = alone) =>
+  travel(history, board, 'redo', isWrong, own)

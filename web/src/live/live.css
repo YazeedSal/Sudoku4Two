@@ -1,0 +1,393 @@
+.together .page,
+.waiting .page {
+  width: min(100%, 26rem);
+}
+
+.choices {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0 0 var(--space-1);
+  font-weight: 700;
+}
+
+.choices-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-key-edge);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.choice:has(:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-peer);
+}
+
+.choice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.choice span {
+  grid-column: 2;
+  font-size: var(--text-s);
+  color: var(--color-ink-soft);
+}
+
+.field input.code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+}
+
+.invite {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.room-code {
+  font-size: 2.75rem;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  /* The spacing after the last letter would push the code off centre. */
+  padding-left: 0.15em;
+  line-height: 1.1;
+  user-select: all;
+}
+
+.invite-link {
+  max-width: 100%;
+  font-size: var(--text-s);
+  color: var(--color-ink-soft);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.invite-actions,
+.waiting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.seats {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid var(--color-entry);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.seat-other {
+  border-color: var(--color-partner);
+}
+
+.seat-empty {
+  border: 2px dashed var(--color-key-edge);
+  color: var(--color-ink-soft);
+}
+
+.seat-name {
+  min-width: 0;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.seat-state {
+  flex: none;
+  font-size: var(--text-s);
+  font-weight: 700;
+}
+
+.countdown {
+  display: grid;
+  place-items: center;
+  min-height: 8rem;
+  font-size: 5rem;
+  font-weight: 900;
+  color: var(--color-accent);
+}
+
+.countdown span {
+  animation: tick 400ms ease-out;
+}
+
+@keyframes tick {
+  from {
+    transform: scale(1.4);
+  }
+}
+
+/* A game */
+
+.duel .play-note p:empty {
+  position: absolute;
+}
+
+.duel .play-bar h1 {
+  font-size: var(--text-m);
+}
+
+.duel .quit {
+  min-height: 2.5rem;
+  font-size: var(--text-s);
+  font-weight: 700;
+}
+
+.players {
+  width: 100%;
+  font-size: var(--text-s);
+}
+
+.racer {
+  display: grid;
+  grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto 5.5rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.racer-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 800;
+}
+
+.racer-count,
+.racer-mistakes {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--color-ink-soft);
+}
+
+.progress {
+  height: 0.625rem;
+  border: 1px solid var(--color-key-edge);
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.progress div {
+  height: 100%;
+  background: var(--color-entry);
+  transition: width 200ms;
+}
+
+/* The other's bar is striped as well, not only another colour. */
+.racer-other .progress div {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-partner) 0 4px,
+    transparent 4px 6px
+  );
+}
+
+.team {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+
+.partner-name {
+  color: var(--color-partner);
+}
+
+.legend {
+  color: var(--color-ink-soft);
+}
+
+.legend-digit {
+  position: relative;
+  display: inline-block;
+  padding: 0 0.3em;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--color-partner);
+}
+
+/* On a shared board the partner's digits have a dot, so colour is not the only sign. */
+.duel .cell-by-partner .digit::after,
+.legend-digit::after {
+  content: '';
+  position: absolute;
+  top: 9%;
+  left: 9%;
+  width: 1.8cqi;
+  height: 1.8cqi;
+  border-radius: 50%;
+  background: var(--color-partner);
+}
+
+.legend-digit::after {
+  top: 0;
+  left: 0;
+  width: 0.3rem;
+  height: 0.3rem;
+}
+
+.freeze {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--color-page) 55%, transparent);
+  text-align: center;
+}
+
+.freeze > div {
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-wrong);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  font-weight: 700;
+}
+
+.freeze-left {
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--color-wrong);
+  font-variant-numeric: tabular-nums;
+}
+
+.scores {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.scores th,
+.scores td {
+  padding: var(--space-1) 0 var(--space-1) var(--space-2);
+}
+
+.scores thead th {
+  font-size: var(--text-s);
+  font-weight: 400;
+  color: var(--color-ink-soft);
+}
+
+.scores tr > :first-child {
+  max-width: 9rem;
+  padding-left: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.duel .result button {
+  min-height: 2.75rem;
+}
+
+.live-banner {
+  display: grid;
+  justify-items: center;
+  padding: 0 var(--space-2);
+  font-size: var(--text-s);
+  font-weight: 700;
+}
+
+.live-banner a {
+  display: inline-block;
+  padding: var(--space-1);
+}
+
+/* Little height: the legend gives way to the board. */
+@media (max-height: 44rem) {
+  .duel .play-bar {
+    row-gap: 0;
+  }
+
+  .legend {
+    display: none;
+  }
+
+  .play-page.duel {
+    row-gap: var(--space-1);
+  }
+
+  .duel .quit {
+    min-height: 2.25rem;
+  }
+
+  .duel .players {
+    line-height: 1.25;
+  }
+
+  .duel .play-note {
+    min-height: 1.25rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .waiting .page {
+    width: min(100%, 40rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+    row-gap: var(--space-2);
+    align-items: center;
+  }
+
+  .waiting h1,
+  .waiting .status {
+    grid-column: 1 / -1;
+  }
+
+  .waiting :is(.invite, .countdown) {
+    grid-row: span 2;
+  }
+
+  .duel .racer {
+    grid-template-columns: minmax(0, 4.5rem) minmax(0, 1fr) auto;
+  }
+
+  .duel .racer-mistakes {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countdown span {
+    animation: none;
+  }
+
+  .progress div {
+    transition: none;
+  }
+}

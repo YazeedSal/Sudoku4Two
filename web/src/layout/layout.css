@@ -48,6 +48,7 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-m);
   font-weight: 700;
+  white-space: nowrap;
   text-decoration: none;
   color: var(--color-ink);
 }
@@ -166,10 +167,33 @@ main:focus {
   .account-link {
     padding: 0 var(--space-1);
   }
+
+  .site-header nav {
+    gap: 0;
+  }
+
+  .account-link {
+    min-width: 3rem;
+  }
 }
 
-/* Four things do not fit on the narrowest phones. Practice stays on the home and levels pages. */
-@media (max-width: 22rem) and (orientation: portrait) {
+/* "together" alone is shown where there is no room for the whole name. */
+@media (max-width: 34rem), (orientation: landscape) and (max-height: 34rem) {
+  .nav-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .nav-together {
+    text-transform: capitalize;
+  }
+}
+
+/* Five things do not fit on phones held upright. Practice stays on the home and levels pages. */
+@media (max-width: 30rem) and (orientation: portrait) {
   .site-header nav a.nav-practice {
     display: none;
   }
