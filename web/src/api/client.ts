@@ -1,0 +1,184 @@
+/**
+ * The one way to call the server. A call is checked against the contract by operation id:
+ *
+ *   const me = await api('signIn', { body: { identifier, password } })
+ *   const game = await api('getGame', { params: { game_id }, signal })
+ *
+ * A failed call throws an `ApiError`. A call stopped through `signal` throws the usual
+ * `AbortError` instead.
+ */
+import type { Endpoints, ErrorCode, FieldError } from '../contract/rest'
+
+export type Operation = keyof Endpoints
+
+type Part<Name extends string, T> = T extends null
+  ? { [K in Name]?: never }
+  : { [K in Name]: T }
+
+export type CallOptions<Op extends Operation> = Part<'params', Endpoints[Op]['params']> &
+  Part<'query', Endpoints[Op]['query']> &
+  Part<'body', Endpoints[Op]['body']> & { signal?: AbortSignal }
+
+// The options argument may be left out when nothing in it is required.
+type CallArgs<Op extends Operation> =
+  Record<never, never> extends CallOptions<Op>
+    ? [options?: CallOptions<Op>]
+    : [options: CallOptions<Op>]
+
+// The compiler checks this against the contract: every operation, with its method and path.
+const ROUTES: { [Op in Operation]: [Endpoints[Op]['method'], Endpoints[Op]['path']] } = {
+  deleteAccount: ['POST', '/api/auth/delete'],
+  createGuest: ['POST', '/api/auth/guest'],
+  getMe: ['GET', '/api/auth/me'],
+  changeDisplayName: ['PATCH', '/api/auth/me'],
+  changePassword: ['POST', '/api/auth/password'],
+  requestPasswordReset: ['POST', '/api/auth/password-reset'],
+  resetPassword: ['POST', '/api/auth/password-reset/confirm'],
+  signIn: ['POST', '/api/auth/sign-in'],
+  signOut: ['POST', '/api/auth/sign-out'],
+  signOutEverywhere: ['POST', '/api/auth/sign-out-all'],
+  signUp: ['POST', '/api/auth/sign-up'],
+  startSoloGame: ['POST', '/api/games'],
+  getGame: ['GET', '/api/games/{game_id}'],
+  submitMove: ['POST', '/api/games/{game_id}/moves'],
+  pauseGame: ['POST', '/api/games/{game_id}/pause'],
+  resumeGame: ['POST', '/api/games/{game_id}/resume'],
+  listLevels: ['GET', '/api/levels'],
+  createRoom: ['POST', '/api/rooms'],
+  getRoomByCode: ['GET', '/api/rooms/{join_code}'],
+}
+
+/** `network_error`: no reply at all. `invalid_response`: a reply that is not the contract's. */
+export type ApiErrorCode = ErrorCode | 'network_error' | 'invalid_response'
+
+export class ApiError extends Error {
+  readonly code: ApiErrorCode
+  /** The HTTP status, or 0 when there was no reply. */
+  readonly status: number
+  readonly fields: FieldError[]
+  /** Seconds to wait, from `Retry-After`. */
+  readonly retryAfter: number | null
+
+  constructor(
+    code: ApiErrorCode,
+    message: string,
+    status = 0,
+    fields: FieldError[] = [],
+    retryAfter: number | null = null,
+  ) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+    this.status = status
+    this.fields = fields
+    this.retryAfter = retryAfter
+  }
+}
+
+/**
+ * Told about every request as it starts. What it returns is called if that request finds
+ * there is no session any more.
+ */
+export type RequestWatcher = () => () => void
+
+const watchers = new Set<RequestWatcher>()
+
+export function watchRequests(watcher: RequestWatcher): () => void {
+  watchers.add(watcher)
+  return () => {
+    watchers.delete(watcher)
+  }
+}
+
+export const TIMEOUT_MS = 20_000
+
+function url(path: string, params: object | undefined, query: object | undefined): string {
+  const filled = path.replace(/\{(\w+)\}/g, (_, name: string) =>
+    encodeURIComponent(String((params as Record<string, unknown>)[name])),
+  )
+  const search = new URLSearchParams()
+  for (const [name, value] of Object.entries(query ?? {})) {
+    if (value !== undefined && value !== null) search.set(name, String(value))
+  }
+  return search.size > 0 ? `${filled}?${search}` : filled
+}
+
+async function errorFrom(response: Response): Promise<ApiError> {
+  const header = response.headers.get('Retry-After')
+  const retryAfter = header && /^\d+$/.test(header) ? Number(header) : null
+  try {
+    const { error } = await response.json()
+    if (typeof error.code === 'string') {
+      return new ApiError(
+        error.code,
+        String(error.message),
+        response.status,
+        Array.isArray(error.fields) ? error.fields : [],
+        retryAfter,
+      )
+    }
+  } catch {
+    // Not JSON, or not the contract's shape: a proxy's error page, for example.
+  }
+  return new ApiError(
+    'invalid_response',
+    'The server sent a reply that cannot be read.',
+    response.status,
+    [],
+    retryAfter,
+  )
+}
+
+export async function api<Op extends Operation>(
+  operation: Op,
+  ...[options]: CallArgs<Op>
+): Promise<Endpoints[Op]['response']> {
+  const [method, path] = ROUTES[operation]
+  const { params, query, body, signal } = (options ?? {}) as {
+    params?: object
+    query?: object
+    body?: unknown
+    signal?: AbortSignal
+  }
+  signal?.throwIfAborted()
+
+  const abort = new AbortController()
+  const stop = () => abort.abort()
+  signal?.addEventListener('abort', stop, { once: true })
+  const timer = setTimeout(stop, TIMEOUT_MS)
+  const onUnauthorized = [...watchers].map((watcher) => watcher())
+
+  try {
+    const response = await fetch(url(path, params, query), {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: abort.signal,
+    })
+    if (!response.ok) {
+      const error = await errorFrom(response)
+      signal?.throwIfAborted()
+      // `invalid_credentials` is also a 401 or 403, but says nothing about the session.
+      if (error.code === 'unauthorized') onUnauthorized.forEach((call) => call())
+      throw error
+    }
+    try {
+      return (await response.json()) as Endpoints[Op]['response']
+    } catch {
+      signal?.throwIfAborted()
+      throw new ApiError(
+        'invalid_response',
+        'The server sent a reply that cannot be read.',
+        response.status,
+      )
+    }
+  } catch (error) {
+    signal?.throwIfAborted()
+    if (error instanceof ApiError) throw error
+    throw new ApiError('network_error', 'The server cannot be reached.')
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', stop)
+  }
+}

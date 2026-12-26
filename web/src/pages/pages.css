@@ -1,0 +1,156 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  width: min(100%, 24rem);
+  margin: var(--space-3) auto 0;
+}
+
+.page h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.page h2 {
+  font-size: var(--text-l);
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-cell-line);
+}
+
+.notice {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.status:empty {
+  position: absolute;
+}
+
+.status {
+  font-weight: 700;
+}
+
+.page button {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  font-weight: 700;
+}
+
+.page button.reveal {
+  padding: var(--space-1) var(--space-2);
+}
+
+.page .button-primary,
+.button-link {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.page .button-danger {
+  background: var(--color-wrong);
+  border-color: var(--color-wrong);
+  color: var(--color-on-accent);
+}
+
+.page button[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-m);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.links a,
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  font-weight: 700;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.details dt {
+  color: var(--color-ink-soft);
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The home page's little grid: decoration only. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 3.25rem);
+  justify-content: center;
+  gap: var(--space-1);
+  font-size: var(--text-xl);
+  font-weight: 800;
+}
+
+.tiles span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid var(--color-key-edge);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.tiles .tile-mine {
+  color: var(--color-entry);
+}
+
+.tiles .tile-theirs {
+  color: var(--color-partner);
+  font-style: italic;
+}
+
+.tiles .tile-chosen {
+  background: var(--color-selected);
+  transform: rotate(-4deg);
+}
+
+.home {
+  text-align: center;
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .page {
+    gap: var(--space-3);
+    margin-top: var(--space-1);
+  }
+}

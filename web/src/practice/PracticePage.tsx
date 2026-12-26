@@ -106,7 +106,9 @@ export function PracticePage() {
   return (
     <section className="practice" aria-labelledby="practice-title">
       <div className="picker">
-        <h2 id="practice-title">Practice</h2>
+        <h1 id="practice-title" tabIndex={-1}>
+          Practice
+        </h1>
         <div role="group" aria-label="Choose a puzzle" className="picker-list">
           {SAMPLES.map((option) => (
             <button
