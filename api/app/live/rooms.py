@@ -32,6 +32,7 @@ from app.live import hooks
 from app.live.hub import Connection, Hub
 from app.live.models import ENDED_STATUSES, OPEN_STATUSES, LiveGame, LiveMove, LiveSeat
 from app.puzzles.models import ROOM_POOL, Puzzle
+from app.tournaments.reserved import not_reserved
 
 COUNTDOWN = timedelta(seconds=4)
 PENALTY = timedelta(seconds=10)
@@ -532,7 +533,7 @@ async def choose_puzzle(
     return await db.scalar(
         select(Puzzle.id)
         .outerjoin(had, had.c.puzzle_id == Puzzle.id)
-        .where(Puzzle.pool == ROOM_POOL, Puzzle.difficulty == difficulty)
+        .where(Puzzle.pool == ROOM_POOL, Puzzle.difficulty == difficulty, not_reserved())
         .order_by(had.c.last.asc().nulls_first(), func.random())
         .limit(1)
     )

@@ -1,3 +1,4 @@
+from datetime import time
 from typing import Annotated, Literal, Self
 
 from pydantic import Field, field_validator, model_validator
@@ -22,6 +23,11 @@ class Settings(BaseSettings):
     guest_session_days: int = Field(180, ge=1)
     reset_token_minutes: int = Field(30, ge=1)
 
+    tournament_daily_time: str = "18:00"
+    """UTC time (HH:MM) of the daily public tournament. Empty: none are created."""
+    tournament_days_ahead: int = Field(2, ge=0, le=14)
+    """How many days before it happens a public tournament is created."""
+
     argon2_time_cost: int = Field(3, ge=1)
     argon2_memory_kib: int = Field(65536, ge=8)
     argon2_parallelism: int = Field(4, ge=1)
@@ -31,6 +37,15 @@ class Settings(BaseSettings):
     def split_origins(cls, value: object) -> object:
         if isinstance(value, str):
             return [part.strip() for part in value.split(",") if part.strip()]
+        return value
+
+    @field_validator("tournament_daily_time")
+    @classmethod
+    def check_daily_time(cls, value: str) -> str:
+        if value:
+            time.fromisoformat(value)
+            if len(value) != 5:
+                raise ValueError("must be HH:MM")
         return value
 
     @model_validator(mode="after")

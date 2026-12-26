@@ -22,7 +22,8 @@ from app.xp.models import PlayerXp, XpAward
 
 SOLO = "solo"
 # Kinds whose awards are finished games, which keep a streak going. Add race and co-op here.
-GAME_KINDS = (SOLO,)
+TOURNAMENT = "tournament"
+GAME_KINDS = (SOLO, TOURNAMENT)
 
 
 async def _locked_total(db: AsyncSession, user_id: uuid.UUID) -> PlayerXp:

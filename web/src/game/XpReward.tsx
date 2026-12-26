@@ -6,6 +6,7 @@ const PARTS: Record<XpPart['kind'], string> = {
   repeat: 'Solving it again',
   no_mistakes: 'No mistakes',
   speed: 'Quick first try',
+  place: 'Final place',
 }
 
 /** The experience a solved game earned, as the server counted it. */

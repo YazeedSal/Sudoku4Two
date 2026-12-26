@@ -250,7 +250,7 @@ async def test_one_source_is_awarded_once_per_player(player, bank):
             return await service.award(
                 db,
                 user_id=user.id,
-                source_kind="tournament",
+                source_kind="not-a-game",
                 source_id=source,
                 reason="placing",
                 parts=[rules.Part("solved", 10)],

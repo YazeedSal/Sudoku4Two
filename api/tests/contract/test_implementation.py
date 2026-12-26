@@ -79,3 +79,8 @@ def test_all_profile_routes_are_built():
 def test_all_room_routes_are_built():
     wanted = {key for key in operations(CONTRACT) if key[0].startswith("/api/rooms")}
     assert wanted and wanted <= set(operations(REAL))
+
+
+def test_all_tournament_routes_are_built():
+    wanted = {key for key in operations(CONTRACT) if key[0].startswith("/api/tournaments")}
+    assert wanted and wanted <= set(operations(REAL))

@@ -44,6 +44,17 @@ in `app.main`. The server writes its own routes with the same paths, models and 
 | `GET /api/me/games?page=&page_size=` | | `GameHistoryPage` |
 | `POST /api/rooms` | `{mode, difficulty}` | 201 `Room` |
 | `GET /api/rooms/{join_code}` | | `Room` (open rooms only, no names) |
+| `GET /api/tournaments` | | `TournamentList` |
+| `POST /api/tournaments` | `{name, difficulty, length_minutes, starts_at}` | 201 `Tournament` |
+| `GET /api/tournaments/by-code/{join_code}` | | `Tournament` |
+| `GET /api/tournaments/{id}` | | `Tournament` |
+| `POST /api/tournaments/{id}/join` | `{join_code}` | `Tournament` |
+| `POST /api/tournaments/{id}/start` | | `Tournament` |
+| `POST /api/tournaments/{id}/cancel` | | `Tournament` |
+| `GET /api/tournaments/{id}/play` | | `TournamentPlay` |
+| `POST /api/tournaments/{id}/moves` | `{move_id, puzzle_number, action}` | `TournamentMoveResponse` |
+| `POST /api/tournaments/{id}/skip` | `{puzzle_number}` | `TournamentPlay` |
+| `GET /api/tournaments/{id}/standings` | | `Standings` |
 
 Both need a player. `POST` answers 503 `service_unavailable` when the bank has no room puzzle of
 that difficulty. A player may create 30 rooms and look up 30 codes in 10 minutes (60 lookups per
@@ -61,7 +72,7 @@ Every error is `{"error": {"code", "message", "fields"}}`.
 | 403 | `forbidden`, `invalid_credentials` (wrong current password) |
 | 404 | `not_found` |
 | 405 | `method_not_allowed` |
-| 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused`, `username_taken`, `email_taken`, `already_signed_in` |
+| 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused`, `username_taken`, `email_taken`, `already_signed_in`, `penalty`, `tournament_not_running`, `tournament_started`, `join_closed`, `limit_reached`, `wrong_puzzle`, `skip_not_ready` |
 | 422 | `validation_error` |
 | 429 | `rate_limited` |
 | 500 | `internal_error` |
@@ -110,6 +121,54 @@ Every error is `{"error": {"code", "message", "fields"}}`.
 
 The limits are kept in the server process (see `api/app/identity/ratelimit.py`, also for which
 client address is used behind a proxy).
+
+## Tournaments
+
+Who solves the most puzzles before the time is up. All need a player.
+
+**Which.** A public one is made by the server for every day, 60 minutes, mixed difficulty, at
+`TOURNAMENT_DAILY_TIME` (UTC, default 18:00), `TOURNAMENT_DAYS_AHEAD` days early (2). A day
+whose start passed while the server was down has none. Any account can host private ones:
+10 to 120 minutes, `easy` to `expert` or `mix`, starting at `starts_at` (at most 7 days ahead;
+null: in 15 minutes). The host is joined automatically, shares `join_code`, may `start` early
+(the start is then 10 seconds later) or `cancel` before the start. A host has at most 3 upcoming
+or running ones, a private one at most 100 players.
+
+**Joining** is possible until 5 minutes before the end (`join_closes_at`), without extra time.
+Public: accounts only, `join_code: null`. Private: the code, guests too. Joining again is
+harmless. A private tournament is `not_found` for everyone but its host and players.
+
+**Playing.**
+
+1. `GET .../play`. While `running`, `puzzle` is the one you are at; otherwise null.
+2. `POST .../moves` with that `puzzle_number`. The rules for moves below apply: `move_id` and
+   resends, with `seq` counting from 0 on each puzzle. The answer holds `play`, which after
+   `solved: true` already has the next puzzle: take its board when `play.puzzle.number` changes.
+3. Leaving needs no call. Come back with `GET .../play`. The clock never stops.
+
+- Everyone has the same puzzles in the same order. `mix` goes from easy to expert.
+- Wrong digits are always marked. Each one freezes your moves and skips for 10 seconds
+  (`locked_until`, error `penalty`).
+- **Skipping** gives up the current puzzle, once, and then not again for 10 minutes
+  (`skip_available_at`). It counts for nothing. A repeated `skip` of the same number is harmless.
+- A move or skip counts if it arrives before `ends_at`, by the server clock; at `ends_at` it is
+  `tournament_not_running`. A resend of an accepted move is still answered.
+- A move for another puzzle than the one you are at is `wrong_puzzle`: `GET .../play`.
+- The sequence is made longer than a very fast player can finish. Should somebody, or should the
+  puzzle bank be short, `all_solved` is true and they are done; their time still counts.
+
+**Standings.** Most solved first, then the earlier last solve. Equal results share a `place`.
+`top` has at most 20 rows and `you` your own. They are kept for 2 seconds, so polling every few
+seconds is fine. `final` once stored, a few seconds after the end.
+
+**XP**, once, when the results are stored: for each puzzle solved half the solo base
+(`repeat`, a twentieth, for one you solved in a tournament before), and `place` for the top
+places if at least 5 accounts solved something. Numbers: `api/app/xp/rules.py`.
+
+**Checks.** In public tournaments, results far faster than people manage, or with digits entered
+as evenly as by a timer, are set aside for a person to look at. Until approved they have no
+`place`, are not in others' `top` and earn no XP; `review_notice` says so to that player.
+Private tournaments are not checked.
 
 ## Live connection
 

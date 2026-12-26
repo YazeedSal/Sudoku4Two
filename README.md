@@ -55,6 +55,20 @@ heartbeat is uvicorn's (`--ws-ping-interval`, 20 s by default). In production al
 `--ws-max-size 4096` to uvicorn: the server refuses messages over 1024 characters, but only after
 receiving them.
 
+## Tournaments
+
+The server makes one public tournament a day and stores results by itself (`api/app/tournaments/`).
+It needs a full puzzle bank (`make fill`): with the small one of `make dev`, private tournaments
+are refused for lack of puzzles. Results that look impossible wait for you; in `api/`:
+
+```sh
+uv run python -m app.tournaments.review list
+uv run python -m app.tournaments.review approve ENTRY_ID   # or: reject ENTRY_ID
+```
+
+The limits are in `app/tournaments/rules.py`. Approving after the end pays that player's XP;
+XP already paid to others stays.
+
 ## Rules
 
 - The server decides what is correct. The solution never goes to the browser, and times or XP sent by it are never trusted.
