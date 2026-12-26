@@ -124,6 +124,11 @@ export type Seq = number;
 export type SoloStatus = "active" | "finished" | "failed" | "abandoned";
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PlayerLevel".
+ */
+export type PlayerLevel = number;
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "MoveAction".
  */
 export type MoveAction = SetDigit | ClearCell | ToggleNote;
@@ -344,6 +349,25 @@ export interface Endpoints {
     body: null;
     response: LevelPage;
   };
+  listMyGames: {
+    method: "GET";
+    path: "/api/me/games";
+    params: null;
+    query: {
+      page?: number;
+      page_size?: number;
+    };
+    body: null;
+    response: GameHistoryPage;
+  };
+  getMyStats: {
+    method: "GET";
+    path: "/api/me/stats";
+    params: null;
+    query: null;
+    body: null;
+    response: PlayerStats;
+  };
   createRoom: {
     method: "POST";
     path: "/api/rooms";
@@ -465,6 +489,7 @@ export interface SoloGame {
   show_mistakes: boolean;
   started_at: UtcDatetime;
   status: SoloStatus;
+  xp: XpGain | null;
 }
 /**
  * One board. It never says what the correct digits are.
@@ -488,6 +513,24 @@ export interface PlayerResult {
   mistakes: Count | null;
   outcome: Outcome;
   player_id: Id;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "XpGain".
+ */
+export interface XpGain {
+  amount: Count;
+  level_after: PlayerLevel;
+  level_before: PlayerLevel;
+  parts: XpPart[];
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "XpPart".
+ */
+export interface XpPart {
+  kind: "solved" | "repeat" | "no_mistakes" | "speed";
+  xp: Count;
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
@@ -538,6 +581,7 @@ export interface SoloMoveResponse {
   result: PlayerResult | null;
   seq: Seq;
   status: SoloStatus;
+  xp: XpGain | null;
 }
 /**
  * A cell as it is after a move.
@@ -572,6 +616,62 @@ export interface LevelSummary {
   difficulty: Difficulty;
   level_id: Id;
   number: number;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "GameHistoryPage".
+ */
+export interface GameHistoryPage {
+  items: HistoryGame[];
+  page: number;
+  page_size: number;
+  total: Count;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "HistoryGame".
+ */
+export interface HistoryGame {
+  difficulty: Difficulty;
+  elapsed_ms: DurationMs;
+  ended_at: UtcDatetime;
+  game_id: Id;
+  level_id: Id;
+  number: number;
+  status: "finished" | "failed" | "abandoned";
+  xp: Count | null;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PlayerStats".
+ */
+export interface PlayerStats {
+  current_streak: Count;
+  /**
+   * @minItems 4
+   * @maxItems 4
+   */
+  difficulties: DifficultyStats[];
+  games_abandoned: Count;
+  games_failed: Count;
+  games_finished: Count;
+  level: PlayerLevel;
+  level_xp: Count;
+  level_xp_needed: number;
+  longest_streak: Count;
+  play_time_ms: DurationMs;
+  xp: Count;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "DifficultyStats".
+ */
+export interface DifficultyStats {
+  average_time_ms: DurationMs | null;
+  best_time_ms: DurationMs | null;
+  difficulty: Difficulty;
+  finished: Count;
+  levels_completed: Count;
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema

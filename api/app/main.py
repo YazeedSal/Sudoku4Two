@@ -15,6 +15,7 @@ from app.errors import install_error_handlers
 from app.game.routes import router as game_router
 from app.identity.routes import router as identity_router
 from app.origin import OriginCheckMiddleware
+from app.xp.routes import router as xp_router
 
 
 @asynccontextmanager
@@ -31,6 +32,7 @@ install_error_handlers(app)
 app.add_middleware(OriginCheckMiddleware)
 app.include_router(identity_router)
 app.include_router(game_router)
+app.include_router(xp_router)
 
 
 class Health(BaseModel):

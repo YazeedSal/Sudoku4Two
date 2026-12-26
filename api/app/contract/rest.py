@@ -23,6 +23,7 @@ from app.contract.common import (
     Seq,
     UtcDatetime,
 )
+from app.contract.xp import XpGain
 
 type SoloStatus = Literal["active", "finished", "failed", "abandoned"]
 
@@ -106,6 +107,8 @@ class SoloGame(ContractModel):
     started_at: UtcDatetime
     result: PlayerResult | None
     """Set once the status is no longer active."""
+    xp: XpGain | None
+    """What a finished game earned. Null otherwise: failed and abandoned games earn nothing."""
 
     @model_validator(mode="after")
     def hidden_mistakes_stay_hidden(self) -> Self:
@@ -116,6 +119,8 @@ class SoloGame(ContractModel):
             raise ValueError("a game that hides mistakes must not reveal them")
         if not self.show_mistakes and self.result and self.result.mistakes is not None:
             raise ValueError("a game that hides mistakes must not reveal them")
+        if self.xp and self.status != "finished":
+            raise ValueError("only a finished game earns XP")
         return self
 
 
@@ -134,6 +139,14 @@ class SoloMoveResponse(ContractModel):
     status: SoloStatus
     elapsed_ms: DurationMs
     result: PlayerResult | None
+    xp: XpGain | None
+    """As in SoloGame."""
+
+    @model_validator(mode="after")
+    def only_finished_games_earn(self) -> Self:
+        if self.xp and self.status != "finished":
+            raise ValueError("only a finished game earns XP")
+        return self
 
 
 class CreateRoomRequest(ContractModel):

@@ -41,6 +41,9 @@ Before going live: serve over HTTPS, set `PUBLIC_URL`, add an email provider in
 `api/app/identity/mail.py`, run `alembic upgrade head`, and if the proxy is on another machine
 give uvicorn its address in `--forwarded-allow-ips`.
 
+On a database with games finished before XP existed, run `uv run python -m app.xp.backfill` in
+`api/` once after upgrading. It only adds missing awards, so it is safe to repeat.
+
 The development database lives in `.pgdata/` on port 5433, separate from any system PostgreSQL.
 
 ## Rules

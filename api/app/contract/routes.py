@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Path, Query
 
-from app.contract import auth, rest
+from app.contract import auth, rest, stats
 from app.contract.common import Id, JoinCode
 
 router = APIRouter(prefix="/api")
@@ -59,6 +59,16 @@ def create_room(body: rest.CreateRoomRequest) -> rest.Room:
 
 @router.get("/rooms/{join_code}", operation_id="getRoomByCode", responses=_errors(404))
 def get_room_by_code(join_code: Annotated[JoinCode, Path()]) -> rest.Room:
+    raise NotImplementedError
+
+
+@router.get("/me/stats", operation_id="getMyStats", responses=_errors())
+def get_my_stats() -> stats.PlayerStats:
+    raise NotImplementedError
+
+
+@router.get("/me/games", operation_id="listMyGames", responses=_errors())
+def list_my_games(query: Annotated[stats.GameHistoryQuery, Query()]) -> stats.GameHistoryPage:
     raise NotImplementedError
 
 

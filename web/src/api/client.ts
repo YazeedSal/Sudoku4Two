@@ -44,6 +44,8 @@ const ROUTES: { [Op in Operation]: [Endpoints[Op]['method'], Endpoints[Op]['path
   pauseGame: ['POST', '/api/games/{game_id}/pause'],
   resumeGame: ['POST', '/api/games/{game_id}/resume'],
   listLevels: ['GET', '/api/levels'],
+  getMyStats: ['GET', '/api/me/stats'],
+  listMyGames: ['GET', '/api/me/games'],
   createRoom: ['POST', '/api/rooms'],
   getRoomByCode: ['GET', '/api/rooms/{join_code}'],
 }

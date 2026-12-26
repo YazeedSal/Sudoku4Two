@@ -8,12 +8,14 @@ from sqlalchemy.orm import joinedload
 
 from app.contract import rest
 from app.contract.common import BoardState, CellState, Id, PlayerResult
+from app.contract.xp import XpGain
 from app.errors import ApiError
 from app.game import board as rules
 from app.game import clock, hooks
 from app.game.models import GameMove, SoloGameRow
 from app.identity.models import User
 from app.puzzles.models import LEVEL_POOL, Puzzle
+from app.xp.service import solo_gain
 
 # Resends are of moves that just went unanswered, so a short memory is enough.
 MOVES_KEPT = 256
@@ -57,7 +59,7 @@ def _result(game: SoloGameRow) -> PlayerResult | None:
     )
 
 
-def view(game: SoloGameRow) -> rest.SoloGame:
+def view(game: SoloGameRow, xp: XpGain | None = None) -> rest.SoloGame:
     board = _board(game)
     shown = game.show_mistakes
     return rest.SoloGame(
@@ -80,6 +82,7 @@ def view(game: SoloGameRow) -> rest.SoloGame:
         elapsed_ms=game.elapsed_ms,
         started_at=game.started_at,
         result=_result(game),
+        xp=xp,
     )
 
 
@@ -221,8 +224,9 @@ async def start_game(
 async def get_game(db: AsyncSession, user: User, game_id: Id) -> rest.SoloGame:
     game = await _locked_game(db, user, game_id)
     _count_time(game)
+    xp = await solo_gain(db, game)
     await db.commit()
-    return view(game)
+    return view(game, xp)
 
 
 async def set_paused(db: AsyncSession, user: User, game_id: Id, paused: bool) -> rest.SoloGame:
@@ -240,7 +244,7 @@ async def set_paused(db: AsyncSession, user: User, game_id: Id, paused: bool) ->
 
 
 def _move_response(
-    game: SoloGameRow, move_id: str, seq: int, changes: list[CellState]
+    game: SoloGameRow, move_id: str, seq: int, changes: list[CellState], xp: XpGain | None
 ) -> rest.SoloMoveResponse:
     return rest.SoloMoveResponse(
         move_id=move_id,
@@ -251,6 +255,7 @@ def _move_response(
         status=game.status,
         elapsed_ms=game.elapsed_ms,
         result=_result(game),
+        xp=xp,
     )
 
 
@@ -266,9 +271,10 @@ async def submit_move(
         if earlier.action != action:
             raise ApiError(409, "move_id_reused", "This move id was used for another move.")
         _count_time(game)
+        xp = await solo_gain(db, game)
         await db.commit()
         changes = [CellState(**change) for change in earlier.changes]
-        return _move_response(game, earlier.move_id, earlier.seq, changes)
+        return _move_response(game, earlier.move_id, earlier.seq, changes, xp)
 
     if game.status != "active":
         raise _not_active()
@@ -315,5 +321,6 @@ async def submit_move(
     if status != "active":
         _end(game, status)
         await hooks.game_over(db, game)
+    xp = await solo_gain(db, game)
     await db.commit()
-    return _move_response(game, request.move_id, game.seq, changes)
+    return _move_response(game, request.move_id, game.seq, changes, xp)

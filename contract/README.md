@@ -40,6 +40,8 @@ in `app.main`. The server writes its own routes with the same paths, models and 
 | `POST /api/games/{game_id}/moves` | `{move_id, action}` | `SoloMoveResponse` |
 | `POST /api/games/{game_id}/pause` | | `SoloGame` |
 | `POST /api/games/{game_id}/resume` | | `SoloGame` |
+| `GET /api/me/stats` | | `PlayerStats` |
+| `GET /api/me/games?page=&page_size=` | | `GameHistoryPage` |
 | `POST /api/rooms` | `{mode, difficulty}` | 201 `Room` |
 | `GET /api/rooms/{join_code}` | | `Room` |
 
@@ -146,7 +148,7 @@ A refused connection gets `error`: `room_full` (a third player), `not_found`, or
 2. Each move: `POST .../moves`. Apply `changes`, show `mistakes`.
 3. `pause` and `resume` as needed; `elapsed_ms` does not count pauses. Repeating either is harmless.
 4. To continue later: `GET /api/games/{game_id}`.
-5. When `status` is `finished`, `result` is filled.
+5. When `status` is `finished`, `result` and `xp` are filled.
 
 - A game is its player's alone: for anyone else it is `not_found`. There is at most one active
   game per player and level.
@@ -171,6 +173,20 @@ the grid is visible, so that longer thinking counts too.
   `status: "failed"`. To restart, call `POST /api/games` again with the same level.
 - **Hidden:** `mistakes` is `null` (also in `result`), `wrong` is always false, and there is no limit. If the grid is
   full but the game is still `active`, tell the player that something is wrong, not where.
+
+### XP, levels and streaks
+
+The server awards XP once, together with the end of a solved game; failed and abandoned games earn
+nothing. `xp` holds the `amount`, its `parts` (`solved`, `no_mistakes`, `speed`, or only `repeat`
+for a level solved before) and the player level before and after. A resend and a later `GET` give
+the same. It is `null` for every other game. The numbers are in `api/app/xp/rules.py`.
+
+- `speed` is only for the first attempt at a level: starting it again, or any earlier game, loses it.
+- `no_mistakes` also applies when mistakes are hidden. After such a game is solved, its presence
+  says whether there was any mistake, never how many or where.
+- A streak counts consecutive **UTC** days with a solved game. It stands until a whole day is missed.
+- `GET /api/me/...` is about the caller only, guest or account. A guest who signs up keeps everything.
+- `GET /api/me/games` lists ended games, newest first. It never has mistake counts.
 
 ### Race
 
