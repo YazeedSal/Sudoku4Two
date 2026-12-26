@@ -124,32 +124,52 @@ A refused connection gets `error`: `room_full` (a third player), `not_found`, or
   it twice, and answers with the original `move_accepted` (same `seq`). The same id with a
   different action is rejected with `move_id_reused`.
 - `seq` counts the accepted moves on the board **you** see: your own in a race, the shared one in
-  co-op. It starts at 0 and goes up by 1.
+  co-op. It starts at 0 and goes up by 1 for every accepted move, also one that changes nothing.
+  Rejected moves and resends do not count.
 - A client applies `move_accepted` only if its `seq` is the last one plus 1. A lower or equal
   `seq` is old: ignore its changes. A higher one means something was missed: reconnect.
 - `changes` lists every cell the move touched, as it is now.
 - `set` replaces whatever digit the player entered before; it does not need a `clear` first. It also
   removes the cell's own notes, and that digit's note from every cell in the same row, column or box.
 - `cell_filled` is only for `toggle_note` on a cell that holds a digit. Changing a given is `given_cell`.
-- A move that changes nothing (the digit already there, clearing an empty cell) is accepted with
-  empty `changes`, and never counts as another mistake.
+- A move that changes nothing (the digit already there, clearing an empty cell without notes) is
+  accepted with empty `changes`, and never counts as another mistake.
 - Every `set` of a wrong digit counts as one mistake. Removing the digit does not take it back.
 
 ## Flows
 
 ### Solo game
 
-1. `GET /api/levels?difficulty=easy`, pick a level, `POST /api/games`.
+1. `GET /api/levels?difficulty=easy`, pick a level, `POST /api/games`. Each level says whether you
+   have `completed` it, your `best_time_ms`, and your `active_game_id`: continue that with
+   `GET /api/games/{game_id}`. Starting the level again instead abandons it.
 2. Each move: `POST .../moves`. Apply `changes`, show `mistakes`.
 3. `pause` and `resume` as needed; `elapsed_ms` does not count pauses. Repeating either is harmless.
 4. To continue later: `GET /api/games/{game_id}`.
 5. When `status` is `finished`, `result` is filled.
 
+- A game is its player's alone: for anyone else it is `not_found`. There is at most one active
+  game per player and level.
+- While paused, moves are refused with `game_paused`. After the end, moves, `pause` and `resume`
+  are refused with `game_not_active`.
+- A resent move is answered even when the game is paused or over by then. `seq` and `changes` are
+  the original ones; the counters, `status` and `result` are those of now. The server remembers the
+  last 256 moves of a game, and none of an abandoned one.
+- `result.player_id` is `p1`, the only seat. `duration_ms` is null unless the game was finished.
+
+**Time.** The server measures it, from the start to the end of the game, without pauses. A closed
+tab cannot report itself, so time is counted from one request on the game (accepted move, `GET`,
+`pause`, `resume`) to the next, **at most 5 minutes for each such gap**. Leaving costs at most that,
+and thinking for less between two moves counts in full. A page may `GET` the game now and then while
+the grid is visible, so that longer thinking counts too.
+
+**Limits, per player:** 600 moves a minute, 60 game starts in 10 minutes.
+
 `show_mistakes` is the player's setting, chosen at the start and fixed for that game:
 
 - **Shown:** wrong digits are marked at once. The third mistake (`mistake_limit`) ends the game with
   `status: "failed"`. To restart, call `POST /api/games` again with the same level.
-- **Hidden:** `mistakes` is `null`, `wrong` is always false, and there is no limit. If the grid is
+- **Hidden:** `mistakes` is `null` (also in `result`), `wrong` is always false, and there is no limit. If the grid is
   full but the game is still `active`, tell the player that something is wrong, not where.
 
 ### Race

@@ -162,7 +162,8 @@ class PlayerResult(ContractModel):
     player_id: Id
     outcome: Outcome
     filled_cells: FilledCount
-    mistakes: Count
+    mistakes: Count | None
+    """Null in a solo game that hides mistakes, also after it has ended."""
     duration_ms: DurationMs | None
     """Null if the player did not complete the grid."""
 

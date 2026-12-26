@@ -1,9 +1,13 @@
-.PHONY: setup dev db-start db-stop test lint contract contract-check
+.PHONY: setup dev fill db-start db-stop test lint contract contract-check
 setup:
 	cd api && uv sync
 	cd web && npm ci
 dev:
 	./scripts/dev.sh
+# The full puzzle bank (about a minute on 16 CPU threads). Only adds what is missing.
+fill:
+	./scripts/db.sh start
+	cd api && uv run alembic upgrade head && uv run python -m app.puzzles.fill --levels 100 --rooms 100
 db-start:
 	./scripts/db.sh start
 db-stop:
