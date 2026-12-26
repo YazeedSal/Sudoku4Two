@@ -69,3 +69,8 @@ def test_all_solo_routes_are_built():
     prefixes = ("/api/levels", "/api/games")
     wanted = {key for key in operations(CONTRACT) if key[0].startswith(prefixes)}
     assert wanted <= set(operations(REAL))
+
+
+def test_all_profile_routes_are_built():
+    wanted = {key for key in operations(CONTRACT) if key[0].startswith("/api/me/")}
+    assert wanted and wanted <= set(operations(REAL))
