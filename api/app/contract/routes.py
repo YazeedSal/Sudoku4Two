@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Path, Query
 
-from app.contract import auth, rest, stats
+from app.contract import auth, rest, stats, tournaments
 from app.contract.common import Id, JoinCode
 
 router = APIRouter(prefix="/api")
@@ -69,6 +69,109 @@ def get_my_stats() -> stats.PlayerStats:
 
 @router.get("/me/games", operation_id="listMyGames", responses=_errors())
 def list_my_games(query: Annotated[stats.GameHistoryQuery, Query()]) -> stats.GameHistoryPage:
+    raise NotImplementedError
+
+
+# --- Tournaments -----------------------------------------------------------
+
+TournamentId = Annotated[Id, Path()]
+
+
+@router.get("/tournaments", operation_id="listTournaments", responses=_errors())
+def list_tournaments() -> tournaments.TournamentList:
+    raise NotImplementedError
+
+
+@router.post(
+    "/tournaments",
+    operation_id="createTournament",
+    status_code=201,
+    responses=_errors(403, 409, 429, 503),
+)
+def create_tournament(body: tournaments.CreateTournamentRequest) -> tournaments.Tournament:
+    raise NotImplementedError
+
+
+@router.get(
+    "/tournaments/by-code/{join_code}",
+    operation_id="getTournamentByCode",
+    responses=_errors(404, 429),
+)
+def get_tournament_by_code(join_code: Annotated[JoinCode, Path()]) -> tournaments.Tournament:
+    raise NotImplementedError
+
+
+@router.get("/tournaments/{tournament_id}", operation_id="getTournament", responses=_errors(404))
+def get_tournament(tournament_id: TournamentId) -> tournaments.Tournament:
+    raise NotImplementedError
+
+
+@router.post(
+    "/tournaments/{tournament_id}/join",
+    operation_id="joinTournament",
+    responses=_errors(403, 404, 409, 429),
+)
+def join_tournament(
+    tournament_id: TournamentId, body: tournaments.JoinTournamentRequest
+) -> tournaments.Tournament:
+    raise NotImplementedError
+
+
+@router.post(
+    "/tournaments/{tournament_id}/start",
+    operation_id="startTournament",
+    responses=_errors(403, 404, 409),
+)
+def start_tournament(tournament_id: TournamentId) -> tournaments.Tournament:
+    raise NotImplementedError
+
+
+@router.post(
+    "/tournaments/{tournament_id}/cancel",
+    operation_id="cancelTournament",
+    responses=_errors(403, 404, 409),
+)
+def cancel_tournament(tournament_id: TournamentId) -> tournaments.Tournament:
+    raise NotImplementedError
+
+
+@router.get(
+    "/tournaments/{tournament_id}/play",
+    operation_id="getTournamentPlay",
+    responses=_errors(404),
+)
+def get_tournament_play(tournament_id: TournamentId) -> tournaments.TournamentPlay:
+    raise NotImplementedError
+
+
+@router.post(
+    "/tournaments/{tournament_id}/moves",
+    operation_id="submitTournamentMove",
+    responses=_errors(403, 404, 409, 429),
+)
+def submit_tournament_move(
+    tournament_id: TournamentId, body: tournaments.TournamentMoveRequest
+) -> tournaments.TournamentMoveResponse:
+    raise NotImplementedError
+
+
+@router.post(
+    "/tournaments/{tournament_id}/skip",
+    operation_id="skipTournamentPuzzle",
+    responses=_errors(403, 404, 409, 429),
+)
+def skip_tournament_puzzle(
+    tournament_id: TournamentId, body: tournaments.SkipPuzzleRequest
+) -> tournaments.TournamentPlay:
+    raise NotImplementedError
+
+
+@router.get(
+    "/tournaments/{tournament_id}/standings",
+    operation_id="getTournamentStandings",
+    responses=_errors(404),
+)
+def get_tournament_standings(tournament_id: TournamentId) -> tournaments.Standings:
     raise NotImplementedError
 
 

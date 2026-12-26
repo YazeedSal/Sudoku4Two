@@ -184,6 +184,12 @@ export type ErrorCode =
       | "already_signed_in"
       | "invalid_credentials"
       | "invalid_token"
+      | "tournament_not_running"
+      | "tournament_started"
+      | "join_closed"
+      | "limit_reached"
+      | "wrong_puzzle"
+      | "skip_not_ready"
     )
   | MoveRejectReason;
 

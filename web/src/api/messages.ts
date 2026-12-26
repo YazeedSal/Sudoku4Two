@@ -28,6 +28,12 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   given_cell: 'That digit is part of the puzzle and cannot be changed.',
   cell_filled: 'That cell already has a digit.',
   move_id_reused: BROKEN,
+  tournament_not_running: 'This tournament is not running.',
+  tournament_started: 'This tournament has already started.',
+  join_closed: 'It is too late to join this tournament.',
+  limit_reached: 'You have reached the limit for this. Please try again later.',
+  wrong_puzzle: 'You have moved on to another puzzle. Please reload the page.',
+  skip_not_ready: 'You cannot skip another puzzle yet.',
 }
 
 function wait(seconds: number): string {

@@ -23,7 +23,7 @@ from typing import Literal
 
 from app.contract.common import Difficulty
 
-type PartKind = Literal["solved", "repeat", "no_mistakes", "speed"]
+type PartKind = Literal["solved", "repeat", "no_mistakes", "speed", "place"]
 
 
 @dataclass(frozen=True)
@@ -49,6 +49,47 @@ SOLO: dict[Difficulty, DifficultyXp] = {
     "expert": DifficultyXp(100, 25, 20, 20 * MINUTE),
 }
 REPEAT_DIVISOR = 20
+
+# A tournament pays each puzzle solved at half the solo base, and repeat for one the player
+# had solved in a tournament before. The places add a bonus that grows with the field:
+# real participants are accounts, not guests, that solved something and are not under review.
+# Fewer than PLACE_FIELD of them earn no bonus, so two accounts cannot farm one another.
+TOURNAMENT_SOLVE: dict[Difficulty, int] = {"easy": 10, "medium": 17, "hard": 30, "expert": 50}
+PLACE_FIELD = 5
+PLACE_FULL_FIELD = 10
+PLACE_BIG_FIELD = 30
+PLACE_XP = {1: 60, 2: 40, 3: 25}
+BIG_FIELD_TOP = 10
+BIG_FIELD_XP = 10
+
+
+def place_xp(place: int, participants: int) -> int:
+    """Half below PLACE_FULL_FIELD; from PLACE_BIG_FIELD half more, and the top 10 get some."""
+    if participants < PLACE_FIELD:
+        return 0
+    base = PLACE_XP.get(place, 0)
+    if participants < PLACE_FULL_FIELD:
+        return base // 2
+    if participants < PLACE_BIG_FIELD:
+        return base
+    if base:
+        return base * 3 // 2
+    return BIG_FIELD_XP if place <= BIG_FIELD_TOP else 0
+
+
+def tournament_parts(
+    solves: list[tuple[Difficulty, bool]], *, place: int, participants: int
+) -> list[Part]:
+    """solves: (difficulty, solved before) of every puzzle solved."""
+    new = sum(TOURNAMENT_SOLVE[d] for d, repeat in solves if not repeat)
+    again = sum(SOLO[d].base // REPEAT_DIVISOR for d, repeat in solves if repeat)
+    found = [
+        Part("solved", new),
+        Part("repeat", again),
+        Part("place", place_xp(place, participants)),
+    ]
+    return [part for part in found if part.xp]
+
 
 # Level n to n + 1 takes FIRST_STEP + STEP_GROWTH * (n - 1) XP.
 FIRST_STEP = 50

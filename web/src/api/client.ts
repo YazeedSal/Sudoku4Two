@@ -48,6 +48,17 @@ const ROUTES: { [Op in Operation]: [Endpoints[Op]['method'], Endpoints[Op]['path
   listMyGames: ['GET', '/api/me/games'],
   createRoom: ['POST', '/api/rooms'],
   getRoomByCode: ['GET', '/api/rooms/{join_code}'],
+  listTournaments: ['GET', '/api/tournaments'],
+  createTournament: ['POST', '/api/tournaments'],
+  getTournamentByCode: ['GET', '/api/tournaments/by-code/{join_code}'],
+  getTournament: ['GET', '/api/tournaments/{tournament_id}'],
+  joinTournament: ['POST', '/api/tournaments/{tournament_id}/join'],
+  startTournament: ['POST', '/api/tournaments/{tournament_id}/start'],
+  cancelTournament: ['POST', '/api/tournaments/{tournament_id}/cancel'],
+  getTournamentPlay: ['GET', '/api/tournaments/{tournament_id}/play'],
+  submitTournamentMove: ['POST', '/api/tournaments/{tournament_id}/moves'],
+  skipTournamentPuzzle: ['POST', '/api/tournaments/{tournament_id}/skip'],
+  getTournamentStandings: ['GET', '/api/tournaments/{tournament_id}/standings'],
 }
 
 /** `network_error`: no reply at all. `invalid_response`: a reply that is not the contract's. */

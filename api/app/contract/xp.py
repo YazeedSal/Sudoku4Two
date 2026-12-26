@@ -10,7 +10,7 @@ type PlayerLevel = Annotated[int, Field(strict=True, ge=1)]
 
 
 class XpPart(ContractModel):
-    kind: Literal["solved", "repeat", "no_mistakes", "speed"]
+    kind: Literal["solved", "repeat", "no_mistakes", "speed", "place"]
     """repeat replaces solved for a level that was solved before."""
     xp: Count
 

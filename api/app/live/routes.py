@@ -15,6 +15,7 @@ from app.identity.deps import CurrentUser, Database
 from app.live import rooms
 from app.live.models import OPEN_STATUSES, LiveGame, LiveSeat
 from app.puzzles.models import ROOM_POOL, Puzzle
+from app.tournaments.reserved import not_reserved
 
 router = APIRouter(prefix="/api")
 
@@ -24,7 +25,7 @@ async def create_room(body: rest.CreateRoomRequest, db: Database, user: CurrentU
     limits.check(limits.ROOM_CREATES_PER_USER, str(user.id))
     puzzle = await db.scalar(
         select(Puzzle.id)
-        .where(Puzzle.pool == ROOM_POOL, Puzzle.difficulty == body.difficulty)
+        .where(Puzzle.pool == ROOM_POOL, Puzzle.difficulty == body.difficulty, not_reserved())
         .limit(1)
     )
     if puzzle is None:
