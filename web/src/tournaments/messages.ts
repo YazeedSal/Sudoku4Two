@@ -14,7 +14,7 @@ const TEXTS: Partial<Record<Doing, Partial<Record<ApiErrorCode, string>>>> = {
     forbidden: 'Public tournaments need an account. Sign up to join.',
     tournament_not_running: OVER,
     join_closed: 'It is too late to join: joining closes 5 minutes before the end.',
-    limit_reached: 'This tournament is full.',
+    limit_reached: 'This tournament is full: it has 100 players, the most there can be.',
   },
   create: {
     forbidden: 'You need an account to host a tournament.',

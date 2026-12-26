@@ -201,6 +201,20 @@ describe('playing', () => {
     expect(await screen.findByText('2 of 3')).toBeInTheDocument()
   })
 
+  test('opened after the end, the result is shown without a board', async () => {
+    setup('/tournaments/t1/play', { startsIn: -700_000, length: 600_000 })
+    expect(await heading(/Time is up/)).toBeInTheDocument()
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
+
+  test('the waiting room notices an early start', async () => {
+    const { fake } = setup('/tournaments/t1/play', { startsIn: 600_000 })
+    await heading(/Get ready/)
+    await fake.routes[`POST ${BASE}/start`]()
+    await pass(17_000)
+    await ready()
+  })
+
   test('somebody who has not joined is told so', async () => {
     setup('/tournaments/t1/play', { joined: false })
     expect(await screen.findByText('You are not in this tournament.')).toBeInTheDocument()

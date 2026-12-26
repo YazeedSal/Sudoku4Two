@@ -184,14 +184,19 @@ export function PlayView({ sync }: { sync: PlaySync }) {
     askStandings()
   }, [play.solved, over, askStandings])
 
-  // At the start and the end the server is asked until it agrees.
+  // At the start and the end the server is asked until it agrees. While waiting it is asked
+  // now and then as well: the host may start early. A hidden tab asks nothing.
   const due = (upcoming && now >= play.startsAt) || (play.status === 'running' && over)
+  const every = due ? 2_000 : upcoming ? 5_000 : null
   useEffect(() => {
-    if (!due) return
-    sync.refresh()
-    const timer = setInterval(sync.refresh, 2_000)
+    if (every === null) return
+    const ask = () => {
+      if (document.visibilityState !== 'hidden') sync.refresh()
+    }
+    if (every === 2_000) ask()
+    const timer = setInterval(ask, every)
     return () => clearInterval(timer)
-  }, [due, sync])
+  }, [every, sync])
 
   useEffect(() => {
     // The heading that had the focus while loading is gone.
@@ -255,6 +260,28 @@ export function PlayView({ sync }: { sync: PlaySync }) {
     </div>
   )
 
+  // Opened when there is nothing left to show a board of.
+  if (!play.board) {
+    return (
+      <div className="page">
+        <h1 tabIndex={-1} ref={heading}>
+          Tournament
+        </h1>
+        {halted ||
+          (over ? (
+            <Result play={play} standings={standings.data} tournamentId={tournamentId} />
+          ) : (
+            <>
+              <p>{play.allSolved ? 'You solved every puzzle!' : 'Loading your puzzle.'}</p>
+              <Link to={`/tournaments/${tournamentId}`} className="button-link">
+                See the standings
+              </Link>
+            </>
+          ))}
+      </div>
+    )
+  }
+
   return (
     <div
       className={['play-page cup-play', over && 'play-over', frozen && 'cup-frozen']
@@ -308,11 +335,7 @@ export function PlayView({ sync }: { sync: PlaySync }) {
       </div>
 
       <div className="play-board">
-        {play.board ? (
-          <Board board={play.board} selected={selected} onSelect={select} />
-        ) : (
-          <p>There is no puzzle to show.</p>
-        )}
+        <Board board={play.board} selected={selected} onSelect={select} />
         <p className="toast" role="status">
           {toast && <span>{toast}</span>}
         </p>
@@ -394,7 +417,7 @@ export function PlayView({ sync }: { sync: PlaySync }) {
           <div className="play-controls">
             <Controls
               input={input}
-              remaining={remainingCounts(play.board ?? EMPTY)}
+              remaining={remainingCounts(play.board)}
               disabled={!playable}
             />
           </div>
