@@ -1,0 +1,262 @@
+.play-page {
+  display: grid;
+  grid-template-areas: 'bar' 'board' 'note' 'controls' 'extra';
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  width: min(100%, 34rem);
+  margin: 0 auto;
+}
+
+.play-bar {
+  grid-area: bar;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.play-bar h1 {
+  margin: 0 auto 0 0;
+  font-size: var(--text-l);
+}
+
+.play-bar .counter {
+  order: -1;
+  width: 100%;
+  font-size: var(--text-s);
+}
+
+.clock {
+  font-size: var(--text-l);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pause-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.5rem;
+}
+
+.play-page .play-board {
+  position: relative;
+  grid-area: board;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--line-box) dashed var(--color-key-edge);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.cover-title {
+  font-size: var(--text-xl);
+  font-weight: 900;
+}
+
+.play-page button.primary {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 800;
+}
+
+.play-note {
+  grid-area: note;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: 2rem;
+  font-size: var(--text-s);
+  font-weight: 700;
+}
+
+.play-note p:empty {
+  position: absolute;
+}
+
+.play-note .connection {
+  color: var(--color-ink-soft);
+}
+
+.play-note button {
+  min-height: 2rem;
+}
+
+/* Nothing more is said about a finished board. */
+.play-over .play-note {
+  min-height: 0;
+}
+
+.play-over .play-note:not(:has(p:not(:empty))) {
+  display: none;
+}
+
+.play-page .play-controls {
+  grid-area: controls;
+}
+
+.play-extra {
+  grid-area: extra;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.restart {
+  min-height: 2.75rem;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.confirm p {
+  width: 100%;
+}
+
+.confirm button {
+  min-height: 2.75rem;
+}
+
+.result {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.result-bad {
+  border-color: var(--color-wrong);
+}
+
+.result h2 {
+  font-size: var(--text-xl);
+}
+
+.result h2:focus {
+  outline: none;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.stats dt {
+  font-size: var(--text-s);
+  color: var(--color-ink-soft);
+}
+
+.stats dd {
+  margin: 0;
+  font-size: var(--text-l);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.new-best {
+  justify-self: start;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-m);
+  background: var(--color-selected);
+  font-weight: 800;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Wide screens, and phones on their side: the board on the left, everything else beside it. */
+@media (min-width: 52rem), (orientation: landscape) and (min-width: 34rem) {
+  .play-page {
+    --board-size: min(100vw - 18rem, 100dvh - 5.5rem, 36rem);
+    width: fit-content;
+    max-width: 100%;
+    grid-template-columns: var(--board-size) minmax(15rem, 20rem);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'board bar'
+      'board note'
+      'board controls'
+      'board extra';
+    column-gap: var(--space-4);
+    align-items: start;
+  }
+
+  .play-bar .counter {
+    order: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .play-page {
+    --board-size: min(100vw - 19.25rem, 100dvh - 1rem);
+    grid-template-columns: var(--board-size) minmax(13rem, 20rem);
+  }
+
+  .play-page .key {
+    min-height: 2.75rem;
+  }
+}
+
+.app:has(.play-page) {
+  padding-bottom: var(--space-2);
+}
+
+/* No height for more than the board and its keys: restarting is under Pause. */
+@media (max-height: 44rem) {
+  .play-extra {
+    display: none;
+  }
+
+  .app:has(.play-page) {
+    padding-bottom: 0;
+  }
+
+  .result {
+    padding: var(--space-2);
+    gap: var(--space-1);
+  }
+
+  .result h2 {
+    font-size: var(--text-l);
+  }
+
+  .cover {
+    gap: var(--space-2);
+  }
+
+  .result .stats dt,
+  .result .stats dd {
+    display: inline;
+    margin-right: var(--space-1);
+  }
+
+  .result-actions button.primary {
+    padding-inline: var(--space-3);
+  }
+}

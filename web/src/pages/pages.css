@@ -154,3 +154,9 @@
     margin-top: var(--space-1);
   }
 }
+
+.home-actions {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}

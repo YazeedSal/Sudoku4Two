@@ -52,7 +52,8 @@ export function Layout() {
           Sudoku<span>4Two</span>
         </Link>
         <nav aria-label="Main">
-          <NavLink to="/practice">Practice</NavLink>
+          <NavLink to="/levels">Levels</NavLink>
+          <NavLink to="/practice" className="nav-practice">Practice</NavLink>
         </nav>
         <AccountLink />
       </header>
