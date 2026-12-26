@@ -115,6 +115,8 @@ class LiveSeat(BoardColumns, Base):
     """Race: no moves before this, after a wrong digit."""
     outcome: Mapped[str | None] = mapped_column(String(9))
     duration_ms: Mapped[int | None] = mapped_column(BigInteger)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    """The game's ended_at once more, so that a player's history can be read from an index."""
 
     __table_args__ = (
         UniqueConstraint("game_id", "user_id", name="uq_live_seats_game_id_user_id"),
@@ -146,3 +148,13 @@ class LiveMove(Base):
     filled_cells: Mapped[int]
 
     __table_args__ = (UniqueConstraint("game_id", "board", "seq", name="uq_live_moves_board_seq"),)
+
+
+# A player's ended games, newest first: their history.
+Index(
+    "ix_live_seats_history",
+    LiveSeat.user_id,
+    LiveSeat.ended_at,
+    LiveSeat.game_id,
+    postgresql_where=text("ended_at IS NOT NULL"),
+)

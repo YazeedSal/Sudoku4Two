@@ -31,9 +31,11 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   tournament_not_running: 'This tournament is not running.',
   tournament_started: 'This tournament has already started.',
   join_closed: 'It is too late to join this tournament.',
-  limit_reached: 'You have reached the limit for this. Please try again later.',
   wrong_puzzle: 'You have moved on to another puzzle. Please reload the page.',
   skip_not_ready: 'You cannot skip another puzzle yet.',
+  own_account: 'That is your own account.',
+  blocked_by_you: 'You have blocked this player. Unblock them first.',
+  limit_reached: 'The limit for this has been reached.',
 }
 
 function wait(seconds: number): string {
