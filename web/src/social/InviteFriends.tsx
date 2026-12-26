@@ -109,21 +109,16 @@ function Invite({ userId, gameId }: { userId: Id; gameId: Id }) {
                 {statusText(status)}
               </p>
               <div className="row-actions">
-                {done ? (
-                  // Stays a button, so that the focus is not lost.
-                  <button type="button" aria-disabled="true">
-                    Invited {player.display_name}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={Boolean(closed)}
-                    aria-label={`Invite ${player.display_name}`}
-                    onClick={() => void invite(friend)}
-                  >
-                    Invite
-                  </button>
-                )}
+                {/* One button before and after, so that the focus stays on it. */}
+                <button
+                  type="button"
+                  aria-label={`${done ? 'Invited' : 'Invite'} ${player.display_name}`}
+                  aria-disabled={done || undefined}
+                  disabled={Boolean(closed) && !done}
+                  onClick={() => !done && void invite(friend)}
+                >
+                  {done ? 'Invited' : 'Invite'}
+                </button>
               </div>
             </li>
           )

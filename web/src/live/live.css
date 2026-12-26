@@ -328,6 +328,19 @@
   padding: var(--space-1);
 }
 
+/* In the header, beside the menu. */
+.live-chip {
+  padding: 0;
+  text-align: center;
+}
+
+.live-chip a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  white-space: nowrap;
+}
+
 /* Little height: the legend gives way to the board. */
 @media (max-height: 44rem) {
   .duel .play-bar {

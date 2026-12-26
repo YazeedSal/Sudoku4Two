@@ -117,6 +117,17 @@
   overflow-y: auto;
 }
 
+@media (orientation: landscape) and (max-height: 34rem) {
+  .invite-list {
+    max-height: 7rem;
+  }
+}
+
+.invite-friends button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.6;
+}
+
 .invite-list:empty {
   display: none;
 }

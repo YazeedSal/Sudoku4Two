@@ -42,7 +42,7 @@ const account = (answer = ok(overview())) =>
   stubServer({ 'GET /api/auth/me': ok(ACCOUNT), [POLL]: answer })
 
 const announced = () =>
-  screen.getAllByRole('status').find((e) => e.parentElement?.className === 'site')?.textContent
+  screen.getAllByRole('status').find((e) => e.parentElement?.classList.contains('site'))?.textContent
 
 test('asks once, then every 25 seconds', async () => {
   const server = account()

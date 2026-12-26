@@ -26,7 +26,7 @@
 }
 
 /* "4Two" sits on a tilted tile, as if placed by the second player. */
-.wordmark span {
+.wordmark-tile {
   display: inline-block;
   margin-left: 0.15em;
   padding: 0 0.3em;
@@ -138,10 +138,18 @@ main:focus {
   .site {
     display: grid;
     grid-template-columns: 4.25rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     align-items: start;
   }
 
+  /* The banner of a live game goes above the page, not into the header's column. */
+  .site > .app,
+  .site > .live-banner {
+    grid-column: 2;
+  }
+
   .site-header {
+    grid-row: 1 / span 2;
     position: sticky;
     top: 0;
     flex-direction: column;
@@ -156,7 +164,7 @@ main:focus {
     font-size: var(--text-s);
   }
 
-  .wordmark span {
+  .wordmark-tile {
     display: block;
     margin: 0 auto;
     width: fit-content;
@@ -205,6 +213,41 @@ main:focus {
   }
 }
 
+/* A game's way back and an invitation in the header: the name of the site makes room. */
+@media (max-width: 30rem) and (orientation: portrait) {
+  .has-board .site-header:has(.live-chip, .invite-chip) .wordmark {
+    font-size: var(--text-m);
+  }
+
+  .has-board .site-header:has(.live-chip, .invite-chip) .wordmark-first {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .site-header:has(.live-chip, .invite-chip) .account-link {
+    min-width: 3rem;
+  }
+
+  .has-board .site-header:has(.live-chip, .invite-chip) {
+    gap: var(--space-1);
+  }
+
+  /* The chip beside the menu says it already. */
+  .site-header:has(.invite-chip) .menu-button .count {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .site-header .live-chip {
+    font-size: var(--text-s);
+    line-height: 1.2;
+  }
+}
+
 /* Wide enough for seven entries in a row. */
 @media (min-width: 72rem) and (min-height: 34.01rem) {
   .site-header {
@@ -230,5 +273,20 @@ main:focus {
 
   .invite-popup {
     right: var(--space-2);
+  }
+}
+
+/* In the narrow column of a phone on its side, a number goes under its word. */
+@media (orientation: landscape) and (max-height: 34rem) {
+  .site-header .menu-button,
+  .site-header .invite-chip > button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    width: 4rem;
+    max-width: 4rem;
+    min-width: 0;
+    padding: var(--space-1) 0;
+    font-size: var(--text-s);
   }
 }

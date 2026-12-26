@@ -4,6 +4,7 @@ import { LiveBanner } from '../live/LiveBanner'
 import { safePath, withNext } from '../safePath'
 import { useSession } from '../session/context'
 import { InviteAnnouncer, InviteBanner, InviteChip } from '../social/InviteNotice'
+import { useBoardShown } from '../social/useBoardShown'
 import { Navigation } from './Navigation'
 import './layout.css'
 
@@ -37,6 +38,8 @@ function AccountLink() {
 export function Layout() {
   const { pathname } = useLocation()
   const shown = useRef(pathname)
+  // Nothing is put above a board: what would be there waits in the header.
+  const board = useBoardShown()
 
   // After moving to another page, start reading and tabbing from its heading.
   useEffect(() => {
@@ -46,19 +49,21 @@ export function Layout() {
   }, [pathname])
 
   return (
-    <div className="site">
+    <div className={board ? 'site has-board' : 'site'}>
       <a className="skip-link" href="#content">
         Skip to content
       </a>
       <header className="site-header">
         <Link to="/" className="wordmark">
-          Sudoku<span>4Two</span>
+          <span className="wordmark-first">Sudoku</span>
+          <span className="wordmark-tile">4Two</span>
         </Link>
         <Navigation />
+        {board && <LiveBanner compact />}
         <InviteChip />
         <AccountLink />
       </header>
-      <LiveBanner />
+      {!board && <LiveBanner />}
       <main className="app" id="content" tabIndex={-1}>
         <InviteBanner />
         <Outlet />
