@@ -1,0 +1,77 @@
+// A stand-in for the server in tests: it answers by operation, and records what was asked.
+import { render } from '@testing-library/react'
+import { vi } from 'vitest'
+import App from './App'
+import type { ErrorCode, FieldError, Me } from './contract/rest'
+
+export const GUEST: Me = {
+  user_id: 'u1',
+  is_guest: true,
+  display_name: 'Calm Otter 1234',
+  username: null,
+  email: null,
+  created_at: '2026-12-01T10:00:00Z',
+}
+
+export const ACCOUNT: Me = {
+  ...GUEST,
+  user_id: 'u2',
+  is_guest: false,
+  display_name: 'sam',
+  username: 'sam',
+  email: 'sam@example.com',
+}
+
+export interface Reply {
+  status: number
+  body: unknown
+  headers?: Record<string, string>
+}
+
+export const ok = (body: unknown = { ok: true }, status = 200): Reply => ({ status, body })
+
+export const fail = (
+  status: number,
+  code: ErrorCode,
+  fields: FieldError[] = [],
+  headers?: Record<string, string>,
+): Reply => ({ status, headers, body: { error: { code, message: 'Server text.', fields } } })
+
+export const SIGNED_OUT = fail(401, 'unauthorized')
+
+/** `'offline'` never reaches the server. A function can answer later, or differently. */
+type Answer = Reply | 'offline' | (() => Reply | 'offline' | Promise<Reply | 'offline'>)
+
+export interface Sent {
+  call: string
+  body: unknown
+}
+
+/** Routes are written as "POST /api/auth/sign-in". The first one asked on load is getMe. */
+export function stubServer(routes: Record<string, Answer>) {
+  const sent: Sent[] = []
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    const call = `${init.method} ${url}`
+    sent.push({ call, body: init.body ? JSON.parse(String(init.body)) : undefined })
+    let answer = routes[call]
+    if (!answer) throw new Error(`Unexpected request: ${call}`)
+    if (typeof answer === 'function') answer = await answer()
+    if (answer === 'offline') throw new TypeError('Failed to fetch')
+    return new Response(JSON.stringify(answer.body), {
+      status: answer.status,
+      headers: answer.headers,
+    })
+  })
+  return {
+    sent,
+    routes,
+    /** The requests that match, leaving out the check of who is signed in. */
+    calls: (call?: string) =>
+      sent.filter((s) => (call ? s.call === call : s.call !== 'GET /api/auth/me')),
+  }
+}
+
+export function visit(path: string) {
+  window.history.pushState(null, '', path)
+  return render(<App />)
+}

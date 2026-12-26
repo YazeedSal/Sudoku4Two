@@ -1,0 +1,169 @@
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(100%, 36rem);
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-2) 0;
+}
+
+/* As wide as the board and the controls beside it, so that their edges line up. */
+@media (min-width: 52rem) {
+  .site-header {
+    width: min(100%, 58rem);
+  }
+}
+
+.wordmark {
+  flex: none;
+  margin-right: auto;
+  font-size: var(--text-l);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+/* "4Two" sits on a tilted tile, as if placed by the second player. */
+.wordmark span {
+  display: inline-block;
+  margin-left: 0.15em;
+  padding: 0 0.3em;
+  border-radius: 0.35em;
+  background: var(--color-selected);
+  transform: rotate(-4deg);
+}
+
+.site-header nav {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.site-header nav a,
+.account-link {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-m);
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.account-link {
+  justify-content: center;
+  min-width: 4.5rem;
+  max-width: 11rem;
+  color: var(--color-accent);
+}
+
+.account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-header a[aria-current='page'] {
+  background: var(--color-peer);
+}
+
+a {
+  color: var(--color-accent);
+}
+
+a:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Focused only by script, to say where the new page starts: no ring needed. */
+h1[tabindex='-1']:focus,
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: -5rem;
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+.app {
+  padding: var(--space-1) var(--space-2) var(--space-4);
+  overflow-wrap: break-word;
+}
+
+/* A phone on its side has no height to spare: the header moves to the left edge. */
+@media (orientation: landscape) and (max-height: 34rem) {
+  .site {
+    display: grid;
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: auto;
+    padding: var(--space-2) 0 0 var(--space-1);
+    text-align: center;
+  }
+
+  .wordmark {
+    margin: 0;
+    font-size: var(--text-s);
+  }
+
+  .wordmark span {
+    display: block;
+    margin: 0 auto;
+    width: fit-content;
+    font-size: var(--text-l);
+  }
+
+  .site-header nav {
+    flex-direction: column;
+  }
+
+  .site-header nav a,
+  .account-link {
+    justify-content: center;
+    min-width: 0;
+    max-width: 4rem;
+    padding: 0 var(--space-1);
+    font-size: var(--text-s);
+  }
+
+  .app {
+    padding-bottom: var(--space-2);
+  }
+}
+
+/* The narrowest phones: leave more of the line to the player's name. */
+@media (max-width: 22rem) {
+  .site-header {
+    gap: var(--space-1);
+  }
+
+  .wordmark {
+    font-size: var(--text-m);
+  }
+
+  .site-header nav a,
+  .account-link {
+    padding: 0 var(--space-1);
+  }
+}

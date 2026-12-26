@@ -20,7 +20,8 @@
   gap: var(--space-2);
 }
 
-.picker h2 {
+.picker h1 {
+  margin: 0;
   font-size: var(--text-l);
 }
 
@@ -157,7 +158,9 @@
 
 @media (orientation: landscape) and (max-height: 34rem) {
   .practice {
-    --board-size: min(100vw - 17.5rem, 100dvh - 1rem);
+    /* 19.25rem: the header rail, the page padding, the gap and the narrowest second column. */
+    --board-size: min(100vw - 19.25rem, 100dvh - 1rem);
+    grid-template-columns: var(--board-size) minmax(13rem, 20rem);
   }
 
   .settings {
