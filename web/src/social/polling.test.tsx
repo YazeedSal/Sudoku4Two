@@ -62,7 +62,7 @@ test.each([
   ['a guest', ok(GUEST)],
 ])('asks nothing for %s', async (_, me) => {
   const server = stubServer({ 'GET /api/auth/me': me })
-  visit('/')
+  visit('/practice')
   await wait(POLL_MS * 4)
   expect(server.calls(POLL)).toHaveLength(0)
   expect(server.calls()).toEqual([])

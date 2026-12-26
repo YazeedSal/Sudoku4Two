@@ -21,6 +21,7 @@ import { SessionProvider } from './session/SessionProvider'
 import { AddFriendPage } from './social/AddFriendPage'
 import { FriendsPage } from './social/FriendsPage'
 import { SocialProvider } from './social/SocialProvider'
+import { tournamentRoutes } from './tournaments/routes'
 import './pages/pages.css'
 
 function Practice() {
@@ -43,6 +44,7 @@ export default function App() {
               <Route path="together" element={<TogetherPage />} />
               <Route path="join/:code" element={<JoinPage />} />
               <Route path="live/:gameId" element={<LivePage />} />
+              {tournamentRoutes}
               <Route path="sign-in" element={<SignInPage />} />
               <Route path="sign-up" element={<SignUpPage />} />
               <Route path="forgot-password" element={<ForgotPasswordPage />} />

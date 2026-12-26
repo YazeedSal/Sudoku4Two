@@ -47,7 +47,8 @@ export interface Answer {
   moveId: MoveId
   seq: Seq
   changes: CellState[]
-  filledCells: number
+  /** Where the server says it: a check on top of the others. */
+  filledCells?: number
 }
 
 /**
@@ -180,7 +181,7 @@ export function accept(
   }
   const expected =
     answer.seq === ledger.seq + 1 &&
-    filled(confirmed) === answer.filledCells &&
+    (answer.filledCells === undefined || filled(confirmed) === answer.filledCells) &&
     (!own || sameCells(applyAction(ledger.confirmed, own.action), confirmed))
   return { ledger: next, verdict: expected ? 'applied' : 'diverged' }
 }

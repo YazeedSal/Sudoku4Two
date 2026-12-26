@@ -193,7 +193,7 @@ main:focus {
 }
 
 /* The narrowest phones: leave more of the line to the player's name. */
-@media (max-width: 22rem) {
+@media (max-width: 25rem) {
   .site-header {
     gap: var(--space-1);
   }
@@ -206,10 +206,11 @@ main:focus {
   .invite-chip > button,
   .account-link {
     padding: 0 var(--space-1);
+    font-size: var(--text-s);
   }
 
   .account-link {
-    min-width: 3rem;
+    min-width: 3.25rem;
   }
 }
 
