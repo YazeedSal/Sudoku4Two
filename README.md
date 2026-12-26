@@ -11,6 +11,7 @@ Sudoku alone, racing a friend on the same grid, or solving one grid together.
 | `web/` | React + TypeScript website (Vite) |
 | `api/app/` | FastAPI server |
 | `api/engine/` | Puzzle solver, generator and grader. Pure Python, no web or database imports |
+| `api/app/game/board.py` | The rules of a move, shared by all game modes. No web or database imports |
 | `contract/` | The API and live message contract shared by web and server |
 | `scripts/` | Development scripts |
 
@@ -21,10 +22,16 @@ Needs Node 22+, [uv](https://docs.astral.sh/uv/) and PostgreSQL 16+ installed (i
 ```sh
 make setup   # install dependencies
 make dev     # database, API on :8000, website on http://localhost:5173
+make fill    # the full puzzle bank; `make dev` only makes a small one
 make test
 make lint
 make db-stop # stop the project's database
 ```
+
+The puzzle bank has numbered solo levels and separate puzzles for rooms. To choose the sizes:
+`uv run python -m app.puzzles.fill --levels 100 --rooms easy=20 expert=5` in `api/`. It only adds
+what is missing, and level numbers never change. A production server needs this once after
+`alembic upgrade head`.
 
 `make dev` writes password reset links to the server log: there is no email provider yet.
 Open the website as `http://localhost:5173`; other origins are refused. Settings are listed in

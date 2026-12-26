@@ -354,7 +354,7 @@ export interface Progress {
 export interface PlayerResult {
   duration_ms: DurationMs | null;
   filled_cells: FilledCount;
-  mistakes: Count;
+  mistakes: Count | null;
   outcome: Outcome;
   player_id: Id;
 }

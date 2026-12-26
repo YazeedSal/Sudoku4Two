@@ -354,6 +354,29 @@
       "LevelSummary": {
         "additionalProperties": false,
         "properties": {
+          "active_game_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "best_time_ms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DurationMs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completed": {
+            "type": "boolean"
+          },
           "difficulty": {
             "$ref": "#/components/schemas/Difficulty"
           },
@@ -368,7 +391,10 @@
         "required": [
           "level_id",
           "difficulty",
-          "number"
+          "number",
+          "completed",
+          "best_time_ms",
+          "active_game_id"
         ],
         "title": "LevelSummary",
         "type": "object"
@@ -519,7 +545,14 @@
             "$ref": "#/components/schemas/FilledCount"
           },
           "mistakes": {
-            "$ref": "#/components/schemas/Count"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Count"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "outcome": {
             "$ref": "#/components/schemas/Outcome"

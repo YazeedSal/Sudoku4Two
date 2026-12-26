@@ -6,7 +6,9 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-import app.identity.models  # noqa: F401  (registers the tables)
+import app.game.models  # noqa: F401  (registers the tables)
+import app.identity.models  # noqa: F401
+import app.puzzles.models  # noqa: F401
 from app.config import settings
 from app.db import Base
 

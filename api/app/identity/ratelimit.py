@@ -41,6 +41,9 @@ RESET_REQUEST_PER_IP = Limit("reset-ip", 10, HOUR)
 RESET_REQUEST_PER_EMAIL = Limit("reset-email", 3, HOUR)
 RESET_PER_IP = Limit("reset-confirm-ip", 20, HOUR)
 PASSWORD_CHECK_PER_USER = Limit("password-user", 10, 15 * MINUTES)
+# Far above what a person does, also when undo sends several moves at once.
+MOVES_PER_USER = Limit("move-user", 600, MINUTES)
+GAME_STARTS_PER_USER = Limit("game-start-user", 60, 10 * MINUTES)
 
 
 class RateLimiter(Protocol):

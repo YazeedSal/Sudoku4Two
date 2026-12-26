@@ -485,7 +485,7 @@ export interface BoardState {
 export interface PlayerResult {
   duration_ms: DurationMs | null;
   filled_cells: FilledCount;
-  mistakes: Count;
+  mistakes: Count | null;
   outcome: Outcome;
   player_id: Id;
 }
@@ -566,6 +566,9 @@ export interface LevelPage {
  * via the `definition` "LevelSummary".
  */
 export interface LevelSummary {
+  active_game_id: Id | null;
+  best_time_ms: DurationMs | null;
+  completed: boolean;
   difficulty: Difficulty;
   level_id: Id;
   number: number;

@@ -35,13 +35,31 @@ HIDDEN_GAME = {
     "mistake_limit": None,
     "mistakes": None,
 }
+LEVEL = {
+    "level_id": "l1",
+    "difficulty": "easy",
+    "number": 1,
+    "completed": False,
+    "best_time_ms": None,
+    "active_game_id": None,
+}
+RESULT = {
+    "player_id": "p1",
+    "outcome": "solved",
+    "filled_cells": 40,
+    "mistakes": 1,
+    "duration_ms": 5,
+}
 
 VALID = [
     (rest.LevelQuery, {"difficulty": "easy", "page": 2, "page_size": 100}),
     (
         rest.LevelPage,
         {
-            "items": [{"level_id": "l1", "difficulty": "easy", "number": 1}],
+            "items": [
+                {**LEVEL, "completed": True, "best_time_ms": 90000, "active_game_id": "g1"},
+                LEVEL,
+            ],
             "page": 1,
             "page_size": 20,
             "total": 1,
@@ -51,6 +69,8 @@ VALID = [
     (rest.SoloGame, GAME),
     (rest.SoloGame, {**GAME, "status": "failed", "mistakes": 3}),
     (rest.SoloGame, HIDDEN_GAME),
+    (rest.SoloGame, {**GAME, "status": "finished", "result": RESULT}),
+    (rest.SoloGame, {**HIDDEN_GAME, "status": "finished", "result": {**RESULT, "mistakes": None}}),
     (rest.SoloMoveRequest, {"move_id": MOVE_ID, "action": {"kind": "clear", "cell": 5}}),
     (
         rest.SoloMoveResponse,
@@ -84,6 +104,9 @@ VALID = [
 ]
 
 INVALID = [
+    (rest.LevelSummary, {**LEVEL, "completed": True}),
+    (rest.LevelSummary, {**LEVEL, "best_time_ms": 5}),
+    (rest.SoloGame, {**HIDDEN_GAME, "status": "finished", "result": RESULT}),
     (rest.LevelQuery, {"difficulty": "extreme"}),
     (rest.LevelQuery, {"difficulty": "easy", "page": 0}),
     (rest.LevelQuery, {"difficulty": "easy", "page_size": 101}),

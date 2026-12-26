@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.db import get_session
 from app.errors import install_error_handlers
+from app.game.routes import router as game_router
 from app.identity.routes import router as identity_router
 from app.origin import OriginCheckMiddleware
 
@@ -29,6 +30,7 @@ app = FastAPI(title="Sudoku4Two API", lifespan=lifespan)
 install_error_handlers(app)
 app.add_middleware(OriginCheckMiddleware)
 app.include_router(identity_router)
+app.include_router(game_router)
 
 
 class Health(BaseModel):

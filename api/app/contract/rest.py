@@ -60,6 +60,18 @@ class LevelSummary(ContractModel):
     difficulty: Difficulty
     number: int = Field(strict=True, ge=1)
     """Position within its difficulty, for display."""
+    completed: StrictBool
+    """Whether this player has ever finished it."""
+    best_time_ms: DurationMs | None
+    """This player's fastest finished game. Null until completed."""
+    active_game_id: Id | None
+    """This player's unfinished game on this level, to continue. Null if there is none."""
+
+    @model_validator(mode="after")
+    def best_time_means_completed(self) -> Self:
+        if self.completed != (self.best_time_ms is not None):
+            raise ValueError("a completed level has a best time, and only a completed one")
+        return self
 
 
 class LevelPage(ContractModel):
@@ -101,6 +113,8 @@ class SoloGame(ContractModel):
             if self.mistakes is None or self.mistake_limit is None:
                 raise ValueError("a game that shows mistakes needs a count and a limit")
         elif self.board.wrong_cells or not (self.mistakes is self.mistake_limit is None):
+            raise ValueError("a game that hides mistakes must not reveal them")
+        if not self.show_mistakes and self.result and self.result.mistakes is not None:
             raise ValueError("a game that hides mistakes must not reveal them")
         return self
 
