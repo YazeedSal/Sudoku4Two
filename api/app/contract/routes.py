@@ -52,12 +52,12 @@ def resume_game(game_id: GameId) -> rest.SoloGame:
     raise NotImplementedError
 
 
-@router.post("/rooms", operation_id="createRoom", status_code=201, responses=_errors())
+@router.post("/rooms", operation_id="createRoom", status_code=201, responses=_errors(403, 429, 503))
 def create_room(body: rest.CreateRoomRequest) -> rest.Room:
     raise NotImplementedError
 
 
-@router.get("/rooms/{join_code}", operation_id="getRoomByCode", responses=_errors(404))
+@router.get("/rooms/{join_code}", operation_id="getRoomByCode", responses=_errors(404, 429))
 def get_room_by_code(join_code: Annotated[JoinCode, Path()]) -> rest.Room:
     raise NotImplementedError
 

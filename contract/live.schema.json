@@ -92,9 +92,11 @@
           "cursor": "#/$defs/Cursor",
           "give_up": "#/$defs/GiveUp",
           "join": "#/$defs/Join",
+          "leave": "#/$defs/Leave",
           "move": "#/$defs/Move",
           "ping": "#/$defs/Ping",
-          "ready": "#/$defs/Ready"
+          "ready": "#/$defs/Ready",
+          "rematch": "#/$defs/Rematch"
         },
         "propertyName": "type"
       },
@@ -113,6 +115,12 @@
         },
         {
           "$ref": "#/$defs/GiveUp"
+        },
+        {
+          "$ref": "#/$defs/Leave"
+        },
+        {
+          "$ref": "#/$defs/Rematch"
         },
         {
           "$ref": "#/$defs/Ping"
@@ -144,6 +152,22 @@
         "type"
       ],
       "title": "Countdown",
+      "type": "object"
+    },
+    "CountdownCancelled": {
+      "additionalProperties": false,
+      "description": "The game is waiting again: somebody is no longer ready or no longer there.",
+      "properties": {
+        "type": {
+          "const": "countdown_cancelled",
+          "default": "countdown_cancelled",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "CountdownCancelled",
       "type": "object"
     },
     "Cursor": {
@@ -395,6 +419,21 @@
       "title": "Joined",
       "type": "object"
     },
+    "Leave": {
+      "additionalProperties": false,
+      "description": "Gives the seat up on purpose. The server then closes the connection.",
+      "properties": {
+        "type": {
+          "const": "leave",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Leave",
+      "type": "object"
+    },
     "Move": {
       "additionalProperties": false,
       "properties": {
@@ -430,6 +469,16 @@
         "filled_cells": {
           "$ref": "#/$defs/FilledCount"
         },
+        "locked_until": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UtcDatetime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "mistakes": {
           "$ref": "#/$defs/Count"
         },
@@ -451,6 +500,7 @@
       "required": [
         "changes",
         "filled_cells",
+        "locked_until",
         "mistakes",
         "move_id",
         "player_id",
@@ -493,7 +543,8 @@
         "given_cell",
         "cell_filled",
         "move_id_reused",
-        "rate_limited"
+        "rate_limited",
+        "penalty"
       ],
       "type": "string"
     },
@@ -692,6 +743,26 @@
       "title": "PlayerLeft",
       "type": "object"
     },
+    "PlayerQuit": {
+      "additionalProperties": false,
+      "description": "The player left on purpose. Before the start their seat is free again.",
+      "properties": {
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "type": {
+          "const": "player_quit",
+          "default": "player_quit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "player_id",
+        "type"
+      ],
+      "title": "PlayerQuit",
+      "type": "object"
+    },
     "PlayerReady": {
       "additionalProperties": false,
       "properties": {
@@ -840,6 +911,65 @@
       "title": "Ready",
       "type": "object"
     },
+    "Rematch": {
+      "additionalProperties": false,
+      "description": "After the end: asks for another game with the same player, mode and difficulty.",
+      "properties": {
+        "type": {
+          "const": "rematch",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Rematch",
+      "type": "object"
+    },
+    "RematchReady": {
+      "additionalProperties": false,
+      "description": "Both want it: connect to this new room.",
+      "properties": {
+        "game_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "join_code": {
+          "$ref": "#/$defs/JoinCode"
+        },
+        "type": {
+          "const": "rematch_ready",
+          "default": "rematch_ready",
+          "type": "string"
+        }
+      },
+      "required": [
+        "game_id",
+        "join_code",
+        "type"
+      ],
+      "title": "RematchReady",
+      "type": "object"
+    },
+    "RematchRequested": {
+      "additionalProperties": false,
+      "description": "Sent to the other player: this one wants a rematch.",
+      "properties": {
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "type": {
+          "const": "rematch_requested",
+          "default": "rematch_requested",
+          "type": "string"
+        }
+      },
+      "required": [
+        "player_id",
+        "type"
+      ],
+      "title": "RematchRequested",
+      "type": "object"
+    },
     "RoomMode": {
       "enum": [
         "race",
@@ -856,6 +986,7 @@
       "discriminator": {
         "mapping": {
           "countdown": "#/$defs/Countdown",
+          "countdown_cancelled": "#/$defs/CountdownCancelled",
           "error": "#/$defs/ErrorMessage",
           "finished": "#/$defs/Finished",
           "joined": "#/$defs/Joined",
@@ -865,9 +996,12 @@
           "partner_cursor": "#/$defs/PartnerCursor",
           "player_joined": "#/$defs/PlayerJoined",
           "player_left": "#/$defs/PlayerLeft",
+          "player_quit": "#/$defs/PlayerQuit",
           "player_ready": "#/$defs/PlayerReady",
           "player_reconnected": "#/$defs/PlayerReconnected",
           "pong": "#/$defs/Pong",
+          "rematch_ready": "#/$defs/RematchReady",
+          "rematch_requested": "#/$defs/RematchRequested",
           "state": "#/$defs/State"
         },
         "propertyName": "type"
@@ -889,10 +1023,16 @@
           "$ref": "#/$defs/PlayerReconnected"
         },
         {
+          "$ref": "#/$defs/PlayerQuit"
+        },
+        {
           "$ref": "#/$defs/PlayerReady"
         },
         {
           "$ref": "#/$defs/Countdown"
+        },
+        {
+          "$ref": "#/$defs/CountdownCancelled"
         },
         {
           "$ref": "#/$defs/MoveAccepted"
@@ -908,6 +1048,12 @@
         },
         {
           "$ref": "#/$defs/Finished"
+        },
+        {
+          "$ref": "#/$defs/RematchRequested"
+        },
+        {
+          "$ref": "#/$defs/RematchReady"
         },
         {
           "$ref": "#/$defs/ErrorMessage"
@@ -955,6 +1101,38 @@
         },
         "elapsed_ms": {
           "$ref": "#/$defs/DurationMs"
+        },
+        "entered_by": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "maxItems": 81,
+              "minItems": 81,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locked_until": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UtcDatetime"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "mistakes": {
           "$ref": "#/$defs/Count"
@@ -1014,6 +1192,8 @@
       "required": [
         "board",
         "elapsed_ms",
+        "entered_by",
+        "locked_until",
         "mistakes",
         "opponents",
         "players",

@@ -43,6 +43,15 @@ give uvicorn its address in `--forwarded-allow-ips`.
 
 The development database lives in `.pgdata/` on port 5433, separate from any system PostgreSQL.
 
+## Live games
+
+Race and co-op live in PostgreSQL (`api/app/live/`); delivery between the two connections is in the
+memory of the server process, so **run one process**. With several, `app/live/hub.py` needs a
+shared channel and presence store (such as Redis pub/sub), as do the rate limits. Protocol-level
+heartbeat is uvicorn's (`--ws-ping-interval`, 20 s by default). In production also pass
+`--ws-max-size 4096` to uvicorn: the server refuses messages over 1024 characters, but only after
+receiving them.
+
 ## Rules
 
 - The server decides what is correct. The solution never goes to the browser, and times or XP sent by it are never trusted.

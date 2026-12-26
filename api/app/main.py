@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -14,6 +16,9 @@ from app.db import get_session
 from app.errors import install_error_handlers
 from app.game.routes import router as game_router
 from app.identity.routes import router as identity_router
+from app.live.routes import router as room_router
+from app.live.service import live
+from app.live.socket import router as live_router
 from app.origin import OriginCheckMiddleware
 
 
@@ -23,7 +28,11 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logging.getLogger(__name__).warning(
             "No email provider is configured: password reset emails will not be sent."
         )
+    sweeper = asyncio.create_task(live.run())
     yield
+    sweeper.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await sweeper
 
 
 app = FastAPI(title="Sudoku4Two API", lifespan=lifespan)
@@ -31,6 +40,8 @@ install_error_handlers(app)
 app.add_middleware(OriginCheckMiddleware)
 app.include_router(identity_router)
 app.include_router(game_router)
+app.include_router(room_router)
+app.include_router(live_router)
 
 
 class Health(BaseModel):

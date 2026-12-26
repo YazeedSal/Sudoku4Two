@@ -133,6 +133,7 @@ type MoveRejectReason = Literal[
     "cell_filled",
     "move_id_reused",
     "rate_limited",
+    "penalty",
 ]
 
 

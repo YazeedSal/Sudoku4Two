@@ -44,11 +44,21 @@ PASSWORD_CHECK_PER_USER = Limit("password-user", 10, 15 * MINUTES)
 # Far above what a person does, also when undo sends several moves at once.
 MOVES_PER_USER = Limit("move-user", 600, MINUTES)
 GAME_STARTS_PER_USER = Limit("game-start-user", 60, 10 * MINUTES)
+# Rooms. Lookups and failed joins are limited so that join codes cannot be guessed.
+ROOM_CREATES_PER_USER = Limit("room-create-user", 30, 10 * MINUTES)
+ROOM_LOOKUPS_PER_USER = Limit("room-lookup-user", 30, 10 * MINUTES)
+ROOM_LOOKUPS_PER_IP = Limit("room-lookup-ip", 60, 10 * MINUTES)
+FAILED_JOINS_PER_USER = Limit("room-join-failed-user", 20, 10 * MINUTES)
+FAILED_JOINS_PER_IP = Limit("room-join-failed-ip", 40, 10 * MINUTES)
+LIVE_CONNECTS_PER_USER = Limit("live-connect-user", 60, MINUTES)
 
 
 class RateLimiter(Protocol):
     def hit(self, limit: Limit, key: str) -> int | None:
         """Counts one attempt. Returns None, or the seconds to wait if it is refused."""
+
+    def exhausted(self, limit: Limit, key: str) -> bool:
+        """Whether the next attempt would be refused. Counts nothing."""
 
 
 class MemoryRateLimiter:
@@ -70,6 +80,10 @@ class MemoryRateLimiter:
             return math.ceil(hits[0] + limit.seconds - now)
         hits.append(now)
         return None
+
+    def exhausted(self, limit: Limit, key: str) -> bool:
+        cutoff = time.monotonic() - limit.seconds
+        return sum(hit > cutoff for hit in self._hits.get((limit, key), ())) >= limit.count
 
     def _make_room(self, now: float) -> None:
         if len(self._hits) < self._max_keys:
