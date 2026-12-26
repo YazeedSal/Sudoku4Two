@@ -1,0 +1,325 @@
+.cups .page {
+  width: min(100%, 34rem);
+}
+
+.cups .page > .text-link {
+  justify-self: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.actions:empty {
+  display: none;
+}
+
+.actions > p,
+.actions > .confirm {
+  width: 100%;
+}
+
+.actions .confirm {
+  justify-content: flex-start;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-key-edge);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.card-daily {
+  border: 2px solid var(--color-accent);
+  border-bottom-width: 4px;
+}
+
+.card-badge {
+  font-size: var(--text-s);
+  font-weight: 800;
+  color: var(--color-accent);
+}
+
+.card-name {
+  font-size: var(--text-l);
+}
+
+.card-when {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-facts,
+.facts {
+  color: var(--color-ink-soft);
+  font-size: var(--text-s);
+}
+
+.card-joined {
+  justify-self: start;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-m);
+  background: var(--color-selected);
+  font-size: var(--text-s);
+  font-weight: 800;
+}
+
+.invite-name {
+  overflow-wrap: anywhere;
+}
+
+.cups h1,
+.card-name {
+  overflow-wrap: anywhere;
+}
+
+.big-time {
+  font-size: var(--text-xl);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.rules {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.cups .panel .field input[readonly] {
+  width: 100%;
+  margin-top: var(--space-1);
+}
+
+.cups .panel > .field {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: var(--space-2);
+}
+
+.cups .panel > .field label {
+  display: grid;
+}
+
+.copy-said {
+  grid-column: 1 / -1;
+  font-size: var(--text-s);
+}
+
+.copy-said:empty {
+  position: absolute;
+}
+
+.field select {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--text-m);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-key-edge);
+  border-radius: var(--radius-m);
+}
+
+.field select:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.choices {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  font-weight: 700;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+
+.choices input {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  flex: none;
+  accent-color: var(--color-accent);
+}
+
+.standings {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+}
+
+.standings th,
+.standings td {
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--color-cell-line);
+  text-align: left;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.standings thead th {
+  font-size: var(--text-s);
+  font-weight: 700;
+  color: var(--color-ink-soft);
+}
+
+.standings tr > :first-child {
+  width: 3.5rem;
+}
+
+.standings tr > :nth-child(3) {
+  width: 3.75rem;
+}
+
+.standings tr > :last-child:nth-child(4) {
+  width: 4.75rem;
+}
+
+.standings .row-you > * {
+  background: var(--color-selected);
+  font-weight: 800;
+}
+
+.standings .row-gap td {
+  border: 0;
+  text-align: center;
+}
+
+.own-summary {
+  font-weight: 800;
+}
+
+/* Playing. The frame is that of solo (game/play.css). */
+.cup-play .play-bar {
+  column-gap: var(--space-2);
+}
+
+.cup-play .play-bar .counter {
+  gap: var(--space-3);
+  min-height: 1.25rem;
+}
+
+.cup-play .counter a {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.cup-play .play-bar h1 {
+  min-width: 0;
+}
+
+.difficulty {
+  font-size: var(--text-s);
+  font-weight: 700;
+  color: var(--color-ink-soft);
+}
+
+.skip-button {
+  min-height: 2.5rem;
+  min-width: 3.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.freeze {
+  padding: 0 var(--space-2);
+  border: 2px solid var(--color-wrong);
+  border-radius: var(--radius-m);
+  color: var(--color-wrong);
+  font-size: var(--text-m);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Over the board's top edge, and never in the way of a tap. */
+.toast {
+  position: absolute;
+  top: var(--space-2);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast span {
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-m);
+  background: var(--color-selected);
+  font-weight: 800;
+  animation: toast 1800ms ease-in forwards;
+}
+
+@keyframes toast {
+  from {
+    transform: scale(0.85);
+  }
+  12% {
+    transform: scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.cup-play .cover {
+  overflow: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast span {
+    animation: none;
+  }
+}
+
+@media (max-height: 44rem) {
+  .cup-play {
+    row-gap: 0.375rem;
+  }
+
+  .skip-button {
+    min-height: 2.25rem;
+  }
+
+  .cup-play .result {
+    font-size: var(--text-s);
+  }
+
+  .cup-play .result .button-link {
+    min-height: 2.5rem;
+    padding-block: var(--space-1);
+  }
+}

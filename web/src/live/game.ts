@@ -21,7 +21,7 @@ import type {
 } from '../contract/live'
 import type { BoardState, CellIndex, MoveAction, MoveId, RoomMode } from '../contract/rest'
 import * as ledgers from '../game/ledger'
-import { uuid } from '../game/sync'
+import { newMoveId } from '../game/line'
 import { createLink, liveUrl, type LinkState, type Socket, type Stop } from './link'
 
 /** More unanswered moves than this are refused. */
@@ -110,7 +110,7 @@ const isOver = (status: Status | null) => status === 'finished' || status === 'a
 
 export function createLiveGame(
   gameId: string,
-  { open = () => new WebSocket(liveUrl(gameId)) as Socket, newId = uuid }: Dependencies = {},
+  { open = () => new WebSocket(liveUrl(gameId)) as Socket, newId = newMoveId }: Dependencies = {},
 ) {
   let info: Info | null = null
   let players: Player[] = []

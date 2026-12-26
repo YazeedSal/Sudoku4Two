@@ -61,6 +61,7 @@ export function Layout() {
           </NavLink>
           <NavLink to="/levels">Levels</NavLink>
           <NavLink to="/practice" className="nav-practice">Practice</NavLink>
+          <NavLink to="/tournaments">Tournaments</NavLink>
         </nav>
         <AccountLink />
       </header>

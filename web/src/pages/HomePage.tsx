@@ -4,6 +4,7 @@ import { lastGame } from '../game/lastGame'
 import { Page } from '../layout/Page'
 import { ContinueLive } from '../live/ContinueLive'
 import { useSession } from '../session/context'
+import { NextDaily } from '../tournaments/NextDaily'
 
 /** The game left unfinished in this browser, for the player who left it. */
 function Continue() {
@@ -46,6 +47,7 @@ export function HomePage() {
           <Link to="/practice" className="text-link">
             Play a practice puzzle
           </Link>
+          <NextDaily />
         </div>
       </Page>
     </div>

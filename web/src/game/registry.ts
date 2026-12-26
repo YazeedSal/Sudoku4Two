@@ -4,8 +4,16 @@
  */
 import type { SoloSync } from './sync'
 
+/** What a game needs for this. Tournament play is held the same way as solo. */
+export interface Held {
+  readonly gameId: string
+  get(): { pending: number }
+  subscribe(listener: () => void): () => void
+  dispose(): void
+}
+
 interface Entry {
-  sync: SoloSync
+  sync: Held
   /** Stops waiting for a detached game to finish sending. */
   stop?: () => void
 }
@@ -15,20 +23,20 @@ const games = new Map<string, Entry>()
 const key = (userId: string, gameId: string) => `${userId}/${gameId}`
 
 /** The game if it is still held. It is then in use again. */
-export function reuse(userId: string, gameId: string): SoloSync | null {
+export function reuse<T extends Held = SoloSync>(userId: string, gameId: string): T | null {
   const entry = games.get(key(userId, gameId))
   if (!entry) return null
   entry.stop?.()
   entry.stop = undefined
-  return entry.sync
+  return entry.sync as T
 }
 
-export function hold(userId: string, sync: SoloSync) {
+export function hold(userId: string, sync: Held) {
   games.set(key(userId, sync.gameId), { sync })
 }
 
 /** The page is gone. The game is dropped once nothing is left to send. */
-export function release(userId: string, sync: SoloSync) {
+export function release(userId: string, sync: Held) {
   const id = key(userId, sync.gameId)
   const entry = games.get(id)
   if (!entry || entry.sync !== sync) return
