@@ -193,6 +193,8 @@ type ErrorCode = (
         "limit_reached",
         "wrong_puzzle",
         "skip_not_ready",
+        "own_account",
+        "blocked_by_you",
     ]
     | MoveRejectReason
 )

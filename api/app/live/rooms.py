@@ -33,6 +33,7 @@ from app.live.hub import Connection, Hub
 from app.live.models import ENDED_STATUSES, OPEN_STATUSES, LiveGame, LiveMove, LiveSeat
 from app.puzzles.models import ROOM_POOL, Puzzle
 from app.tournaments.reserved import not_reserved
+from app.xp.live import live_gain
 
 COUNTDOWN = timedelta(seconds=4)
 PENALTY = timedelta(seconds=10)
@@ -243,6 +244,7 @@ async def state(table: Table, seat: LiveSeat) -> messages.State:
         server_time=table.now,
         elapsed_ms=elapsed,
         results=await results(table) if ended else None,
+        xp=await live_gain(table.db, game, seat) if ended else None,
         locked_until=_locked_until(table, seat),
         entered_by=entered_by,
     )
@@ -308,8 +310,12 @@ async def _end(table: Table, status: str, outcomes: dict[int, str]) -> None:
     for n, seat in table.seats.items():
         seat.outcome = outcomes[n]
         seat.locked_until = None
+        seat.ended_at = table.now
     await hooks.live_game_over(table.db, game, [table.seats[n] for n in sorted(table.seats)])
-    table.broadcast(messages.Finished(status=status, results=await results(table)))
+    final = await results(table)
+    for n, seat in sorted(table.seats.items()):
+        xp = await live_gain(table.db, game, seat)
+        table.send(n, messages.Finished(status=status, results=final, xp=xp))
 
 
 async def _abandon(table: Table) -> None:
@@ -331,6 +337,8 @@ async def _remove_seat(table: Table, seat: LiveSeat) -> None:
         cancel_countdown(table, seat)
     table.broadcast(messages.PlayerQuit(player_id=player_id(seat.seat)), but=seat.seat)
     del table.seats[seat.seat]
+    if seat.user_id is not None:
+        await hooks.left_room(table.db, table.game, seat.user_id)
     await table.db.delete(seat)
     await table.db.flush()
     if table.seats:
@@ -447,6 +455,8 @@ async def join(table: Table, connection: Connection) -> Refused | None:
         await table.db.flush()
         table.seats[number] = seat
         table.names[number] = name
+        if len(table.seats) == 2:
+            await hooks.room_filled(table.db, game)
 
     n = seat.seat
     first = not seat.has_connected

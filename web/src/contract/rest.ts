@@ -153,6 +153,21 @@ export type MoveId = string;
 export type CellValue = number;
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "LeaderboardPeriod".
+ */
+export type LeaderboardPeriod = "week" | "all";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "LeaderboardScope".
+ */
+export type LeaderboardScope = "everyone" | "friends";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "GameMode".
+ */
+export type GameMode = "solo" | "race" | "coop";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "RoomMode".
  */
 export type RoomMode = "race" | "coop";
@@ -168,6 +183,23 @@ export type JoinCode = string;
  * via the `definition` "GameStatus".
  */
 export type GameStatus = "waiting" | "countdown" | "active" | "finished" | "abandoned";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PresenceState".
+ */
+export type PresenceState = "offline" | "online" | "solo" | "race" | "coop" | "waiting";
+/**
+ * 10 upper-case letters and digits, without I, L, O, 0 and 1.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "InviteCode".
+ */
+export type InviteCode = string;
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "RelationState".
+ */
+export type RelationState = "requested" | "friends";
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "TournamentDifficulty".
@@ -221,6 +253,8 @@ export type ErrorCode =
       | "limit_reached"
       | "wrong_puzzle"
       | "skip_not_ready"
+      | "own_account"
+      | "blocked_by_you"
     )
   | MoveRejectReason;
 /**
@@ -370,6 +404,18 @@ export interface Endpoints {
     body: null;
     response: SoloGame;
   };
+  getLeaderboard: {
+    method: "GET";
+    path: "/api/leaderboard";
+    params: null;
+    query: {
+      period?: "week" | "all";
+      scope?: "everyone" | "friends";
+      limit?: number;
+    };
+    body: null;
+    response: Leaderboard;
+  };
   listLevels: {
     method: "GET";
     path: "/api/levels";
@@ -418,6 +464,150 @@ export interface Endpoints {
     query: null;
     body: null;
     response: Room;
+  };
+  getSocial: {
+    method: "GET";
+    path: "/api/social";
+    params: null;
+    query: null;
+    body: null;
+    response: SocialOverview;
+  };
+  listBlocked: {
+    method: "GET";
+    path: "/api/social/blocks";
+    params: null;
+    query: null;
+    body: null;
+    response: BlockList;
+  };
+  blockPlayer: {
+    method: "POST";
+    path: "/api/social/blocks/{public_id}";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  unblockPlayer: {
+    method: "POST";
+    path: "/api/social/blocks/{public_id}/unblock";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  removeFriend: {
+    method: "POST";
+    path: "/api/social/friends/{public_id}/remove";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  renewInviteCode: {
+    method: "POST";
+    path: "/api/social/invite-code";
+    params: null;
+    query: null;
+    body: null;
+    response: SocialSettings;
+  };
+  sendRoomInvite: {
+    method: "POST";
+    path: "/api/social/invites";
+    params: null;
+    query: null;
+    body: SendRoomInviteRequest;
+    response: Done;
+  };
+  acceptRoomInvite: {
+    method: "POST";
+    path: "/api/social/invites/{invite_id}/accept";
+    params: {
+      invite_id: Id;
+    };
+    query: null;
+    body: null;
+    response: RoomInviteTarget;
+  };
+  dismissRoomInvite: {
+    method: "POST";
+    path: "/api/social/invites/{invite_id}/dismiss";
+    params: {
+      invite_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  sendFriendRequest: {
+    method: "POST";
+    path: "/api/social/requests";
+    params: null;
+    query: null;
+    body: SendFriendRequest;
+    response: FriendRequestResult;
+  };
+  sendFriendRequestByCode: {
+    method: "POST";
+    path: "/api/social/requests/by-code";
+    params: null;
+    query: null;
+    body: SendFriendRequestByCode;
+    response: FriendRequestResult;
+  };
+  acceptFriendRequest: {
+    method: "POST";
+    path: "/api/social/requests/{public_id}/accept";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: FriendRequestResult;
+  };
+  cancelFriendRequest: {
+    method: "POST";
+    path: "/api/social/requests/{public_id}/cancel";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  declineFriendRequest: {
+    method: "POST";
+    path: "/api/social/requests/{public_id}/decline";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  getSocialSettings: {
+    method: "GET";
+    path: "/api/social/settings";
+    params: null;
+    query: null;
+    body: null;
+    response: SocialSettings;
+  };
+  changeSocialSettings: {
+    method: "PATCH";
+    path: "/api/social/settings";
+    params: null;
+    query: null;
+    body: ChangeSocialSettingsRequest;
+    response: SocialSettings;
   };
   listTournaments: {
     method: "GET";
@@ -668,7 +858,7 @@ export interface XpGain {
  * via the `definition` "XpPart".
  */
 export interface XpPart {
-  kind: "solved" | "repeat" | "no_mistakes" | "speed" | "place";
+  kind: "solved" | "repeat" | "no_mistakes" | "speed" | "won" | "raced" | "forfeit" | "coop" | "same_partner" | "place";
   xp: Count;
 }
 /**
@@ -736,6 +926,48 @@ export interface CellState {
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Leaderboard".
+ */
+export interface Leaderboard {
+  items: LeaderboardEntry[];
+  period: LeaderboardPeriod;
+  scope: LeaderboardScope;
+  week_starts_at: UtcDatetime | null;
+  you: OwnRank;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "LeaderboardEntry".
+ */
+export interface LeaderboardEntry {
+  is_you: boolean;
+  player: PlayerCard;
+  rank: number;
+  xp: Count;
+}
+/**
+ * What other players see of an account. Never an email, never the internal user id.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PlayerCard".
+ */
+export interface PlayerCard {
+  display_name: string;
+  level: PlayerLevel;
+  public_id: Id;
+  username: string;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "OwnRank".
+ */
+export interface OwnRank {
+  listed: boolean;
+  rank: number | null;
+  xp: Count;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "LevelPage".
  */
 export interface LevelPage {
@@ -775,8 +1007,10 @@ export interface HistoryGame {
   elapsed_ms: DurationMs;
   ended_at: UtcDatetime;
   game_id: Id;
-  level_id: Id;
-  number: number;
+  kind: GameMode;
+  level_id: Id | null;
+  number: number | null;
+  outcome: Outcome | null;
   status: "finished" | "failed" | "abandoned";
   xp: Count | null;
 }
@@ -785,6 +1019,7 @@ export interface HistoryGame {
  * via the `definition` "PlayerStats".
  */
 export interface PlayerStats {
+  coop_solved: Count;
   current_streak: Count;
   /**
    * @minItems 4
@@ -799,6 +1034,8 @@ export interface PlayerStats {
   level_xp_needed: number;
   longest_streak: Count;
   play_time_ms: DurationMs;
+  races_lost: Count;
+  races_won: Count;
   xp: Count;
 }
 /**
@@ -833,6 +1070,117 @@ export interface Room {
   mode: RoomMode;
   player_count: number;
   status: GameStatus;
+}
+/**
+ * Everything to poll, in one answer.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SocialOverview".
+ */
+export interface SocialOverview {
+  friends: Friend[];
+  incoming: FriendRequest[];
+  invites: RoomInvite[];
+  outgoing: FriendRequest[];
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Friend".
+ */
+export interface Friend {
+  player: PlayerCard;
+  status: Status;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Status".
+ */
+export interface Status {
+  difficulty: Difficulty | null;
+  state: PresenceState;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "FriendRequest".
+ */
+export interface FriendRequest {
+  player: PlayerCard;
+  sent_at: UtcDatetime;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "RoomInvite".
+ */
+export interface RoomInvite {
+  difficulty: Difficulty;
+  invite_id: Id;
+  mode: RoomMode;
+  player: PlayerCard;
+  sent_at: UtcDatetime;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "BlockList".
+ */
+export interface BlockList {
+  items: PlayerCard[];
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SocialSettings".
+ */
+export interface SocialSettings {
+  invite_code: InviteCode;
+  status_hidden: boolean;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SendRoomInviteRequest".
+ */
+export interface SendRoomInviteRequest {
+  game_id: Id;
+  public_id: Id;
+}
+/**
+ * Where an accepted invite leads: join it as a room joined by code.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "RoomInviteTarget".
+ */
+export interface RoomInviteTarget {
+  difficulty: Difficulty;
+  game_id: Id;
+  join_code: JoinCode;
+  mode: RoomMode;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SendFriendRequest".
+ */
+export interface SendFriendRequest {
+  username: Username;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "FriendRequestResult".
+ */
+export interface FriendRequestResult {
+  player: PlayerCard;
+  state: RelationState;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SendFriendRequestByCode".
+ */
+export interface SendFriendRequestByCode {
+  invite_code: InviteCode;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "ChangeSocialSettingsRequest".
+ */
+export interface ChangeSocialSettingsRequest {
+  status_hidden: boolean;
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema

@@ -68,6 +68,14 @@ Index(
     unique=True,
     postgresql_where=text("status = 'active'"),
 )
+# A player's ended games, newest first: their history.
+Index(
+    "ix_games_history",
+    SoloGameRow.user_id,
+    SoloGameRow.ended_at,
+    SoloGameRow.id,
+    postgresql_where=text("status <> 'active'"),
+)
 # The level list's best times, and finding a deleted user's games.
 Index("ix_games_user_id_puzzle_id", SoloGameRow.user_id, SoloGameRow.puzzle_id)
 
