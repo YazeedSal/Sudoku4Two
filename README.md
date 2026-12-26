@@ -17,7 +17,7 @@ Sudoku alone, racing a friend on the same grid, or solving one grid together.
 
 ## Run it
 
-Needs Node 22+, [uv](https://docs.astral.sh/uv/) and PostgreSQL 16+ installed (it does not need to be running).
+Needs Node 24+, [uv](https://docs.astral.sh/uv/) and PostgreSQL 16+ installed (it does not need to be running).
 
 ```sh
 make setup   # install dependencies
