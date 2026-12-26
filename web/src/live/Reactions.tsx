@@ -58,16 +58,24 @@ export function ReactionPicker({
   game,
   snapshot,
   selected = null,
+  over = false,
+  opener,
   onClose,
 }: {
   game: LiveGame
   snapshot: Snapshot
   /** The cell that look_here points at. */
   selected?: CellIndex | null
-  onClose: () => void
+  /** Lies over the lines above the board, so that board and keys stay in view. */
+  over?: boolean
+  /** The button that opens and closes it. */
+  opener: React.RefObject<HTMLButtonElement | null>
+  onClose: (refocus: boolean) => void
 }) {
   const on = useReactionsOn()
+  const box = useRef<HTMLDivElement>(null)
   const first = useRef<HTMLButtonElement>(null)
+  const [nudged, setNudged] = useState(false)
   const name = otherName(snapshot)
   const coop = snapshot.info?.mode === 'coop' && snapshot.status === 'active'
   const alone = !snapshot.players.some((p) => p.player_id !== snapshot.info?.you && p.connected)
@@ -75,75 +83,93 @@ export function ReactionPicker({
 
   useEffect(() => first.current?.focus({ preventScroll: true }), [on])
 
+  // Going back to the game closes it. The board does not: a cell is chosen there to point at.
+  useEffect(() => {
+    function outside(event: Event) {
+      const target = event.target as Element
+      if (box.current?.contains(target) || opener.current?.contains(target)) return
+      if (!target.closest?.('.board')) onClose(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [onClose, opener])
+
   let hint = ''
-  if (alone) hint = 'Nobody else is here right now.'
-  else if (snapshot.reactWait) hint = 'Wait a moment before the next one.'
-  else if (coop && selected === null) hint = 'Choose a cell first to point at it.'
+  if (!on) hint = ''
+  else if (alone) hint = 'Nobody else is here.'
+  else if (snapshot.reactWait) hint = 'Wait a moment.'
+  else if (nudged && selected === null) hint = 'Choose a cell first.'
 
   return (
     <div
-      className="reactions"
+      className={over ? 'reactions reactions-over' : 'reactions'}
       role="group"
       aria-label="Reactions"
+      ref={box}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose()
+        if (event.key === 'Escape') onClose(true)
       }}
     >
-      {on ? (
-        <div className="reaction-grid">
-          {ORDER.filter((id) => coop || id !== 'look_here').map((id, index) => (
+      {!on && <p className="reactions-off">Reactions are off.</p>}
+      {on &&
+        ORDER.filter((id) => coop || id !== 'look_here').map((id, index) => {
+          const pointless = id === 'look_here' && selected === null
+          return (
             <button
               type="button"
               key={id}
               ref={index === 0 ? first : undefined}
               // Not `disabled`: that would throw the focus away while waiting.
-              aria-disabled={wait || (id === 'look_here' && selected === null) || undefined}
+              aria-disabled={wait || pointless || undefined}
               onClick={() => {
-                if (game.react(id, id === 'look_here' ? selected : null)) onClose()
+                if (pointless) setNudged(true)
+                else if (game.react(id, id === 'look_here' ? selected : null)) onClose(true)
               }}
             >
               <Drawing path={REACTION_PATHS[id]} />
               <span>{REACTION_NAMES[id]}</span>
             </button>
-          ))}
-        </div>
-      ) : (
-        <p>Reactions are off.</p>
-      )}
-      <p role="status" className="reaction-hint">
-        {on ? hint : ''}
-      </p>
-      <div className="reaction-options">
-        {on ? (
-          <>
-            <button
-              type="button"
-              aria-pressed={snapshot.muted}
-              onClick={() => game.setMuted(!snapshot.muted)}
-            >
-              <span className="ellipsis">Mute {name}</span>
-              {snapshot.muted && <span aria-hidden="true"> ✓</span>}
-            </button>
-            <button
-              type="button"
-              aria-label="Turn off reactions"
-              onClick={() => {
-                setReactionsOn(false)
-                game.dismissReaction()
-              }}
-            >
-              Turn off
-            </button>
-          </>
-        ) : (
-          <button type="button" ref={first} onClick={() => setReactionsOn(true)}>
-            Turn reactions on
+          )
+        })}
+      {on ? (
+        <>
+          <button
+            type="button"
+            className="reaction-option"
+            aria-label={snapshot.muted ? `Unmute ${name}` : `Mute ${name}`}
+            onClick={() => game.setMuted(!snapshot.muted)}
+          >
+            {snapshot.muted ? 'Unmute' : 'Mute'}
           </button>
-        )}
-        <button type="button" onClick={onClose}>
-          Close
+          <button
+            type="button"
+            className="reaction-option"
+            aria-label="Turn off reactions"
+            onClick={() => {
+              setReactionsOn(false)
+              game.dismissReaction()
+            }}
+          >
+            Turn off
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className="reaction-option"
+          ref={first}
+          onClick={() => setReactionsOn(true)}
+        >
+          Turn reactions on
         </button>
-      </div>
+      )}
+      <button type="button" className="reaction-option" onClick={() => onClose(true)}>
+        Close
+      </button>
+      {/* Over the choice, so that it takes no room. */}
+      <p role="status" className="reaction-hint">
+        {hint}
+      </p>
     </div>
   )
 }

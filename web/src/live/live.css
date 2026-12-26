@@ -517,30 +517,51 @@
 }
 
 .reactions {
+  position: relative;
   display: grid;
-  /* A long name is cut short instead of widening the page. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-}
-
-.reaction-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--space-1);
 }
 
-.reaction-grid button {
+/* Over the title and the players, from the bottom of the bar upwards. */
+.duel .play-bar {
+  position: relative;
+}
+
+.reactions-over {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  padding: var(--space-1);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.reactions button {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
-  min-height: 3.25rem;
-  padding-inline: 0;
-  font-size: 0.6875rem;
+  min-height: 2.625rem;
+  padding: 0;
+  font-size: 0.625rem;
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1;
+}
+
+.reactions .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.reactions .reaction-option {
+  font-size: var(--text-s);
+  overflow: hidden;
 }
 
 .reactions button[aria-disabled='true'] {
@@ -548,46 +569,78 @@
   cursor: default;
 }
 
-.reaction-hint {
+/* "Turn reactions on" and the line before it, when they are off. */
+.reactions-off,
+.reactions-off ~ .reaction-option:not(:last-of-type) {
+  grid-column: span 3;
+}
+
+.reactions-off {
+  align-self: center;
   font-size: var(--text-s);
   font-weight: 700;
+}
+
+.reaction-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid var(--color-ink-soft);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  font-size: var(--text-s);
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .reaction-hint:empty {
-  position: absolute;
+  visibility: hidden;
 }
 
-.reaction-options {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-2);
+/* The board at the side. */
+@media (min-width: 52rem), (orientation: landscape) and (min-width: 34rem) {
+  /* The bar is at the top of its column: downwards from there. */
+  .reactions-over {
+    top: 0;
+    bottom: auto;
+  }
+
+  /* While playing, the keys follow the bar closely: under them, at the foot of the board. */
+  .duel:not(.play-over) {
+    position: relative;
+  }
+
+  .duel:not(.play-over) .play-bar {
+    position: static;
+  }
+
+  .duel:not(.play-over) .reactions-over {
+    top: auto;
+    bottom: -0.5rem;
+    left: calc(var(--board-size) + var(--space-4));
+  }
 }
 
-.reaction-options button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 2.75rem;
-  padding-inline: var(--space-3);
-  font-size: var(--text-s);
-  font-weight: 700;
-  white-space: nowrap;
-}
+@media (orientation: landscape) and (max-height: 34rem) {
+  .reactions {
+    gap: 2px;
+  }
 
-.reaction-options button[aria-pressed] {
-  flex: 0 1 auto;
-}
+  .reactions-over {
+    padding: 2px;
+  }
 
-.reaction-options button[aria-pressed='true'] {
-  background: var(--color-peer);
-  border-color: var(--color-accent);
-}
+  .reactions button {
+    min-height: 2.375rem;
+  }
 
-.ellipsis {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  .reactions .icon {
+    width: 1rem;
+    height: 1rem;
+  }
 }
 
 /* The other's reaction lies over the line with their name, and takes no room there. */
@@ -599,22 +652,22 @@
 
 .bubble {
   position: absolute;
+  top: 0;
   right: 0;
-  top: 50%;
+  bottom: 0;
   z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-1);
   max-width: 100%;
   padding: 0 var(--space-2);
-  border: 2px solid var(--color-partner);
-  border-radius: 1rem;
+  border: 1px solid var(--color-partner);
+  border-radius: var(--radius-m);
   background: var(--color-surface);
   font-size: var(--text-s);
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1;
   white-space: nowrap;
-  transform: translateY(-50%);
   animation: bubble-in 200ms ease-out;
   pointer-events: none;
 }
@@ -626,20 +679,25 @@
   min-width: 9.5rem;
 }
 
+/* Co-op: no wider than the count of mistakes, to leave the name readable. */
+.team .bubble {
+  min-width: 7.5rem;
+}
+
 /* A race: everything after the name, so that no number is cut in half. */
 .racer .bubble {
   left: calc(6.5rem + var(--space-2));
 }
 
-/* Under the buttons of the bar, never over them. */
-.team .bubble {
-  top: 0;
-  border-radius: var(--radius-m);
-  transform: none;
+.bubble .icon {
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .seat .bubble {
+  top: var(--space-2);
   right: var(--space-2);
+  bottom: var(--space-2);
 }
 
 @keyframes bubble-in {

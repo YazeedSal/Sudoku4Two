@@ -1,5 +1,5 @@
 /** A race or co-op game on screen, while it is played and after. */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Board } from '../board/Board'
 import { columnOf, digitAt, isGiven, remainingCounts, rowOf } from '../board/cells'
@@ -125,10 +125,10 @@ export function Duel({ game, snapshot, userId }: Props) {
   const askedHere = useRef(false)
   const [picking, setPicking] = useState(false)
   const reactButton = useRef<HTMLButtonElement>(null)
-  const closePicker = () => {
+  const closePicker = useCallback((refocus: boolean) => {
     setPicking(false)
-    reactButton.current?.focus({ preventScroll: true })
-  }
+    if (refocus) reactButton.current?.focus({ preventScroll: true })
+  }, [])
   const area = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const now = useNow(!over)
@@ -249,6 +249,16 @@ export function Duel({ game, snapshot, userId }: Props) {
             </>
           )}
         </div>
+        {picking && (
+          <ReactionPicker
+            game={game}
+            snapshot={snapshot}
+            selected={selected}
+            over
+            opener={reactButton}
+            onClose={closePicker}
+          />
+        )}
       </div>
 
       <div className="play-board">
@@ -295,16 +305,6 @@ export function Duel({ game, snapshot, userId }: Props) {
       </div>
 
       <div className="play-controls">
-        {picking && (
-          <ReactionPicker
-            game={game}
-            snapshot={snapshot}
-            selected={selected}
-            onClose={closePicker}
-          />
-        )}
-        {/* Kept, not remounted: the result takes the focus when it first shows. */}
-        <div hidden={picking}>
         {over ? (
           <Result game={game} snapshot={snapshot} onRematch={toRematch} />
         ) : confirming ? (
@@ -332,7 +332,6 @@ export function Duel({ game, snapshot, userId }: Props) {
         ) : (
           <Controls input={input} remaining={remainingCounts(board)} disabled={!playable} />
         )}
-        </div>
       </div>
     </div>
   )

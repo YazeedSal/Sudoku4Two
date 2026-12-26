@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bubble, ReactButton, ReactionPicker } from './Reactions'
 import { DIFFICULTY_NAMES } from '../game/format'
 import { Page } from '../layout/Page'
@@ -96,6 +96,10 @@ export function WaitingRoom({ game, snapshot }: Props) {
       : null
   const [picking, setPicking] = useState(false)
   const reactButton = useRef<HTMLButtonElement>(null)
+  const closePicker = useCallback((refocus: boolean) => {
+    setPicking(false)
+    if (refocus) reactButton.current?.focus({ preventScroll: true })
+  }, [])
   const seconds = counting ? Math.max(0, Math.ceil((snapshot.startsAt! - now) / 1000)) : 0
   const mine = playerNamed(snapshot, true)
   const other = playerNamed(snapshot, false)
@@ -162,10 +166,8 @@ export function WaitingRoom({ game, snapshot }: Props) {
           <ReactionPicker
             game={game}
             snapshot={snapshot}
-            onClose={() => {
-              setPicking(false)
-              reactButton.current?.focus()
-            }}
+            opener={reactButton}
+            onClose={closePicker}
           />
         )}
         <p className="status">

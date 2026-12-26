@@ -8,7 +8,7 @@ import { api, ApiError } from '../api/client'
 import { friendlyMessage } from '../api/messages'
 import type { Difficulty, RoomMode } from '../contract/rest'
 import { DIFFICULTY_NAMES, formatTime } from '../game/format'
-import { uuid } from '../game/sync'
+import { newMoveId } from '../game/line'
 import { Page } from '../layout/Page'
 import { useSession } from '../session/context'
 import { MODE_NAMES } from './names'
@@ -76,7 +76,7 @@ function Search({ wanted, onCancel, onChange, onRetry }: Props & { onRetry: () =
   useEffect(() => cancel.current?.focus({ preventScroll: true }), [])
 
   useEffect(() => {
-    const searchId = uuid()
+    const searchId = newMoveId()
     const abort = new AbortController()
     const since = Date.now()
     // Whether the server may still have this search.
