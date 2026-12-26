@@ -1,0 +1,118 @@
+.xp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.xp-total {
+  font-size: var(--text-l);
+  font-weight: 900;
+  color: var(--color-accent);
+}
+
+.xp-parts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-s);
+  color: var(--color-ink-soft);
+}
+
+.xp-parts strong {
+  color: var(--color-ink);
+}
+
+.xp > .hint,
+.level-up {
+  width: 100%;
+}
+
+.level-up {
+  position: relative;
+  justify-self: start;
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-m);
+  font-weight: 800;
+  text-align: center;
+  animation: level-up 500ms ease-out;
+}
+
+/* Little tiles thrown out from the message, once. Without motion they are not shown. */
+.burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.burst span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  background: var(--color-selected);
+  opacity: 0;
+  animation: burst 900ms ease-out 150ms;
+}
+
+.burst span:nth-child(even) {
+  background: var(--color-accent);
+}
+
+.burst span:nth-child(1) {
+  --x: -7rem;
+  --y: -2rem;
+}
+.burst span:nth-child(2) {
+  --x: -3rem;
+  --y: -3rem;
+}
+.burst span:nth-child(3) {
+  --x: 4rem;
+  --y: -2.75rem;
+}
+.burst span:nth-child(4) {
+  --x: 7rem;
+  --y: -1rem;
+}
+.burst span:nth-child(5) {
+  --x: -5rem;
+  --y: 2rem;
+}
+.burst span:nth-child(6) {
+  --x: 5rem;
+  --y: 2rem;
+}
+
+@keyframes level-up {
+  from {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes burst {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-up,
+  .burst span {
+    animation: none;
+  }
+}

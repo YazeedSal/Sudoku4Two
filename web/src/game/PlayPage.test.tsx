@@ -150,6 +150,45 @@ test('a slower time shows the best one', async () => {
   expect(screen.queryByRole('button', { name: 'Next level' })).not.toBeInTheDocument()
 })
 
+test('the finish screen says what was earned and celebrates a new player level', async () => {
+  const { game } = setup({
+    grid: almost,
+    xp: {
+      amount: 29,
+      level_before: 1,
+      level_after: 2,
+      parts: [
+        { kind: 'solved', xp: 20 },
+        { kind: 'no_mistakes', xp: 5 },
+        { kind: 'speed', xp: 4 },
+      ],
+    },
+  })
+  await ready()
+  enter(last, right(last))
+  await screen.findByRole('heading', { name: 'Solved!' })
+  expect(screen.getByText('+29 XP')).toBeInTheDocument()
+  expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Solving it +20',
+    'No mistakes +5',
+    'Quick first try +4',
+  ])
+  expect(screen.getByText('Level up! You reached level 2.')).toBeInTheDocument()
+  expect(game.view().status).toBe('finished')
+})
+
+test('a level solved again is explained kindly, without a celebration', async () => {
+  setup({
+    grid: almost,
+    xp: { amount: 1, level_before: 3, level_after: 3, parts: [{ kind: 'repeat', xp: 1 }] },
+  })
+  await ready()
+  enter(last, right(last))
+  await screen.findByRole('heading', { name: 'Solved!' })
+  expect(screen.getByText(/had solved this one already/)).toBeInTheDocument()
+  expect(screen.queryByText(/Level up/)).not.toBeInTheDocument()
+})
+
 test('pausing covers the grid, and resuming brings it back', async () => {
   const { game } = setup()
   await ready()

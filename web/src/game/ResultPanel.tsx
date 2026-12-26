@@ -121,7 +121,7 @@ export function ResultPanel({ facts, game, info, wasOver, onRestart, restarting 
         )}
       </dl>
       {isBest && <p className="new-best">{wasOver ? 'Your best time.' : 'New best time!'}</p>}
-      <XpReward />
+      <XpReward xp={game.xp} />
       {error !== null && <p role="alert">{friendlyMessage(error)}</p>}
       <div className="result-actions">
         {info?.next !== null && (

@@ -16,6 +16,7 @@ import type {
   SoloGame,
   SoloMoveResponse,
   SoloStatus,
+  XpGain,
 } from '../contract/rest'
 import * as ledgers from './ledger'
 
@@ -66,6 +67,8 @@ export interface Snapshot {
   /** Null while the game hides mistakes. */
   mistakes: number | null
   result: PlayerResult | null
+  /** What a solved game earned, else null. */
+  xp: XpGain | null
   /** What the player wants; the server is told as soon as it can be. */
   paused: boolean
   timer: Timer
@@ -94,6 +97,7 @@ export function createSoloSync(
   let status = game.status
   let mistakes = game.mistakes
   let result = game.result
+  let xp = game.xp
   let serverPaused = game.paused
   let paused = game.paused
   /** Goes up when the player pauses or resumes: older replies do not overrule that. */
@@ -120,6 +124,7 @@ export function createSoloSync(
       status,
       mistakes,
       result,
+      xp,
       paused: status === 'active' && paused,
       timer,
       pending: ledger.pending.length,
@@ -154,6 +159,7 @@ export function createSoloSync(
     status = next.status
     mistakes = next.mistakes
     result = next.result
+    xp = next.xp
     serverPaused = next.paused
     // Paused from elsewhere, unless the player has said otherwise since this was asked.
     if (next.paused && asked === intent) paused = true
@@ -174,6 +180,7 @@ export function createSoloSync(
     status = answer.status
     mistakes = answer.mistakes
     result = answer.result
+    xp = answer.xp
     if (status !== 'active') {
       // The final board is the server's: load it, so that it is exactly right.
       needsReload = true

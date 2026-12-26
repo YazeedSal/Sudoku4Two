@@ -96,6 +96,15 @@
   min-height: 2rem;
 }
 
+/* Nothing more is said about a finished board. */
+.play-over .play-note {
+  min-height: 0;
+}
+
+.play-over .play-note:not(:has(p:not(:empty))) {
+  display: none;
+}
+
 .play-page .play-controls {
   grid-area: controls;
 }
@@ -239,5 +248,15 @@
 
   .cover {
     gap: var(--space-2);
+  }
+
+  .result .stats dt,
+  .result .stats dd {
+    display: inline;
+    margin-right: var(--space-1);
+  }
+
+  .result-actions button.primary {
+    padding-inline: var(--space-3);
   }
 }

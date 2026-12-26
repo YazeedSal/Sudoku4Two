@@ -6,6 +6,7 @@ import type {
   SoloGame,
   SoloMoveRequest,
   SoloMoveResponse,
+  XpGain,
 } from './contract/rest'
 import { SAMPLES } from './practice/samples'
 import { fail, ok, type Reply } from './test-server'
@@ -18,7 +19,7 @@ export const wrong = (cell: number, offset = 0) => ((right(cell) + offset) % 9) 
 export const set = (cell: number, digit: number): MoveAction => ({ kind: 'set', cell, digit })
 
 export function fakeGame(
-  options: { showMistakes?: boolean; grid?: string; gameId?: string } = {},
+  options: { showMistakes?: boolean; grid?: string; gameId?: string; xp?: XpGain } = {},
 ) {
   const { showMistakes = true, gameId = 'g1' } = options
   const done = new Map<string, { action: string; answer: SoloMoveResponse }>()
@@ -43,6 +44,7 @@ export function fakeGame(
     elapsed_ms: 0,
     started_at: '2026-12-26T10:00:00Z',
     result: null,
+    xp: null,
   }
 
   const filled = () =>
@@ -55,6 +57,7 @@ export function fakeGame(
       ...state,
       status,
       paused: false,
+      xp: status === 'finished' ? (options.xp ?? null) : null,
       result: {
         player_id: 'p1',
         outcome: status === 'finished' ? 'solved' : status,
@@ -122,6 +125,7 @@ export function fakeGame(
       status: state.status,
       elapsed_ms: state.elapsed_ms,
       result: state.result,
+      xp: state.xp,
     }
     done.set(move_id, { action: JSON.stringify(action), answer })
     return ok(answer)
