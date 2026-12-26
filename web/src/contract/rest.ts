@@ -163,14 +163,21 @@ export type LeaderboardPeriod = "week" | "all";
 export type LeaderboardScope = "everyone" | "friends";
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
- * via the `definition` "GameMode".
- */
-export type GameMode = "solo" | "race" | "coop";
-/**
- * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "RoomMode".
  */
 export type RoomMode = "race" | "coop";
+/**
+ * Chosen by the page, new for every search (a UUID fits).
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SearchId".
+ */
+export type SearchId = string;
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "GameMode".
+ */
+export type GameMode = "solo" | "race" | "coop";
 /**
  * 6 upper-case letters and digits, without I, L, O, 0 and 1.
  *
@@ -427,6 +434,22 @@ export interface Endpoints {
     };
     body: null;
     response: LevelPage;
+  };
+  pollQuickMatch: {
+    method: "POST";
+    path: "/api/match";
+    params: null;
+    query: null;
+    body: QuickMatchRequest;
+    response: QuickMatchStatus;
+  };
+  cancelQuickMatch: {
+    method: "POST";
+    path: "/api/match/cancel";
+    params: null;
+    query: null;
+    body: CancelQuickMatchRequest;
+    response: Done;
   };
   listMyGames: {
     method: "GET";
@@ -987,6 +1010,36 @@ export interface LevelSummary {
   difficulty: Difficulty;
   level_id: Id;
   number: number;
+}
+/**
+ * The same request starts a search and keeps it going.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "QuickMatchRequest".
+ */
+export interface QuickMatchRequest {
+  difficulty: Difficulty;
+  mode: RoomMode;
+  search_id: SearchId;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "QuickMatchStatus".
+ */
+export interface QuickMatchStatus {
+  /**
+   * @maxItems 3
+   */
+  elsewhere: Difficulty[];
+  game_id: Id | null;
+  status: "waiting" | "matched" | "stopped";
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "CancelQuickMatchRequest".
+ */
+export interface CancelQuickMatchRequest {
+  search_id: SearchId;
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema

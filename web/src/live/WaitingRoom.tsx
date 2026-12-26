@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Bubble, ReactButton, ReactionPicker } from './Reactions'
 import { DIFFICULTY_NAMES } from '../game/format'
 import { Page } from '../layout/Page'
 import { inviteLink } from './code'
@@ -54,7 +55,15 @@ function Invite({ code }: { code: string }) {
   )
 }
 
-function Seat({ player, you }: { player: Player | undefined; you: boolean }) {
+function Seat({
+  player,
+  you,
+  children,
+}: {
+  player: Player | undefined
+  you: boolean
+  children?: ReactNode
+}) {
   if (!player) {
     return (
       <li className="seat seat-empty">
@@ -71,6 +80,7 @@ function Seat({ player, you }: { player: Player | undefined; you: boolean }) {
       <span className="seat-state">
         {!player.connected ? 'Disconnected' : player.ready ? '✓ Ready' : 'Not ready'}
       </span>
+      {children}
     </li>
   )
 }
@@ -78,7 +88,18 @@ function Seat({ player, you }: { player: Player | undefined; you: boolean }) {
 export function WaitingRoom({ game, snapshot }: Props) {
   const info = snapshot.info!
   const counting = snapshot.status === 'countdown' && snapshot.startsAt !== null
-  const now = useNow(counting, 100)
+  const quick = info.quick
+  const now = useNow(counting || quick, 100)
+  const readyIn =
+    quick && !counting && snapshot.readyBy !== null
+      ? Math.max(0, Math.ceil((snapshot.readyBy - now) / 1000))
+      : null
+  const [picking, setPicking] = useState(false)
+  const reactButton = useRef<HTMLButtonElement>(null)
+  const closePicker = useCallback((refocus: boolean) => {
+    setPicking(false)
+    if (refocus) reactButton.current?.focus({ preventScroll: true })
+  }, [])
   const seconds = counting ? Math.max(0, Math.ceil((snapshot.startsAt! - now) / 1000)) : 0
   const mine = playerNamed(snapshot, true)
   const other = playerNamed(snapshot, false)
@@ -96,14 +117,29 @@ export function WaitingRoom({ game, snapshot }: Props) {
           <div className="countdown" role="timer" aria-label="Starts in">
             <span key={seconds}>{seconds || 'Go'}</span>
           </div>
+        ) : quick ? (
+          <section className="invite" aria-label="Quick match">
+            <p>You were matched with another player.</p>
+            {readyIn !== null && (
+              <p className="ready-in">
+                Press ready within{' '}
+                <strong role="timer" aria-label="Seconds to be ready">
+                  {readyIn}
+                </strong>{' '}
+                s
+              </p>
+            )}
+          </section>
         ) : (
           <Invite code={info.joinCode} />
         )}
         <ul className="seats" aria-label="Players">
           <Seat player={mine} you />
-          <Seat player={other} you={false} />
+          <Seat player={other} you={false}>
+            <Bubble snapshot={snapshot} />
+          </Seat>
         </ul>
-        {!other && <InviteFriend gameId={game.gameId} />}
+        {!other && !quick && <InviteFriend gameId={game.gameId} />}
         <div className="waiting-actions">
           <button
             type="button"
@@ -115,9 +151,25 @@ export function WaitingRoom({ game, snapshot }: Props) {
             {counting ? 'Stop the countdown' : mine?.ready ? 'Not ready after all' : 'I am ready'}
           </button>
           <button type="button" disabled={offline} onClick={() => game.leave()}>
-            Leave room
+            {quick ? 'Leave' : 'Leave room'}
           </button>
+          {other && (
+            <ReactButton
+              snapshot={snapshot}
+              open={picking}
+              onClick={() => setPicking(!picking)}
+              buttonRef={reactButton}
+            />
+          )}
         </div>
+        {picking && other && (
+          <ReactionPicker
+            game={game}
+            snapshot={snapshot}
+            opener={reactButton}
+            onClose={closePicker}
+          />
+        )}
         <p className="status">
           {offline
             ? 'Reconnecting.'
@@ -126,7 +178,9 @@ export function WaitingRoom({ game, snapshot }: Props) {
               : mine?.ready && !counting
                 ? other
                   ? `Waiting for ${other.display_name} to be ready.`
-                  : 'The game starts when your friend joins and is ready.'
+                  : quick
+                    ? ''
+                    : 'The game starts when your friend joins and is ready.'
                 : ''}
         </p>
       </Page>

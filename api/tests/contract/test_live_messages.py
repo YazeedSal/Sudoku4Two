@@ -34,6 +34,7 @@ STATE = {
     "locked_until": None,
     "xp": None,
     "entered_by": None,
+    "ready_by": None,
 }
 COOP_STATE = {**STATE, "opponents": [], "entered_by": ["p1", "p2"] + [None] * 79}
 
@@ -55,6 +56,8 @@ CLIENT_VALID = [
     {"type": "leave"},
     {"type": "rematch"},
     {"type": "ping", "ping_id": 0},
+    {"type": "react", "reaction": "well_played", "cell": None},
+    {"type": "react", "reaction": "look_here", "cell": 80},
 ]
 
 CLIENT_INVALID = [
@@ -85,6 +88,11 @@ CLIENT_INVALID = [
     {**move({"kind": "clear", "cell": 0}), "player_id": "p2"},
     {**move({"kind": "clear", "cell": 0}), "score": 100},
     {**move({"kind": "clear", "cell": 0}), "xp": 100},
+    {"type": "react", "reaction": "hello", "cell": None},
+    {"type": "react", "reaction": "wow"},
+    {"type": "react", "reaction": "wow", "cell": 3},
+    {"type": "react", "reaction": "look_here", "cell": None},
+    {"type": "react", "reaction": "wow", "cell": None, "text": "hi"},
 ]
 
 SERVER_VALID = [
@@ -96,12 +104,18 @@ SERVER_VALID = [
         "difficulty": "easy",
         "you": "p1",
         "players": [PLAYER],
+        "quick": False,
     },
     STATE,
+    {**STATE, "status": "waiting", "board": None, "starts_at": None, "ready_by": TIME},
+    {"type": "reaction", "player_id": "p2", "reaction": "heart", "cell": None},
+    {"type": "reaction", "player_id": "p2", "reaction": "look_here", "cell": 4},
+    {"type": "reaction_refused", "retry_after_ms": 3000},
+    {"type": "match_closed", "reason": "partner_missing"},
     {**STATE, "locked_until": TIME},
     COOP_STATE,
     {"type": "player_quit", "player_id": "p2"},
-    {"type": "countdown_cancelled"},
+    {"type": "countdown_cancelled", "ready_by": None},
     {"type": "rematch_requested", "player_id": "p2"},
     {"type": "rematch_ready", "game_id": "g2", "join_code": "ABCD23"},
     {"type": "move_rejected", "move_id": MOVE_ID, "reason": "penalty"},
@@ -131,6 +145,9 @@ SERVER_VALID = [
 ]
 
 SERVER_INVALID = [
+    {"type": "reaction", "player_id": "p2", "reaction": "wow", "cell": 4},
+    {"type": "reaction", "player_id": "p2", "reaction": "nice grid", "cell": None},
+    {"type": "match_closed", "reason": "blocked"},
     # Who entered what is never told about a race.
     {**STATE, "entered_by": [None] * 81},
     {**COOP_STATE, "status": "waiting", "board": None},

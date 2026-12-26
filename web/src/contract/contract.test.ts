@@ -26,7 +26,11 @@ function describe(message: ServerMessage): string {
     case 'rematch_requested':
       return message.player_id
     case 'countdown_cancelled':
+    case 'reaction_refused':
+    case 'match_closed':
       return message.type
+    case 'reaction':
+      return message.reaction
     case 'rematch_ready':
       return message.game_id
     case 'countdown':

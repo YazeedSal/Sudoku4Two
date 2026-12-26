@@ -112,6 +112,12 @@ class LiveService:
                 .where(seat, LiveSeat.disconnected_at <= now - rooms.RACE_AWAY_LIMIT)
                 .exists(),
             ),
+            and_(LiveGame.status == "waiting", LiveGame.ready_by <= now),
+            and_(
+                LiveGame.status == "waiting",
+                LiveGame.ready_by <= now + rooms.READY_LIMIT - rooms.CONNECT_LIMIT,
+                select(LiveSeat.seat).where(seat, LiveSeat.has_connected.is_(False)).exists(),
+            ),
             select(LiveSeat.seat)
             .where(seat, or_(and_(LiveSeat.user_id.is_(None), LiveSeat.departed.is_(False)), lost))
             .exists(),

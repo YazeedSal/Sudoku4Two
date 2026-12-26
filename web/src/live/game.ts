@@ -11,6 +11,7 @@ import type { Targets } from '../board/moves'
 import type {
   Difficulty,
   Joined,
+  MatchClosed,
   MoveAccepted,
   MoveRejected,
   PlayerInfo,
@@ -23,6 +24,7 @@ import type { BoardState, CellIndex, MoveAction, MoveId, RoomMode } from '../con
 import * as ledgers from '../game/ledger'
 import { newMoveId } from '../game/line'
 import { createLink, liveUrl, type LinkState, type Socket, type Stop } from './link'
+import { reactionsOn, storedMuted, storeMuted, type ReactionId } from './reactions'
 
 /** More unanswered moves than this are refused. */
 export const MAX_PENDING = 100
@@ -33,6 +35,10 @@ export const ANSWER_MS = 10_000
 /** Wait after `rate_limited` before the same move is tried again. */
 export const RATE_WAIT_MS = 3_000
 export const CURSOR_GAP_MS = 250
+/** Between two reactions: the server takes 5 in 10 seconds. */
+export const REACT_GAP_MS = 2_000
+/** How long the other's reaction stays. */
+export const REACTION_MS = 4_000
 const CHANNEL = 'sudoku4two.live'
 
 export type Status = State['status']
@@ -63,6 +69,14 @@ export interface Info {
   difficulty: Difficulty
   joinCode: string
   you: string
+  /** A quick match with a stranger. */
+  quick: boolean
+}
+
+export interface Received {
+  id: number
+  reaction: ReactionId
+  cell: CellIndex | null
 }
 
 export interface Rematch {
@@ -96,6 +110,17 @@ export interface Snapshot {
   /** How long the game lasted, once it is over. */
   elapsedMs: number
   rematch: Rematch
+  /** Quick match, before the start: ready by then, by the local clock. */
+  readyBy: number | null
+  /** Why a quick match did not start. */
+  closed: MatchClosed['reason'] | null
+  /** What the other has just sent, unless muted or switched off. */
+  reaction: Received | null
+  /** What this player has just sent. */
+  sentReaction: ReactionId | null
+  /** Too soon for another reaction. */
+  reactWait: boolean
+  muted: boolean
   /** The last thing that happened that is worth saying. */
   event: { id: number; kind: EventKind } | null
 }
@@ -126,6 +151,14 @@ export function createLiveGame(
   let xp: XpGain | null = null
   let elapsedMs = 0
   let rematch = noRematch
+  let readyBy: number | null = null
+  let closed: Snapshot['closed'] = null
+  let reaction: Received | null = null
+  let reactionId = 0
+  let reactionTimer: ReturnType<typeof setTimeout> | undefined
+  let sentReaction: ReactionId | null = null
+  let reactTimer: ReturnType<typeof setTimeout> | undefined
+  let muted = storedMuted(gameId)
   let event: Snapshot['event'] = null
 
   let inflight: MoveId | null = null
@@ -200,6 +233,12 @@ export function createLiveGame(
       xp,
       elapsedMs,
       rematch,
+      readyBy: local(readyBy),
+      closed,
+      reaction,
+      sentReaction,
+      reactWait: reactTimer !== undefined,
+      muted,
       event,
     }
   }
@@ -296,12 +335,38 @@ export function createLiveGame(
     }
   }
 
+  function dropReaction() {
+    clearTimeout(reactionTimer)
+    reaction = null
+  }
+
+  function takeReaction(sent: ReactionId, cell: CellIndex | null) {
+    if (muted || !reactionsOn()) return
+    dropReaction()
+    reaction = { id: ++reactionId, reaction: sent, cell }
+    reactionTimer = setTimeout(() => {
+      reaction = null
+      changed()
+    }, REACTION_MS)
+  }
+
+  /** No further reaction for this long. */
+  function holdReactions(ms: number) {
+    clearTimeout(reactTimer)
+    reactTimer = setTimeout(() => {
+      reactTimer = undefined
+      sentReaction = null
+      changed()
+    }, ms)
+  }
+
   function takeJoined(message: Joined) {
     info = {
       mode: message.mode,
       difficulty: message.difficulty,
       joinCode: message.join_code,
       you: message.you,
+      quick: message.quick,
     }
     players = message.players.map((player) => ({ ...player, quit: false }))
   }
@@ -323,6 +388,7 @@ export function createLiveGame(
     results = message.results
     xp = message.xp
     elapsedMs = message.elapsed_ms
+    readyBy = message.ready_by === null ? null : Date.parse(message.ready_by)
 
     const entered = message.entered_by
     const theirs = (entered ?? []).flatMap((author, cell) =>
@@ -447,6 +513,7 @@ export function createLiveGame(
       case 'countdown_cancelled':
         status = 'waiting'
         startsAt = null
+        readyBy = message.ready_by === null ? null : Date.parse(message.ready_by)
         happened('countdown-cancelled')
         break
       case 'move_accepted':
@@ -478,6 +545,16 @@ export function createLiveGame(
         break
       case 'rematch_ready':
         rematch = { ...rematch, ready: { gameId: message.game_id, joinCode: message.join_code } }
+        break
+      case 'reaction':
+        takeReaction(message.reaction, message.cell)
+        break
+      case 'reaction_refused':
+        sentReaction = null
+        holdReactions(message.retry_after_ms)
+        break
+      case 'match_closed':
+        closed = message.reason
         break
       case 'error':
         if (message.code === 'service_unavailable') {
@@ -545,6 +622,25 @@ export function createLiveGame(
     },
     /** The server closes the connection, which is then `left`. */
     leave: () => link.send({ type: 'leave' }),
+    react(sent: ReactionId, cell: CellIndex | null = null): boolean {
+      if (!connected() || reactTimer !== undefined) return false
+      if (sent === 'look_here' && cell === null) return false
+      if (!link.send({ type: 'react', reaction: sent, cell })) return false
+      sentReaction = sent
+      holdReactions(REACT_GAP_MS)
+      changed()
+      return true
+    },
+    setMuted(value: boolean) {
+      muted = value
+      storeMuted(gameId, value)
+      if (value) dropReaction()
+      changed()
+    },
+    dismissReaction() {
+      dropReaction()
+      changed()
+    },
     askRematch() {
       if (!connected() || rematch.gone || !link.send({ type: 'rematch' })) return
       rematch = { ...rematch, mine: true }
@@ -558,6 +654,8 @@ export function createLiveGame(
       stopSending()
       clearTimeout(thaw)
       clearTimeout(cursorTimer)
+      clearTimeout(reactionTimer)
+      clearTimeout(reactTimer)
       channel?.close()
       link.dispose()
       listeners.clear()

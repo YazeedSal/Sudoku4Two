@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from app.contract import rest, stats
+from app.contract import match, rest, stats
 
 EMPTY = "0" * 81
 TIME = "2026-12-24T12:00:00Z"
@@ -155,6 +155,10 @@ VALID = [
             "player_count": 1,
         },
     ),
+    (match.QuickMatchRequest, {"search_id": MOVE_ID, "mode": "coop", "difficulty": "hard"}),
+    (match.QuickMatchStatus, {"status": "waiting", "game_id": None, "elsewhere": ["medium"]}),
+    (match.QuickMatchStatus, {"status": "matched", "game_id": "g1", "elsewhere": []}),
+    (match.CancelQuickMatchRequest, {"search_id": MOVE_ID}),
     (
         rest.ErrorResponse,
         {"error": {"code": "game_paused", "message": "Paused.", "fields": []}},
@@ -162,6 +166,9 @@ VALID = [
 ]
 
 INVALID = [
+    (match.QuickMatchRequest, {"search_id": "short", "mode": "race", "difficulty": "easy"}),
+    (match.QuickMatchRequest, {"search_id": MOVE_ID, "mode": "solo", "difficulty": "easy"}),
+    (match.QuickMatchStatus, {"status": "waiting", "game_id": None}),
     (rest.SoloGame, {**GAME, "xp": XP}),
     (rest.SoloGame, {**GAME, "status": "finished", "xp": {**XP, "amount": 26}}),
     (rest.SoloGame, {**GAME, "status": "finished", "xp": {**XP, "level_after": 0}}),

@@ -393,6 +393,10 @@
   .duel .racer-mistakes {
     display: none;
   }
+
+  .duel .racer .bubble {
+    left: calc(4.5rem + var(--space-2));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -402,5 +406,355 @@
 
   .progress div {
     transition: none;
+  }
+}
+
+/* Quick match */
+
+.start-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.start-actions button {
+  min-height: 2.75rem;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+
+.setting input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.searching .page {
+  text-align: center;
+}
+
+.search-what {
+  font-weight: 800;
+}
+
+.search-time {
+  font-size: 2.75rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.search-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.search-dots span {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  animation: search-dot 1.2s ease-in-out infinite;
+}
+
+.search-dots span:nth-child(2) {
+  background: var(--color-selected);
+  animation-delay: 0.2s;
+}
+
+.search-dots span:nth-child(3) {
+  background: var(--color-partner);
+  animation-delay: 0.4s;
+}
+
+@keyframes search-dot {
+  40% {
+    transform: translateY(-0.5rem);
+  }
+}
+
+.search-offers,
+.search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.search-offers button,
+.search-actions button {
+  min-height: 2.75rem;
+}
+
+/* Reactions */
+
+.react-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 2.75rem;
+  min-height: 2.5rem;
+  font-size: var(--text-s);
+  font-weight: 700;
+}
+
+.react-button[aria-expanded='true'] {
+  background: var(--color-peer);
+  border-color: var(--color-accent);
+}
+
+.react-sent .icon {
+  color: var(--color-accent);
+}
+
+.reactions {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+/* Over the title and the players, from the bottom of the bar upwards. */
+.duel .play-bar {
+  position: relative;
+}
+
+.reactions-over {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  padding: var(--space-1);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.reactions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: 2.625rem;
+  padding: 0;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.reactions .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.reactions .reaction-option {
+  font-size: var(--text-s);
+  overflow: hidden;
+}
+
+.reactions button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* "Turn reactions on" and the line before it, when they are off. */
+.reactions-off,
+.reactions-off ~ .reaction-option:not(:last-of-type) {
+  grid-column: span 3;
+}
+
+.reactions-off {
+  align-self: center;
+  font-size: var(--text-s);
+  font-weight: 700;
+}
+
+.reaction-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid var(--color-ink-soft);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  font-size: var(--text-s);
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.reaction-hint:empty {
+  visibility: hidden;
+}
+
+/* The board at the side. */
+@media (min-width: 52rem), (orientation: landscape) and (min-width: 34rem) {
+  /* The bar is at the top of its column: downwards from there. */
+  .reactions-over {
+    top: 0;
+    bottom: auto;
+  }
+
+  /* While playing, the keys follow the bar closely: under them, at the foot of the board. */
+  .duel:not(.play-over) {
+    position: relative;
+  }
+
+  .duel:not(.play-over) .play-bar {
+    position: static;
+  }
+
+  .duel:not(.play-over) .reactions-over {
+    top: auto;
+    bottom: -0.5rem;
+    left: calc(var(--board-size) + var(--space-4));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .reactions {
+    gap: 2px;
+  }
+
+  .reactions-over {
+    padding: 2px;
+  }
+
+  .reactions button {
+    min-height: 2.375rem;
+  }
+
+  .reactions .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+/* The other's reaction lies over the line with their name, and takes no room there. */
+.racer,
+.team,
+.seat {
+  position: relative;
+}
+
+.bubble {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-partner);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  font-size: var(--text-s);
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  animation: bubble-in 200ms ease-out;
+  pointer-events: none;
+}
+
+/* Wide enough to hide what it lies on, rather than leave ends of words showing. */
+.racer .bubble,
+.team .bubble {
+  justify-content: center;
+  min-width: 9.5rem;
+}
+
+/* Co-op: no wider than the count of mistakes, to leave the name readable. */
+.team .bubble {
+  min-width: 7.5rem;
+}
+
+/* A race: everything after the name, so that no number is cut in half. */
+.racer .bubble {
+  left: calc(6.5rem + var(--space-2));
+}
+
+.bubble .icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.seat .bubble {
+  top: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+}
+
+@keyframes bubble-in {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+
+/* A ring around the cell the partner points at. */
+.look-here {
+  position: absolute;
+  width: 11.11%;
+  aspect-ratio: 1;
+  border: 3px solid var(--color-partner);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-surface);
+  pointer-events: none;
+  animation: look 1s ease-in-out 3;
+}
+
+@keyframes look {
+  50% {
+    transform: scale(1.45);
+  }
+}
+
+@media (max-height: 44rem) {
+  .duel .react-button {
+    min-height: 2.25rem;
+  }
+}
+
+/* Beside the title there is room for the drawing alone. */
+.duel .react-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .waiting .reactions,
+  .searching .page {
+    grid-column: 1 / -1;
+  }
+
+  .searching .page {
+    gap: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-dots span,
+  .bubble,
+  .look-here {
+    animation: none;
   }
 }

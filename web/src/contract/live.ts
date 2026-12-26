@@ -6,7 +6,7 @@
  * This interface was referenced by `LiveContract`'s JSON-Schema
  * via the `definition` "ClientMessage".
  */
-export type ClientMessage = Join | Ready | Move | Cursor | GiveUp | Leave | Rematch | Ping;
+export type ClientMessage = Join | Ready | Move | Cursor | React | GiveUp | Leave | Rematch | Ping;
 /**
  * Number of accepted moves applied to the board the receiver sees.
  *
@@ -38,6 +38,12 @@ export type Digit = number;
  * via the `definition` "MoveId".
  */
 export type MoveId = string;
+/**
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "ReactionId".
+ */
+export type ReactionId =
+  "well_played" | "good_luck" | "wow" | "oops" | "thanks" | "hurry_up" | "heart" | "laugh" | "look_here";
 /**
  * This interface was referenced by `LiveContract`'s JSON-Schema
  * via the `definition` "PingId".
@@ -79,6 +85,9 @@ export type ServerMessage =
   | Finished
   | RematchRequested
   | RematchReady
+  | Reaction
+  | ReactionRefused
+  | MatchClosed
   | ErrorMessage
   | Pong;
 /**
@@ -276,6 +285,17 @@ export interface Cursor {
   type: "cursor";
 }
 /**
+ * To the other player. Allowed before, during and after the game.
+ *
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "React".
+ */
+export interface React {
+  cell: CellIndex | null;
+  reaction: ReactionId;
+  type: "react";
+}
+/**
  * This interface was referenced by `LiveContract`'s JSON-Schema
  * via the `definition` "GiveUp".
  */
@@ -321,6 +341,7 @@ export interface Joined {
    * @maxItems 2
    */
   players: PlayerInfo[];
+  quick: boolean;
   type: "joined";
   you: Id;
 }
@@ -354,6 +375,7 @@ export interface State {
    * @maxItems 2
    */
   players: PlayerInfo[];
+  ready_by: UtcDatetime | null;
   results: PlayerResult[] | null;
   seq: Seq;
   server_time: UtcDatetime;
@@ -475,6 +497,7 @@ export interface Countdown {
  * via the `definition` "CountdownCancelled".
  */
 export interface CountdownCancelled {
+  ready_by: UtcDatetime | null;
   type: "countdown_cancelled";
 }
 /**
@@ -572,6 +595,39 @@ export interface RematchReady {
   game_id: Id;
   join_code: JoinCode;
   type: "rematch_ready";
+}
+/**
+ * From the other player. The sender gets nothing back.
+ *
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "Reaction".
+ */
+export interface Reaction {
+  cell: CellIndex | null;
+  player_id: Id;
+  reaction: ReactionId;
+  type: "reaction";
+}
+/**
+ * Too many reactions: this one was not passed on.
+ *
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "ReactionRefused".
+ */
+export interface ReactionRefused {
+  retry_after_ms: DurationMs;
+  type: "reaction_refused";
+}
+/**
+ * A quick match that did not start: somebody was not there or not ready. The room is
+ * gone and the connection is closed.
+ *
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "MatchClosed".
+ */
+export interface MatchClosed {
+  reason: "you_missing" | "partner_missing";
+  type: "match_closed";
 }
 /**
  * A message could not be handled. Moves are refused with move_rejected.

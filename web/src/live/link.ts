@@ -24,6 +24,7 @@ export type Stop =
   | 'broken'
   | 'refused'
   | 'left'
+  | 'closed'
 
 export type LinkState = 'connecting' | 'open' | 'retrying'
 
@@ -46,6 +47,7 @@ const STOPS: Partial<Record<number, Stop>> = {
   4403: 'full',
   4404: 'not-found',
   4409: 'replaced',
+  4410: 'closed',
   4429: 'too-many',
 }
 

@@ -95,6 +95,7 @@
           "leave": "#/$defs/Leave",
           "move": "#/$defs/Move",
           "ping": "#/$defs/Ping",
+          "react": "#/$defs/React",
           "ready": "#/$defs/Ready",
           "rematch": "#/$defs/Rematch"
         },
@@ -112,6 +113,9 @@
         },
         {
           "$ref": "#/$defs/Cursor"
+        },
+        {
+          "$ref": "#/$defs/React"
         },
         {
           "$ref": "#/$defs/GiveUp"
@@ -158,6 +162,16 @@
       "additionalProperties": false,
       "description": "The game is waiting again: somebody is no longer ready or no longer there.",
       "properties": {
+        "ready_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UtcDatetime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "type": {
           "const": "countdown_cancelled",
           "default": "countdown_cancelled",
@@ -165,6 +179,7 @@
         }
       },
       "required": [
+        "ready_by",
         "type"
       ],
       "title": "CountdownCancelled",
@@ -417,6 +432,9 @@
           "maxItems": 2,
           "type": "array"
         },
+        "quick": {
+          "type": "boolean"
+        },
         "type": {
           "const": "joined",
           "default": "joined",
@@ -432,6 +450,7 @@
         "join_code",
         "mode",
         "players",
+        "quick",
         "type",
         "you"
       ],
@@ -451,6 +470,30 @@
         "type"
       ],
       "title": "Leave",
+      "type": "object"
+    },
+    "MatchClosed": {
+      "additionalProperties": false,
+      "description": "A quick match that did not start: somebody was not there or not ready. The room is\ngone and the connection is closed.",
+      "properties": {
+        "reason": {
+          "enum": [
+            "you_missing",
+            "partner_missing"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "match_closed",
+          "default": "match_closed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "type"
+      ],
+      "title": "MatchClosed",
       "type": "object"
     },
     "Move": {
@@ -916,6 +959,105 @@
       "title": "Progress",
       "type": "object"
     },
+    "React": {
+      "additionalProperties": false,
+      "description": "To the other player. Allowed before, during and after the game.",
+      "properties": {
+        "cell": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CellIndex"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reaction": {
+          "$ref": "#/$defs/ReactionId"
+        },
+        "type": {
+          "const": "react",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell",
+        "reaction",
+        "type"
+      ],
+      "title": "React",
+      "type": "object"
+    },
+    "Reaction": {
+      "additionalProperties": false,
+      "description": "From the other player. The sender gets nothing back.",
+      "properties": {
+        "cell": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CellIndex"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "player_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "reaction": {
+          "$ref": "#/$defs/ReactionId"
+        },
+        "type": {
+          "const": "reaction",
+          "default": "reaction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell",
+        "player_id",
+        "reaction",
+        "type"
+      ],
+      "title": "Reaction",
+      "type": "object"
+    },
+    "ReactionId": {
+      "enum": [
+        "well_played",
+        "good_luck",
+        "wow",
+        "oops",
+        "thanks",
+        "hurry_up",
+        "heart",
+        "laugh",
+        "look_here"
+      ],
+      "type": "string"
+    },
+    "ReactionRefused": {
+      "additionalProperties": false,
+      "description": "Too many reactions: this one was not passed on.",
+      "properties": {
+        "retry_after_ms": {
+          "$ref": "#/$defs/DurationMs"
+        },
+        "type": {
+          "const": "reaction_refused",
+          "default": "reaction_refused",
+          "type": "string"
+        }
+      },
+      "required": [
+        "retry_after_ms",
+        "type"
+      ],
+      "title": "ReactionRefused",
+      "type": "object"
+    },
     "Ready": {
       "additionalProperties": false,
       "properties": {
@@ -1013,6 +1155,7 @@
           "error": "#/$defs/ErrorMessage",
           "finished": "#/$defs/Finished",
           "joined": "#/$defs/Joined",
+          "match_closed": "#/$defs/MatchClosed",
           "move_accepted": "#/$defs/MoveAccepted",
           "move_rejected": "#/$defs/MoveRejected",
           "opponent_progress": "#/$defs/OpponentProgress",
@@ -1023,6 +1166,8 @@
           "player_ready": "#/$defs/PlayerReady",
           "player_reconnected": "#/$defs/PlayerReconnected",
           "pong": "#/$defs/Pong",
+          "reaction": "#/$defs/Reaction",
+          "reaction_refused": "#/$defs/ReactionRefused",
           "rematch_ready": "#/$defs/RematchReady",
           "rematch_requested": "#/$defs/RematchRequested",
           "state": "#/$defs/State"
@@ -1077,6 +1222,15 @@
         },
         {
           "$ref": "#/$defs/RematchReady"
+        },
+        {
+          "$ref": "#/$defs/Reaction"
+        },
+        {
+          "$ref": "#/$defs/ReactionRefused"
+        },
+        {
+          "$ref": "#/$defs/MatchClosed"
         },
         {
           "$ref": "#/$defs/ErrorMessage"
@@ -1174,6 +1328,16 @@
           "maxItems": 2,
           "type": "array"
         },
+        "ready_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UtcDatetime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "results": {
           "anyOf": [
             {
@@ -1230,6 +1394,7 @@
         "mistakes",
         "opponents",
         "players",
+        "ready_by",
         "results",
         "seq",
         "server_time",

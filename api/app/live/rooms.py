@@ -40,6 +40,12 @@ PENALTY = timedelta(seconds=10)
 RACE_AWAY_LIMIT = timedelta(minutes=2)
 COOP_EMPTY_LIMIT = timedelta(hours=24)
 WAITING_EMPTY_LIMIT = timedelta(hours=1)
+# Quick matches: strangers must show up. Each has this long from the pairing to connect, and
+# to press ready. A countdown that stops gives a little more, but never past the cap.
+CONNECT_LIMIT = timedelta(seconds=15)
+READY_LIMIT = timedelta(seconds=30)
+READY_EXTENSION = timedelta(seconds=10)
+READY_CAP = timedelta(seconds=60)
 # After a restart nobody is disconnected for longer than the server was able to listen.
 RESTART_GRACE = timedelta(seconds=30)
 MOVES_KEPT = 256
@@ -52,6 +58,7 @@ SESSION_ENDED = 4401
 ROOM_FULL = 4403
 NOT_FOUND = 4404
 REPLACED = 4409
+MATCH_CLOSED = 4410
 
 
 def player_id(seat: int) -> str:
@@ -151,6 +158,7 @@ def joined(table: Table, seat: LiveSeat) -> messages.Joined:
         difficulty=game.difficulty,
         you=player_id(seat.seat),
         players=players(table),
+        quick=game.ready_by is not None,
     )
 
 
@@ -247,6 +255,7 @@ async def state(table: Table, seat: LiveSeat) -> messages.State:
         xp=await live_gain(table.db, game, seat) if ended else None,
         locked_until=_locked_until(table, seat),
         entered_by=entered_by,
+        ready_by=game.ready_by if game.status in ("waiting", "countdown") else None,
     )
 
 
@@ -282,7 +291,10 @@ def cancel_countdown(table: Table, cause: LiveSeat) -> None:
     table.broadcast(
         messages.PlayerReady(player_id=player_id(cause.seat), ready=False), but=cause.seat
     )
-    table.broadcast(messages.CountdownCancelled())
+    if game.ready_by is not None:
+        extended = max(game.ready_by, table.now + READY_EXTENSION)
+        game.ready_by = min(extended, game.created_at + READY_CAP)
+    table.broadcast(messages.CountdownCancelled(ready_by=game.ready_by))
 
 
 async def _activate(table: Table) -> None:
@@ -332,7 +344,10 @@ async def _forfeit(table: Table, loser: LiveSeat, outcome: str) -> None:
 
 
 async def _remove_seat(table: Table, seat: LiveSeat) -> None:
-    """Before the start only: the seat is free again."""
+    """Before the start only: the seat is free again. A quick match ends instead."""
+    if table.game.ready_by is not None:
+        await dissolve(table, {seat.seat})
+        return
     if table.game.status == "countdown":
         cancel_countdown(table, seat)
     table.broadcast(messages.PlayerQuit(player_id=player_id(seat.seat)), but=seat.seat)
@@ -353,6 +368,29 @@ async def _delete_game(table: Table) -> None:
     await table.db.flush()
     await table.db.delete(table.game)
     table.deleted = True
+
+
+async def dissolve(table: Table, missing: set[int]) -> None:
+    """Ends a quick match that has not started. `missing`: the seats that were not there."""
+    leaving = [connection for connection, _ in table.closing]
+    for n in sorted(table.seats):
+        connection = table.hub.seat(table.game.id, n)
+        if connection is None or connection in leaving:
+            continue
+        reason = "you_missing" if n in missing else "partner_missing"
+        table.outbox.append((connection, messages.MatchClosed(reason=reason)))
+        table.closing.append((connection, MATCH_CLOSED))
+    await _delete_game(table)
+
+
+def _missing(table: Table) -> set[int]:
+    """The seats of a waiting quick match whose time to show up is over."""
+    ready_by = table.game.ready_by
+    if _expired(table, ready_by, timedelta(0)):
+        return {n for n, s in table.seats.items() if not s.ready or s.connection_id is None}
+    if _expired(table, ready_by - READY_LIMIT, CONNECT_LIMIT):
+        return {n for n, s in table.seats.items() if not s.has_connected}
+    return set()
 
 
 def _expired(table: Table, since: datetime | None, limit: timedelta) -> bool:
@@ -397,7 +435,11 @@ async def advance(table: Table) -> None:
     if game.status == "countdown" and table.now >= game.starts_at:
         await _activate(table)
 
-    if game.status == "waiting":
+    if game.status == "waiting" and game.ready_by is not None:
+        missing = _missing(table)
+        if missing:
+            await dissolve(table, missing)
+    elif game.status == "waiting":
         if _expired(table, game.empty_since, WAITING_EMPTY_LIMIT):
             await _delete_game(table)
     elif game.status == "active" and game.mode == "coop":
@@ -432,6 +474,8 @@ async def join(table: Table, connection: Connection) -> Refused | None:
     game = table.game
     seat = table.seat_of(connection.user_id)
     if seat is None:
+        if game.ready_by is not None:
+            return Refused("not_found", "There is no such game.", NOT_FOUND)
         if len(table.seats) >= 2:
             return Refused("room_full", "This room already has two players.", ROOM_FULL)
         if game.status != "waiting":
@@ -731,7 +775,8 @@ async def rematch(table: Table, seat: LiveSeat) -> None:
     if await choose_puzzle(table.db, game.difficulty, list(user_ids.values())) is None:
         table.broadcast(error("service_unavailable", "There are no puzzles for rooms."))
         return
-    new = await new_room(table.db, game.mode, game.difficulty, user_ids, table.now)
+    quick = game.ready_by is not None
+    new = await new_room(table.db, game.mode, game.difficulty, user_ids, table.now, quick)
     game.rematch_id = new.id
     table.broadcast(messages.RematchReady(game_id=str(new.id), join_code=new.join_code))
 
@@ -741,7 +786,12 @@ def new_join_code() -> str:
 
 
 async def new_room(
-    db: AsyncSession, mode: str, difficulty: str, users: dict[int, uuid.UUID], now: datetime
+    db: AsyncSession,
+    mode: str,
+    difficulty: str,
+    users: dict[int, uuid.UUID],
+    now: datetime,
+    quick: bool = False,
 ) -> LiveGame:
     """A waiting room with these users seated. The caller commits."""
     for attempt in range(5):
@@ -753,6 +803,8 @@ async def new_room(
             empty_since=now,
             seq=0,
             mistakes=0,
+            created_at=now,
+            ready_by=now + READY_LIMIT if quick else None,
         )
         try:
             async with db.begin_nested():

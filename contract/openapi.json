@@ -46,6 +46,19 @@
         "title": "BoardState",
         "type": "object"
       },
+      "CancelQuickMatchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "search_id": {
+            "$ref": "#/components/schemas/SearchId"
+          }
+        },
+        "required": [
+          "search_id"
+        ],
+        "title": "CancelQuickMatchRequest",
+        "type": "object"
+      },
       "CellIndex": {
         "description": "0-80, row * 9 + column.",
         "maximum": 80.0,
@@ -1109,6 +1122,65 @@
         "minimum": 1.0,
         "type": "integer"
       },
+      "QuickMatchRequest": {
+        "additionalProperties": false,
+        "description": "The same request starts a search and keeps it going.",
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RoomMode"
+          },
+          "search_id": {
+            "$ref": "#/components/schemas/SearchId"
+          }
+        },
+        "required": [
+          "search_id",
+          "mode",
+          "difficulty"
+        ],
+        "title": "QuickMatchRequest",
+        "type": "object"
+      },
+      "QuickMatchStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "elsewhere": {
+            "items": {
+              "$ref": "#/components/schemas/Difficulty"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "matched",
+              "stopped"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "game_id",
+          "elsewhere"
+        ],
+        "title": "QuickMatchStatus",
+        "type": "object"
+      },
       "RelationState": {
         "enum": [
           "requested",
@@ -1230,6 +1302,11 @@
           "race",
           "coop"
         ],
+        "type": "string"
+      },
+      "SearchId": {
+        "description": "Chosen by the page, new for every search (a UUID fits).",
+        "pattern": "^[A-Za-z0-9_-]{8,64}$",
         "type": "string"
       },
       "SendFriendRequest": {
@@ -3307,6 +3384,152 @@
           }
         },
         "summary": "List Levels"
+      }
+    },
+    "/api/match": {
+      "post": {
+        "operationId": "pollQuickMatch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickMatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuickMatchStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Poll Quick Match"
+      }
+    },
+    "/api/match/cancel": {
+      "post": {
+        "operationId": "cancelQuickMatch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelQuickMatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Cancel Quick Match"
       }
     },
     "/api/me/games": {
