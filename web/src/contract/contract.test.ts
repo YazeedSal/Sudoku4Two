@@ -21,8 +21,14 @@ function describe(message: ServerMessage): string {
       return message.player.display_name
     case 'player_left':
     case 'player_reconnected':
+    case 'player_quit':
     case 'player_ready':
+    case 'rematch_requested':
       return message.player_id
+    case 'countdown_cancelled':
+      return message.type
+    case 'rematch_ready':
+      return message.game_id
     case 'countdown':
       return message.starts_at
     case 'move_accepted':

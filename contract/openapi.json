@@ -167,6 +167,49 @@
         ],
         "type": "string"
       },
+      "DifficultyStats": {
+        "additionalProperties": false,
+        "properties": {
+          "average_time_ms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DurationMs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "best_time_ms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DurationMs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "finished": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "levels_completed": {
+            "$ref": "#/components/schemas/Count"
+          }
+        },
+        "required": [
+          "difficulty",
+          "finished",
+          "levels_completed",
+          "best_time_ms",
+          "average_time_ms"
+        ],
+        "title": "DifficultyStats",
+        "type": "object"
+      },
       "Digit": {
         "maximum": 9.0,
         "minimum": 1.0,
@@ -288,6 +331,37 @@
         "minimum": 0.0,
         "type": "integer"
       },
+      "GameHistoryPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryGame"
+            },
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "page_size": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Count"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "title": "GameHistoryPage",
+        "type": "object"
+      },
       "GameStatus": {
         "enum": [
           "waiting",
@@ -310,6 +384,60 @@
         "minLength": 81,
         "pattern": "^[0-9]{81}$",
         "type": "string"
+      },
+      "HistoryGame": {
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "elapsed_ms": {
+            "$ref": "#/components/schemas/DurationMs"
+          },
+          "ended_at": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          },
+          "game_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "level_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "number": {
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "finished",
+              "failed",
+              "abandoned"
+            ],
+            "type": "string"
+          },
+          "xp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "game_id",
+          "level_id",
+          "number",
+          "difficulty",
+          "status",
+          "elapsed_ms",
+          "ended_at",
+          "xp"
+        ],
+        "title": "HistoryGame",
+        "type": "object"
       },
       "Id": {
         "pattern": "^[A-Za-z0-9_-]{1,64}$",
@@ -480,7 +608,8 @@
           "given_cell",
           "cell_filled",
           "move_id_reused",
-          "rate_limited"
+          "rate_limited",
+          "penalty"
         ],
         "type": "string"
       },
@@ -528,6 +657,10 @@
         "title": "PasswordResetRequest",
         "type": "object"
       },
+      "PlayerLevel": {
+        "minimum": 1.0,
+        "type": "integer"
+      },
       "PlayerResult": {
         "additionalProperties": false,
         "properties": {
@@ -569,6 +702,65 @@
           "duration_ms"
         ],
         "title": "PlayerResult",
+        "type": "object"
+      },
+      "PlayerStats": {
+        "additionalProperties": false,
+        "properties": {
+          "current_streak": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "difficulties": {
+            "items": {
+              "$ref": "#/components/schemas/DifficultyStats"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "games_abandoned": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "games_failed": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "games_finished": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "level": {
+            "$ref": "#/components/schemas/PlayerLevel"
+          },
+          "level_xp": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "level_xp_needed": {
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "longest_streak": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "play_time_ms": {
+            "$ref": "#/components/schemas/DurationMs"
+          },
+          "xp": {
+            "$ref": "#/components/schemas/Count"
+          }
+        },
+        "required": [
+          "xp",
+          "level",
+          "level_xp",
+          "level_xp_needed",
+          "current_streak",
+          "longest_streak",
+          "difficulties",
+          "games_finished",
+          "games_failed",
+          "games_abandoned",
+          "play_time_ms"
+        ],
+        "title": "PlayerStats",
         "type": "object"
       },
       "ResetPasswordRequest": {
@@ -769,6 +961,16 @@
           },
           "status": {
             "$ref": "#/components/schemas/SoloStatus"
+          },
+          "xp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XpGain"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -785,7 +987,8 @@
           "filled_cells",
           "elapsed_ms",
           "started_at",
-          "result"
+          "result",
+          "xp"
         ],
         "title": "SoloGame",
         "type": "object"
@@ -843,6 +1046,16 @@
           },
           "status": {
             "$ref": "#/components/schemas/SoloStatus"
+          },
+          "xp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XpGain"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -853,7 +1066,8 @@
           "filled_cells",
           "status",
           "elapsed_ms",
-          "result"
+          "result",
+          "xp"
         ],
         "title": "SoloMoveResponse",
         "type": "object"
@@ -916,6 +1130,57 @@
       "UtcDatetime": {
         "format": "date-time",
         "type": "string"
+      },
+      "XpGain": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "level_after": {
+            "$ref": "#/components/schemas/PlayerLevel"
+          },
+          "level_before": {
+            "$ref": "#/components/schemas/PlayerLevel"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/XpPart"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "amount",
+          "parts",
+          "level_before",
+          "level_after"
+        ],
+        "title": "XpGain",
+        "type": "object"
+      },
+      "XpPart": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "solved",
+              "repeat",
+              "no_mistakes",
+              "speed"
+            ],
+            "type": "string"
+          },
+          "xp": {
+            "$ref": "#/components/schemas/Count"
+          }
+        },
+        "required": [
+          "kind",
+          "xp"
+        ],
+        "title": "XpPart",
+        "type": "object"
       }
     }
   },
@@ -2020,6 +2285,105 @@
         "summary": "List Levels"
       }
     },
+    "/api/me/games": {
+      "get": {
+        "operationId": "listMyGames",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameHistoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "List My Games"
+      }
+    },
+    "/api/me/stats": {
+      "get": {
+        "operationId": "getMyStats",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerStats"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get My Stats"
+      }
+    },
     "/api/rooms": {
       "post": {
         "operationId": "createRoom",
@@ -2054,6 +2418,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2063,6 +2437,26 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Create Room"
@@ -2121,6 +2515,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "summary": "Get Room By Code"

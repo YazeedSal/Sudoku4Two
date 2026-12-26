@@ -41,7 +41,19 @@ Before going live: serve over HTTPS, set `PUBLIC_URL`, add an email provider in
 `api/app/identity/mail.py`, run `alembic upgrade head`, and if the proxy is on another machine
 give uvicorn its address in `--forwarded-allow-ips`.
 
+On a database with games finished before XP existed, run `uv run python -m app.xp.backfill` in
+`api/` once after upgrading. It only adds missing awards, so it is safe to repeat.
+
 The development database lives in `.pgdata/` on port 5433, separate from any system PostgreSQL.
+
+## Live games
+
+Race and co-op live in PostgreSQL (`api/app/live/`); delivery between the two connections is in the
+memory of the server process, so **run one process**. With several, `app/live/hub.py` needs a
+shared channel and presence store (such as Redis pub/sub), as do the rate limits. Protocol-level
+heartbeat is uvicorn's (`--ws-ping-interval`, 20 s by default). In production also pass
+`--ws-max-size 4096` to uvicorn: the server refuses messages over 1024 characters, but only after
+receiving them.
 
 ## Rules
 

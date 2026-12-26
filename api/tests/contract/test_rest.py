@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from app.contract import rest
+from app.contract import rest, stats
 
 EMPTY = "0" * 81
 TIME = "2026-12-24T12:00:00Z"
@@ -27,6 +27,7 @@ GAME = {
     "elapsed_ms": 0,
     "started_at": TIME,
     "result": None,
+    "xp": None,
 }
 HIDDEN_GAME = {
     **GAME,
@@ -51,7 +52,58 @@ RESULT = {
     "duration_ms": 5,
 }
 
+XP = {
+    "amount": 25,
+    "parts": [{"kind": "solved", "xp": 20}, {"kind": "no_mistakes", "xp": 5}],
+    "level_before": 1,
+    "level_after": 2,
+}
+STATS_OF_ONE = {
+    "difficulty": "easy",
+    "finished": 0,
+    "levels_completed": 0,
+    "best_time_ms": None,
+    "average_time_ms": None,
+}
+
 VALID = [
+    (rest.SoloGame, {**GAME, "status": "finished", "result": RESULT, "xp": XP}),
+    (
+        stats.PlayerStats,
+        {
+            "xp": 0,
+            "level": 1,
+            "level_xp": 0,
+            "level_xp_needed": 50,
+            "current_streak": 0,
+            "longest_streak": 0,
+            "difficulties": [STATS_OF_ONE] * 4,
+            "games_finished": 0,
+            "games_failed": 0,
+            "games_abandoned": 0,
+            "play_time_ms": 0,
+        },
+    ),
+    (
+        stats.GameHistoryPage,
+        {
+            "items": [
+                {
+                    "game_id": "g1",
+                    "level_id": "l1",
+                    "number": 1,
+                    "difficulty": "easy",
+                    "status": "abandoned",
+                    "elapsed_ms": 5,
+                    "ended_at": TIME,
+                    "xp": None,
+                }
+            ],
+            "page": 1,
+            "page_size": 20,
+            "total": 1,
+        },
+    ),
     (rest.LevelQuery, {"difficulty": "easy", "page": 2, "page_size": 100}),
     (
         rest.LevelPage,
@@ -83,6 +135,7 @@ VALID = [
             "status": "active",
             "elapsed_ms": 10,
             "result": None,
+            "xp": None,
         },
     ),
     (rest.CreateRoomRequest, {"mode": "coop", "difficulty": "expert"}),
@@ -104,6 +157,10 @@ VALID = [
 ]
 
 INVALID = [
+    (rest.SoloGame, {**GAME, "xp": XP}),
+    (rest.SoloGame, {**GAME, "status": "finished", "xp": {**XP, "amount": 26}}),
+    (rest.SoloGame, {**GAME, "status": "finished", "xp": {**XP, "level_after": 0}}),
+    (stats.GameHistoryQuery, {"page_size": 101}),
     (rest.LevelSummary, {**LEVEL, "completed": True}),
     (rest.LevelSummary, {**LEVEL, "best_time_ms": 5}),
     (rest.SoloGame, {**HIDDEN_GAME, "status": "finished", "result": RESULT}),

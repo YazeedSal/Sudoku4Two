@@ -31,7 +31,10 @@ STATE = {
     "server_time": TIME,
     "elapsed_ms": 1500,
     "results": None,
+    "locked_until": None,
+    "entered_by": None,
 }
+COOP_STATE = {**STATE, "opponents": [], "entered_by": ["p1", "p2"] + [None] * 79}
 
 
 def move(action):
@@ -48,6 +51,8 @@ CLIENT_VALID = [
     {"type": "cursor", "cell": 17},
     {"type": "cursor", "cell": None},
     {"type": "give_up"},
+    {"type": "leave"},
+    {"type": "rematch"},
     {"type": "ping", "ping_id": 0},
 ]
 
@@ -72,6 +77,8 @@ CLIENT_INVALID = [
     {"type": "cursor", "cell": 81},
     {"type": "give_up", "player_id": "p1"},
     {"type": "ping", "ping_id": -1},
+    {"type": "leave", "player_id": "p2"},
+    {"type": "rematch", "game_id": "g2"},
     # What a client must never send.
     {**move({"kind": "clear", "cell": 0}), "elapsed_ms": 1},
     {**move({"kind": "clear", "cell": 0}), "player_id": "p2"},
@@ -90,6 +97,13 @@ SERVER_VALID = [
         "players": [PLAYER],
     },
     STATE,
+    {**STATE, "locked_until": TIME},
+    COOP_STATE,
+    {"type": "player_quit", "player_id": "p2"},
+    {"type": "countdown_cancelled"},
+    {"type": "rematch_requested", "player_id": "p2"},
+    {"type": "rematch_ready", "game_id": "g2", "join_code": "ABCD23"},
+    {"type": "move_rejected", "move_id": MOVE_ID, "reason": "penalty"},
     {**STATE, "status": "waiting", "board": None, "starts_at": None},
     {**STATE, "status": "finished", "results": [RESULT]},
     {"type": "player_joined", "player": PLAYER},
@@ -105,6 +119,7 @@ SERVER_VALID = [
         "changes": [CELL],
         "mistakes": 0,
         "filled_cells": 1,
+        "locked_until": None,
     },
     {"type": "move_rejected", "move_id": MOVE_ID, "reason": "given_cell"},
     {"type": "opponent_progress", "player_id": "p2", "filled_cells": 30, "mistakes": 2},
@@ -115,6 +130,11 @@ SERVER_VALID = [
 ]
 
 SERVER_INVALID = [
+    # Who entered what is never told about a race.
+    {**STATE, "entered_by": [None] * 81},
+    {**COOP_STATE, "status": "waiting", "board": None},
+    {**COOP_STATE, "entered_by": [None] * 80},
+    {k: v for k, v in STATE.items() if k != "locked_until"},
     {**STATE, "status": "waiting"},
     {**STATE, "status": "countdown"},
     {**STATE, "solution": EMPTY},

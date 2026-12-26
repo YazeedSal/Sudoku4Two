@@ -40,8 +40,14 @@ in `app.main`. The server writes its own routes with the same paths, models and 
 | `POST /api/games/{game_id}/moves` | `{move_id, action}` | `SoloMoveResponse` |
 | `POST /api/games/{game_id}/pause` | | `SoloGame` |
 | `POST /api/games/{game_id}/resume` | | `SoloGame` |
+| `GET /api/me/stats` | | `PlayerStats` |
+| `GET /api/me/games?page=&page_size=` | | `GameHistoryPage` |
 | `POST /api/rooms` | `{mode, difficulty}` | 201 `Room` |
-| `GET /api/rooms/{join_code}` | | `Room` |
+| `GET /api/rooms/{join_code}` | | `Room` (open rooms only, no names) |
+
+Both need a player. `POST` answers 503 `service_unavailable` when the bank has no room puzzle of
+that difficulty. A player may create 30 rooms and look up 30 codes in 10 minutes (60 lookups per
+address).
 
 An action is `{"kind": "set", "cell", "digit"}`, `{"kind": "clear", "cell"}` or
 `{"kind": "toggle_note", "cell", "digit"}`.
@@ -111,12 +117,42 @@ client address is used behind a proxy).
 
 | Client sends | Server sends |
 |---|---|
-| `join`, `ready`, `move`, `cursor`, `give_up`, `ping` | `joined`, `state`, `player_joined`, `player_left`, `player_reconnected`, `player_ready`, `countdown`, `move_accepted`, `move_rejected`, `opponent_progress`, `partner_cursor`, `finished`, `error`, `pong` |
+| `join`, `ready`, `move`, `cursor`, `give_up`, `leave`, `rematch`, `ping` | `joined`, `state`, `player_joined`, `player_left`, `player_reconnected`, `player_quit`, `player_ready`, `countdown`, `countdown_cancelled`, `move_accepted`, `move_rejected`, `opponent_progress`, `partner_cursor`, `finished`, `rematch_requested`, `rematch_ready`, `error`, `pong` |
 
-A refused connection gets `error`: `room_full` (a third player), `not_found`, or `not_joined`
-(something sent before `join`).
+A refused connection gets `error` and is closed: `room_full` (a third player), `not_found`,
+`unauthorized` or `rate_limited`. Something sent before `join` gets `not_joined`.
 
 `ping` carries a `ping_id`, which the `pong` repeats. Race and co-op only; solo uses REST.
+
+The handshake needs the session cookie and an allowed `Origin`. When the session ends (sign-out,
+password change or reset, deleted account) the connection is closed within 5 seconds, and no
+message that changes the game is accepted from it meanwhile.
+
+| Close code | Meaning | Reconnect? |
+|---|---|---|
+| 1000 | you sent `leave` | no |
+| 1008 | origin not allowed (at the handshake) | no |
+| 1009 | message too long | yes, but it is a client bug |
+| 1011 | server error | yes |
+| 1012 | server restarting | yes |
+| 4008 | you received too slowly | yes |
+| 4400 | too many invalid messages | it is a client bug |
+| 4401 | not signed in, or the session ended | after signing in |
+| 4403 | room full | no |
+| 4404 | no such game | no |
+| 4408 | no `join` within 10 seconds | yes |
+| 4409 | replaced: the same player connected again | no |
+| 4429 | too many messages, connections or failed joins | later |
+
+| Limit | |
+|---|---|
+| Message length | 1024 characters |
+| Messages per connection | 40 at once, then 20 a second; after 100 over that, closed |
+| Moves per player | 600 a minute |
+| Invalid messages per connection | 10 |
+| Connections per player | 6, and 60 new ones a minute |
+| Failed joins | 20 in 10 minutes per player, 40 per address |
+| Messages waiting for a slow receiver | 128 |
 
 ### Rules for moves
 
@@ -146,7 +182,7 @@ A refused connection gets `error`: `room_full` (a third player), `not_found`, or
 2. Each move: `POST .../moves`. Apply `changes`, show `mistakes`.
 3. `pause` and `resume` as needed; `elapsed_ms` does not count pauses. Repeating either is harmless.
 4. To continue later: `GET /api/games/{game_id}`.
-5. When `status` is `finished`, `result` is filled.
+5. When `status` is `finished`, `result` and `xp` are filled.
 
 - A game is its player's alone: for anyone else it is `not_found`. There is at most one active
   game per player and level.
@@ -172,21 +208,46 @@ the grid is visible, so that longer thinking counts too.
 - **Hidden:** `mistakes` is `null` (also in `result`), `wrong` is always false, and there is no limit. If the grid is
   full but the game is still `active`, tell the player that something is wrong, not where.
 
+### XP, levels and streaks
+
+The server awards XP once, together with the end of a solved game; failed and abandoned games earn
+nothing. `xp` holds the `amount`, its `parts` (`solved`, `no_mistakes`, `speed`, or only `repeat`
+for a level solved before) and the player level before and after. A resend and a later `GET` give
+the same. It is `null` for every other game. The numbers are in `api/app/xp/rules.py`.
+
+- `speed` is only for the first attempt at a level: starting it again, or any earlier game, loses it.
+- `no_mistakes` also applies when mistakes are hidden. After such a game is solved, its presence
+  says whether there was any mistake, never how many or where.
+- A streak counts consecutive **UTC** days with a solved game. It stands until a whole day is missed.
+- `GET /api/me/...` is about the caller only, guest or account. A guest who signs up keeps everything.
+- `GET /api/me/games` lists ended games, newest first. It never has mistake counts.
+
 ### Race
 
-1. A player calls `POST /api/rooms` with `mode: "race"` and shares the `join_code`.
+1. A player calls `POST /api/rooms` with `mode: "race"` and shares the `join_code`. The creator
+   has a seat from then on.
 2. The friend looks it up with `GET /api/rooms/{join_code}`.
 3. Both connect and send `join`. Each gets `joined`, then `state` (no board yet).
-   The first player also gets `player_joined`.
+   The other also gets `player_joined`.
 4. Both send `ready`; the other sees `player_ready`.
-5. Both get `countdown` with `starts_at`. Use `server_time` to correct the local clock.
+5. Both get `countdown` with `starts_at`, about 4 seconds ahead. Use `server_time` to correct the
+   local clock. If one un-readies or disconnects, both get `countdown_cancelled`: the game is
+   waiting again.
 6. At the start, both get `state` with `status: "active"` and the puzzle.
-7. A mover gets `move_accepted` or `move_rejected`. The other gets only `opponent_progress`:
-   two counts, never digits or cells.
-8. First to complete the grid wins. Both get `finished`. `give_up` makes the other the winner.
+7. A mover gets `move_accepted` or `move_rejected`. The other gets only `opponent_progress`, and
+   only when it changes: two counts, never digits or cells.
+8. First to complete the grid wins (`won` and `lost`). Both get `finished`. `give_up` or `leave`
+   makes the other the winner (`gave_up`).
 
-In a race the server never sends `partner_cursor`, or a `move_accepted` for the other's move.
-The message shapes cannot enforce who receives what: the server must, and test it.
+A wrong digit is marked, counted and **freezes that player for 10 seconds**: `locked_until` in
+their `move_accepted` and `state` says until when, and further moves are rejected with `penalty`.
+A resend of an accepted move is still answered. There is no mistake limit.
+
+In a race the server never sends `partner_cursor`, `entered_by`, or a `move_accepted` for the
+other's move. The message shapes cannot enforce who receives what: the server does, and tests it.
+
+`duration_ms` is from `starts_at` to the finish, by the server clock; null for whoever did not
+complete the grid.
 
 ### Co-op
 
@@ -197,12 +258,54 @@ Steps 1-6 as above with `mode: "coop"`; there is one shared board.
 8. `cursor` from one player arrives at the other as `partner_cursor`.
 9. When the grid is complete, both get `finished` with outcome `solved`.
 
+Mistakes are marked and counted for the team, with no freeze and no limit.
+
+**Who entered what.** `state.entered_by` has, per cell, the `player_id` that entered its digit, or
+null. To keep it up to date from `move_accepted`: in every change whose `digit` differs from what
+you had, the author is `player_id` (none if the digit is 0). Other changes keep their author.
+
+`leave` (or `give_up`, which is the same in co-op) ends your part: the partner gets `player_quit`
+and may finish alone. You may join again until the game ends. If you do not, your outcome is
+`gave_up`. When both have left, the game is `abandoned`.
+
+### Leaving before the start
+
+`leave` frees the seat and the other gets `player_quit`; a running countdown is cancelled. A room
+that loses both players this way is gone at once.
+
+### Rematch
+
+After `finished`, either player sends `rematch`; the other gets `rematch_requested`. When both
+have, both get `rematch_ready` with the `game_id` and `join_code` of a new room with the same
+players, mode and difficulty, and a different puzzle if the bank has one. Connect to it and
+`join` as usual. It cannot be had once the other player left (`leave`) or deleted their account.
+
 ### Reconnecting
 
 1. Connect again and send `join` with `last_seq` (the last `seq` applied).
 2. You get `joined`, then a full `state`. Replace everything with it. The others get
-   `player_reconnected` (they got `player_left` when you dropped).
+   `player_reconnected` (they got `player_left` when you dropped). After the end you also get
+   a `rematch_requested` or `rematch_ready` that is still open.
 3. Resend any move that was never answered, with the same `move_id`.
+
+Connecting again while still connected (a second tab) takes the seat over; the older connection is
+closed with 4409.
 
 The server may later use `last_seq` to send only what was missed; for now it always sends `state`.
 The partner's cursor is not in `state`: it returns when they next move it.
+
+### Absent players
+
+| Game | When | What happens |
+|---|---|---|
+| Waiting | nobody connected for 1 hour | the room is removed |
+| Race | one player away for 2 minutes, the other connected | the absent one is `abandoned`, the other has `won` |
+| Race | one away for 2 minutes, the other away for less | nothing yet: whoever comes back in time has `won` |
+| Race | both away for 2 minutes | the race is `abandoned` |
+| Co-op | nobody connected for 24 hours | `abandoned` |
+
+A server restart loses no game. Nobody is timed out until 30 seconds after it.
+
+**Deleted accounts.** The other player keeps the game and its result; the deleted player's
+`display_name` reads "Deleted player". Before the start the seat is freed (`player_quit`), a race
+is won by the other (`abandoned` for the deleted one), and a co-op partner may go on alone.
