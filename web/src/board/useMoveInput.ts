@@ -8,6 +8,7 @@ import {
   redo,
   undo,
   type IsWrong,
+  type Ownership,
   type Targets,
 } from './moves'
 
@@ -20,7 +21,9 @@ interface Options {
    * Takes an undo or redo as a whole, instead of its moves one by one. For a game that only
    * learns later whether a digit is wrong. Like `send`, false means it was not taken.
    */
-  restore?: (targets: Targets) => boolean
+  restore?: (targets: Targets, since: number) => boolean
+  /** On a board shared with another player: what of it is theirs to keep. */
+  shared?: Ownership & { onSkipped: () => void }
   /** Digits already known to be wrong, which undo and redo leave out. */
   isWrong?: IsWrong
   /** False once the game is over: no more moves. */
@@ -28,23 +31,24 @@ interface Options {
 }
 
 /** Notes mode and undo history. Both start empty; remount (by key) for a new game. */
-export function useMoveInput({ board, selected, send, restore, isWrong, active }: Options) {
+export function useMoveInput({ board, selected, send, restore, shared, isWrong, active }: Options) {
   const [notesMode, setNotesMode] = useState(false)
   const [history, setHistory] = useState(emptyHistory)
 
   function play(action: MoveAction) {
     if (!active || applyAction(board, action) === board) return
     if (send(action) === false) return
-    setHistory(record(history, board, action))
+    setHistory(record(history, board, action, shared?.stamp()))
   }
 
   function step(travel: typeof undo) {
     if (!active) return
-    const result = travel(history, board, isWrong)
+    const result = travel(history, board, isWrong, shared)
     if (result.targets) {
       if (!restore) result.actions.forEach(send)
-      else if (!restore(result.targets)) return
+      else if (!restore(result.targets, result.since)) return
     }
+    if (result.skipped) shared?.onSkipped()
     setHistory(result.history)
   }
 

@@ -1,6 +1,9 @@
 import { act, screen, within } from '@testing-library/react'
 import { fireEvent } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { discardAll } from '../live/registry'
+import { knowsSeat } from '../live/seats'
+import { FakeSocket } from '../test-live'
 import { ACCOUNT, fail, GUEST, ok, SIGNED_OUT, stubServer, visit } from '../test-server'
 import { invite, overview } from '../test-social'
 import { MAX_POLL_MS, POLL_MS } from './SocialProvider'
@@ -10,6 +13,9 @@ let visibility: DocumentVisibilityState = 'visible'
 
 beforeEach(() => {
   sessionStorage.clear()
+  localStorage.clear()
+  // The room's page connects after joining.
+  vi.stubGlobal('WebSocket', FakeSocket)
   visibility = 'visible'
   Object.defineProperty(document, 'visibilityState', {
     configurable: true,
@@ -19,6 +25,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  discardAll()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -181,6 +188,9 @@ test('“Join” goes to the live game', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Join' }))
   await wait()
   expect(window.location.pathname).toBe('/live/g7')
+  // Accepting was the choice to join: no second question.
+  expect(screen.queryByRole('heading', { name: 'Join this game?' })).not.toBeInTheDocument()
+  expect(knowsSeat(ACCOUNT.user_id, 'g7')).toBe(true)
   expect(screen.queryByRole('region', { name: 'Invitation' })).not.toBeInTheDocument()
 })
 

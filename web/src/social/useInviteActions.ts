@@ -2,12 +2,13 @@ import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api, ApiError } from '../api/client'
 import type { RoomInvite } from '../contract/rest'
+import { rememberSeat } from '../live/seats'
 import { useSocial } from './context'
 import { socialMessage } from './messages'
 
 /** Joining and putting aside an invite, from the notice and from the friends page. */
 export function useInviteActions() {
-  const { handle, refresh } = useSocial()
+  const { userId, handle, refresh } = useSocial()
   const navigate = useNavigate()
   const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState(false)
@@ -39,6 +40,8 @@ export function useInviteActions() {
       run(async () => {
         const target = await api('acceptRoomInvite', { params: { invite_id: invite.invite_id } })
         handle(invite.invite_id)
+        // Accepting is the choice to join: the room's page must not ask again.
+        if (userId) rememberSeat(userId, target.game_id, { mode: target.mode })
         navigate(`/live/${target.game_id}`)
       }),
     dismiss: (invite: RoomInvite) =>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { LiveBanner } from '../live/LiveBanner'
 import { safePath, withNext } from '../safePath'
 import { useSession } from '../session/context'
 import { InviteAnnouncer, InviteBanner, InviteChip } from '../social/InviteNotice'
@@ -57,6 +58,7 @@ export function Layout() {
         <InviteChip />
         <AccountLink />
       </header>
+      <LiveBanner />
       <main className="app" id="content" tabIndex={-1}>
         <InviteBanner />
         <Outlet />

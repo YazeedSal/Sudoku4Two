@@ -150,7 +150,7 @@ function Friends() {
             blocked.data.items.length === 0 ? (
               <p>You have not blocked anybody.</p>
             ) : (
-              <ul className="players">
+              <ul className="people">
                 {blocked.data.items.map((player) => (
                   <li key={player.public_id}>
                     <PlayerName player={player} />
@@ -195,7 +195,7 @@ function Invites() {
       <p className="form-error" role="alert">
         {failure}
       </p>
-      <ul className="players">
+      <ul className="people">
         {invites.map((invite) => (
           <li key={invite.invite_id}>
             <p className="player-name">{inviteText(invite)}</p>
@@ -253,7 +253,7 @@ function Incoming({
   return (
     <Section id="incoming" title="Requests for you" show={requests.length > 0} changed={changed}>
       {(act) => (
-        <ul className="players">
+        <ul className="people">
           {requests.map(({ player }) => (
             <li key={player.public_id}>
               <PlayerName player={player} />
@@ -310,7 +310,7 @@ function FriendList({
         friends.length === 0 ? (
           <p>No friends yet. Add one by username, or send your invite link.</p>
         ) : (
-          <ul className="players">
+          <ul className="people">
             {sortFriends(friends).map(({ player, status }) => (
               <li key={player.public_id}>
                 <PlayerName player={player} />
@@ -576,7 +576,7 @@ function Outgoing({
   return (
     <Section id="outgoing" title="Requests you sent" show={requests.length > 0} changed={changed}>
       {(act) => (
-        <ul className="players">
+        <ul className="people">
           {requests.map(({ player }) => (
             <li key={player.public_id}>
               <PlayerName player={player} />

@@ -76,6 +76,7 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-m);
   font-weight: 700;
+  white-space: nowrap;
   text-decoration: none;
   color: var(--color-ink);
 }
@@ -197,6 +198,10 @@ main:focus {
   .invite-chip > button,
   .account-link {
     padding: 0 var(--space-1);
+  }
+
+  .account-link {
+    min-width: 3rem;
   }
 }
 

@@ -64,12 +64,12 @@ function Board({ user }: { user: Me }) {
 
   return (
     <>
-      <nav className="choice" aria-label="Time">
+      <nav className="board-choice" aria-label="Time">
         {choice('This week', address('week', scope), period === 'week')}
         {choice('All time', address('all', scope), period === 'all')}
       </nav>
       {!user.is_guest && (
-        <nav className="choice" aria-label="Players">
+        <nav className="board-choice" aria-label="Players">
           {choice('Everyone', address(period, 'everyone'), scope === 'everyone')}
           {choice('Friends', address(period, 'friends'), scope === 'friends')}
         </nav>

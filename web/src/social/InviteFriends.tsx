@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api, ApiError } from '../api/client'
 import type { Friend, Id } from '../contract/rest'
@@ -10,20 +10,29 @@ import { sortFriends, statusText } from './words'
 import './social.css'
 
 /**
- * Asking friends into a waiting room, to be put on the page of that room. It brings its own
- * heading and works for any visitor.
+ * Asking friends into a waiting room. It is one button until opened, so that it takes little
+ * room there. Visitors and guests have no friends and see nothing.
  */
 export function InviteFriends({ gameId }: { gameId: Id }) {
-  const { userId } = useSocial()
+  const { userId, data } = useSocial()
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  if (!userId) return null
+  const online = data?.friends.filter((friend) => friend.status.state !== 'offline').length ?? 0
   return (
-    <section className="invite-friends" aria-labelledby="invite-friends-title">
-      <h2 id="invite-friends-title">Invite a friend</h2>
-      {userId ? (
-        <Invite key={`${userId}/${gameId}`} userId={userId} gameId={gameId} />
-      ) : (
-        <p>With an account you can invite friends here. The room code works for everybody.</p>
-      )}
-    </section>
+    <div className="invite-friends">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        Invite from your friends{online > 0 && ` (${online} online)`}
+      </button>
+      <div id={id} className="invite-list">
+        {open && <Invite key={`${userId}/${gameId}`} userId={userId} gameId={gameId} />}
+      </div>
+    </div>
   )
 }
 
@@ -89,7 +98,7 @@ function Invite({ userId, gameId }: { userId: Id; gameId: Id }) {
       <p className="form-error" role="alert">
         {failure}
       </p>
-      <ul className="players">
+      <ul className="people">
         {sortFriends(data.friends).map((friend) => {
           const { player, status } = friend
           const done = asked.has(player.public_id)

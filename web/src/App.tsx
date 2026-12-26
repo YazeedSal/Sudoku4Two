@@ -3,6 +3,9 @@ import { PlayPage } from './game/PlayPage'
 import { Layout } from './layout/Layout'
 import { usePageTitle } from './layout/usePageTitle'
 import { DifficultyPage } from './levels/DifficultyPage'
+import { JoinPage } from './live/JoinPage'
+import { LivePage } from './live/LivePage'
+import { TogetherPage } from './live/TogetherPage'
 import { LevelsPage } from './levels/LevelsPage'
 import { AccountPage } from './pages/AccountPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
@@ -37,6 +40,9 @@ export default function App() {
               <Route path="levels" element={<LevelsPage />} />
               <Route path="levels/:difficulty" element={<DifficultyPage />} />
               <Route path="play/:gameId" element={<PlayPage />} />
+              <Route path="together" element={<TogetherPage />} />
+              <Route path="join/:code" element={<JoinPage />} />
+              <Route path="live/:gameId" element={<LivePage />} />
               <Route path="sign-in" element={<SignInPage />} />
               <Route path="sign-up" element={<SignUpPage />} />
               <Route path="forgot-password" element={<ForgotPasswordPage />} />
@@ -49,7 +55,7 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
-  </BrowserRouter>
+        </BrowserRouter>
       </SocialProvider>
     </SessionProvider>
   )

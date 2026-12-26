@@ -26,7 +26,7 @@ test('the menu opens, closes with Escape, and closes after going somewhere', asy
   await userEvent.click(menu())
   expect(menu()).toHaveAttribute('aria-expanded', 'true')
   await userEvent.tab()
-  expect(nav().getByRole('link', { name: 'Levels' })).toHaveFocus()
+  expect(nav().getByRole('link', { name: NAVIGATION[0].label })).toHaveFocus()
   await userEvent.keyboard('{Escape}')
   expect(menu()).toHaveAttribute('aria-expanded', 'false')
   expect(menu()).toHaveFocus()

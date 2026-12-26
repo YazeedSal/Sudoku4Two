@@ -8,13 +8,13 @@
   color: var(--color-ink-soft);
 }
 
-.choice {
+.board-choice {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-1);
 }
 
-.choice a {
+.board-choice a {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -26,7 +26,7 @@
   color: var(--color-ink);
 }
 
-.choice a[aria-current] {
+.board-choice a[aria-current] {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);

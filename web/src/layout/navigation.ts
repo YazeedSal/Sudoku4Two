@@ -9,6 +9,7 @@ export interface Entry {
 }
 
 export const NAVIGATION: readonly Entry[] = [
+  { to: '/together', label: 'Play together' },
   { to: '/levels', label: 'Levels' },
   { to: '/practice', label: 'Practice' },
   { to: '/friends', label: 'Friends', count: 'social' },

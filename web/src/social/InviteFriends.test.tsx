@@ -33,8 +33,12 @@ function setup(me = ACCOUNT) {
   return { server, show, page: show() }
 }
 
+const opener = () => screen.findByRole('button', { name: /^Invite from your friends/ })
+const open = async () => userEvent.click(await opener())
+
 test('lists online friends first and remembers who was asked', async () => {
   const { server, show, page } = setup()
+  await open()
   await screen.findByRole('button', { name: 'Invite Zed' })
   expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Zed')
   await userEvent.click(screen.getByRole('button', { name: 'Invite Zed' }))
@@ -42,6 +46,7 @@ test('lists online friends first and remembers who was asked', async () => {
   expect(server.calls(SEND)[0].body).toEqual({ public_id: 'here', game_id: 'g1' })
   page.unmount()
   show()
+  await open()
   expect(await screen.findByRole('button', { name: 'Invited Zed' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Invite Ann' })).toBeEnabled()
 })
@@ -53,6 +58,7 @@ test.each([
 ])('a room that takes no more: %o', async (reply, said) => {
   const { server } = setup()
   server.routes[SEND] = reply
+  await open()
   await userEvent.click(await screen.findByRole('button', { name: 'Invite Zed' }))
   expect(await screen.findByText(said)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Invite Ann' })).toBeDisabled()
@@ -61,6 +67,7 @@ test.each([
 test('a friendship that ended is told apart from a room that ended', async () => {
   const { server } = setup()
   server.routes[SEND] = fail(404, 'not_found')
+  await open()
   const button = await screen.findByRole('button', { name: 'Invite Zed' })
   server.routes['GET /api/social'] = ok(overview({ friends: [FRIENDS[0]] }))
   await userEvent.click(button)
@@ -68,8 +75,9 @@ test('a friendship that ended is told apart from a room that ended', async () =>
   expect(screen.getByRole('button', { name: 'Invite Ann' })).toBeEnabled()
 })
 
-test('a guest is told that it needs an account', async () => {
+test('a guest sees nothing of it', async () => {
   const { server } = setup(GUEST)
-  expect(await screen.findByText(/With an account you can invite friends/)).toBeInTheDocument()
+  await vi.waitFor(() => expect(server.sent).toHaveLength(1))
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
   expect(server.calls('GET /api/social')).toHaveLength(0)
 })
