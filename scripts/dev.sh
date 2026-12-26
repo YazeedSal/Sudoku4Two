@@ -9,6 +9,6 @@ export APP_ENV="${APP_ENV:-development}" COOKIE_SECURE="${COOKIE_SECURE:-false}"
 # A small puzzle bank, so that a first start has levels. Takes no time once it is there.
 (cd "$root/api" && uv run python -m app.puzzles.fill --levels 10 --rooms 5)
 trap 'trap - EXIT INT TERM; kill 0' EXIT INT TERM
-(cd "$root/api" && exec uv run uvicorn app.main:app --reload --port 8000) &
+(cd "$root/api" && exec uv run uvicorn app.main:app --reload --port 8000 --ws-max-size 4096) &
 (cd "$root/web" && exec npm run dev) &
 wait -n

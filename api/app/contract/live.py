@@ -67,13 +67,26 @@ class GiveUp(ContractModel):
     type: Literal["give_up"]
 
 
+class Leave(ContractModel):
+    """Gives the seat up on purpose. The server then closes the connection."""
+
+    type: Literal["leave"]
+
+
+class Rematch(ContractModel):
+    """After the end: asks for another game with the same player, mode and difficulty."""
+
+    type: Literal["rematch"]
+
+
 class Ping(ContractModel):
     type: Literal["ping"]
     ping_id: PingId
 
 
 type ClientMessage = Annotated[
-    Join | Ready | Move | Cursor | GiveUp | Ping, Field(discriminator="type")
+    Join | Ready | Move | Cursor | GiveUp | Leave | Rematch | Ping,
+    Field(discriminator="type"),
 ]
 
 # --- Server to client ------------------------------------------------------
@@ -125,11 +138,21 @@ class State(ContractModel):
     elapsed_ms: DurationMs
     results: list[PlayerResult] | None
     """Set once the status is finished or abandoned."""
+    locked_until: UtcDatetime | None
+    """Race: the receiver may not move before this (penalty for a wrong digit). Else null."""
+    entered_by: list[Id | None] | None = Field(min_length=81, max_length=81)
+    """Co-op only, null in a race: per cell, the player_id that entered its digit."""
 
     @model_validator(mode="after")
     def no_board_before_start(self) -> Self:
         if self.status in ("waiting", "countdown") and self.board is not None:
             raise ValueError("the puzzle must not be sent before the game starts")
+        return self
+
+    @model_validator(mode="after")
+    def authors_only_in_coop(self) -> Self:
+        if self.entered_by is not None and (self.board is None or self.opponents):
+            raise ValueError("who entered a digit is told only about a shared board")
         return self
 
 
@@ -150,6 +173,13 @@ class PlayerReconnected(ContractModel):
     player_id: Id
 
 
+class PlayerQuit(ContractModel):
+    """The player left on purpose. Before the start their seat is free again."""
+
+    type: Literal["player_quit"] = "player_quit"
+    player_id: Id
+
+
 class PlayerReady(ContractModel):
     type: Literal["player_ready"] = "player_ready"
     player_id: Id
@@ -163,6 +193,12 @@ class Countdown(ContractModel):
     """Server clock when sent, to correct for a wrong client clock."""
 
 
+class CountdownCancelled(ContractModel):
+    """The game is waiting again: somebody is no longer ready or no longer there."""
+
+    type: Literal["countdown_cancelled"] = "countdown_cancelled"
+
+
 class MoveAccepted(ContractModel):
     """Race: sent only to the player who moved. Co-op: sent to both."""
 
@@ -174,6 +210,8 @@ class MoveAccepted(ContractModel):
     changes: list[CellState]
     mistakes: Count
     filled_cells: FilledCount
+    locked_until: UtcDatetime | None
+    """Race: set when the mover is frozen by a penalty. Else null."""
 
 
 class MoveRejected(ContractModel):
@@ -204,6 +242,21 @@ class Finished(ContractModel):
     results: list[PlayerResult] = Field(max_length=2)
 
 
+class RematchRequested(ContractModel):
+    """Sent to the other player: this one wants a rematch."""
+
+    type: Literal["rematch_requested"] = "rematch_requested"
+    player_id: Id
+
+
+class RematchReady(ContractModel):
+    """Both want it: connect to this new room."""
+
+    type: Literal["rematch_ready"] = "rematch_ready"
+    game_id: Id
+    join_code: JoinCode
+
+
 class ErrorMessage(ContractModel):
     """A message could not be handled. Moves are refused with move_rejected."""
 
@@ -224,13 +277,17 @@ type ServerMessage = Annotated[
     | PlayerJoined
     | PlayerLeft
     | PlayerReconnected
+    | PlayerQuit
     | PlayerReady
     | Countdown
+    | CountdownCancelled
     | MoveAccepted
     | MoveRejected
     | OpponentProgress
     | PartnerCursor
     | Finished
+    | RematchRequested
+    | RematchReady
     | ErrorMessage
     | Pong,
     Field(discriminator="type"),

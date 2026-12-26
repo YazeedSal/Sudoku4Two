@@ -6,7 +6,7 @@
  * This interface was referenced by `LiveContract`'s JSON-Schema
  * via the `definition` "ClientMessage".
  */
-export type ClientMessage = Join | Ready | Move | Cursor | GiveUp | Ping;
+export type ClientMessage = Join | Ready | Move | Cursor | GiveUp | Leave | Rematch | Ping;
 /**
  * Number of accepted moves applied to the board the receiver sees.
  *
@@ -68,13 +68,17 @@ export type ServerMessage =
   | PlayerJoined
   | PlayerLeft
   | PlayerReconnected
+  | PlayerQuit
   | PlayerReady
   | Countdown
+  | CountdownCancelled
   | MoveAccepted
   | MoveRejected
   | OpponentProgress
   | PartnerCursor
   | Finished
+  | RematchRequested
+  | RematchReady
   | ErrorMessage
   | Pong;
 /**
@@ -127,6 +131,11 @@ export type Notes = NoteMask[];
 export type DurationMs = number;
 /**
  * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "UtcDatetime".
+ */
+export type UtcDatetime = string;
+/**
+ * This interface was referenced by `LiveContract`'s JSON-Schema
  * via the `definition` "Count".
  */
 export type Count = number;
@@ -143,11 +152,6 @@ export type FilledCount = number;
  */
 export type Outcome = "won" | "lost" | "solved" | "failed" | "gave_up" | "abandoned";
 /**
- * This interface was referenced by `LiveContract`'s JSON-Schema
- * via the `definition` "UtcDatetime".
- */
-export type UtcDatetime = string;
-/**
  * 0 is empty.
  *
  * This interface was referenced by `LiveContract`'s JSON-Schema
@@ -159,7 +163,7 @@ export type CellValue = number;
  * via the `definition` "MoveRejectReason".
  */
 export type MoveRejectReason =
-  "game_not_active" | "game_paused" | "given_cell" | "cell_filled" | "move_id_reused" | "rate_limited";
+  "game_not_active" | "game_paused" | "given_cell" | "cell_filled" | "move_id_reused" | "rate_limited" | "penalty";
 /**
  * This interface was referenced by `LiveContract`'s JSON-Schema
  * via the `definition` "ErrorCode".
@@ -266,6 +270,24 @@ export interface GiveUp {
   type: "give_up";
 }
 /**
+ * Gives the seat up on purpose. The server then closes the connection.
+ *
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "Leave".
+ */
+export interface Leave {
+  type: "leave";
+}
+/**
+ * After the end: asks for another game with the same player, mode and difficulty.
+ *
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "Rematch".
+ */
+export interface Rematch {
+  type: "rematch";
+}
+/**
  * This interface was referenced by `LiveContract`'s JSON-Schema
  * via the `definition` "Ping".
  */
@@ -308,6 +330,8 @@ export interface PlayerInfo {
 export interface State {
   board: BoardState | null;
   elapsed_ms: DurationMs;
+  entered_by: (Id | null)[] | null;
+  locked_until: UtcDatetime | null;
   mistakes: Count;
   /**
    * @maxItems 1
@@ -385,6 +409,16 @@ export interface PlayerReconnected {
   type: "player_reconnected";
 }
 /**
+ * The player left on purpose. Before the start their seat is free again.
+ *
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "PlayerQuit".
+ */
+export interface PlayerQuit {
+  player_id: Id;
+  type: "player_quit";
+}
+/**
  * This interface was referenced by `LiveContract`'s JSON-Schema
  * via the `definition` "PlayerReady".
  */
@@ -403,6 +437,15 @@ export interface Countdown {
   type: "countdown";
 }
 /**
+ * The game is waiting again: somebody is no longer ready or no longer there.
+ *
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "CountdownCancelled".
+ */
+export interface CountdownCancelled {
+  type: "countdown_cancelled";
+}
+/**
  * Race: sent only to the player who moved. Co-op: sent to both.
  *
  * This interface was referenced by `LiveContract`'s JSON-Schema
@@ -411,6 +454,7 @@ export interface Countdown {
 export interface MoveAccepted {
   changes: CellState[];
   filled_cells: FilledCount;
+  locked_until: UtcDatetime | null;
   mistakes: Count;
   move_id: MoveId;
   player_id: Id;
@@ -474,6 +518,27 @@ export interface Finished {
   results: PlayerResult[];
   status: "finished" | "abandoned";
   type: "finished";
+}
+/**
+ * Sent to the other player: this one wants a rematch.
+ *
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "RematchRequested".
+ */
+export interface RematchRequested {
+  player_id: Id;
+  type: "rematch_requested";
+}
+/**
+ * Both want it: connect to this new room.
+ *
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "RematchReady".
+ */
+export interface RematchReady {
+  game_id: Id;
+  join_code: JoinCode;
+  type: "rematch_ready";
 }
 /**
  * A message could not be handled. Moves are refused with move_rejected.

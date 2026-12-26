@@ -195,7 +195,7 @@ export type ErrorCode =
  * via the `definition` "MoveRejectReason".
  */
 export type MoveRejectReason =
-  "game_not_active" | "game_paused" | "given_cell" | "cell_filled" | "move_id_reused" | "rate_limited";
+  "game_not_active" | "game_paused" | "given_cell" | "cell_filled" | "move_id_reused" | "rate_limited" | "penalty";
 
 /**
  * The REST endpoints by operation id.

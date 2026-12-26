@@ -19,6 +19,7 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   already_signed_in: 'You are already signed in. Sign out before making another account.',
   invalid_credentials: 'That password is not correct.',
   invalid_token: 'This reset link does not work any more.',
+  penalty: 'Wrong digit. You can play again in a few seconds.',
   rate_limited: 'Too many tries. Please wait a while and try again.',
   room_full: 'That room is full.',
   not_joined: 'You are not in this game.',
