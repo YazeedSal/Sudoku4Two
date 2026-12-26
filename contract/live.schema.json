@@ -232,7 +232,10 @@
             "email_taken",
             "already_signed_in",
             "invalid_credentials",
-            "invalid_token"
+            "invalid_token",
+            "own_account",
+            "blocked_by_you",
+            "limit_reached"
           ],
           "type": "string"
         },
@@ -292,12 +295,23 @@
           "const": "finished",
           "default": "finished",
           "type": "string"
+        },
+        "xp": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/XpGain"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "results",
         "status",
-        "type"
+        "type",
+        "xp"
       ],
       "title": "Finished",
       "type": "object"
@@ -743,6 +757,10 @@
       "title": "PlayerLeft",
       "type": "object"
     },
+    "PlayerLevel": {
+      "minimum": 1,
+      "type": "integer"
+    },
     "PlayerQuit": {
       "additionalProperties": false,
       "description": "The player left on purpose. Before the start their seat is free again.",
@@ -1187,6 +1205,16 @@
           "const": "state",
           "default": "state",
           "type": "string"
+        },
+        "xp": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/XpGain"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1202,7 +1230,8 @@
         "server_time",
         "starts_at",
         "status",
-        "type"
+        "type",
+        "xp"
       ],
       "title": "State",
       "type": "object"
@@ -1232,6 +1261,62 @@
     "UtcDatetime": {
       "format": "date-time",
       "type": "string"
+    },
+    "XpGain": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/Count"
+        },
+        "level_after": {
+          "$ref": "#/$defs/PlayerLevel"
+        },
+        "level_before": {
+          "$ref": "#/$defs/PlayerLevel"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/XpPart"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "amount",
+        "parts",
+        "level_before",
+        "level_after"
+      ],
+      "title": "XpGain",
+      "type": "object"
+    },
+    "XpPart": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "solved",
+            "repeat",
+            "no_mistakes",
+            "speed",
+            "won",
+            "raced",
+            "forfeit",
+            "coop",
+            "same_partner"
+          ],
+          "type": "string"
+        },
+        "xp": {
+          "$ref": "#/$defs/Count"
+        }
+      },
+      "required": [
+        "kind",
+        "xp"
+      ],
+      "title": "XpPart",
+      "type": "object"
     }
   },
   "additionalProperties": false,

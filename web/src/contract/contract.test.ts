@@ -9,7 +9,7 @@ import type {
   ServerMessage,
   SetDigit,
 } from './live'
-import type { Endpoints, SoloGame } from './rest'
+import type { Endpoints, SocialOverview, SoloGame } from './rest'
 
 function describe(message: ServerMessage): string {
   switch (message.type) {
@@ -75,4 +75,5 @@ test('messages narrow on their type', () => {
 test('endpoints are typed by operation id', () => {
   expectTypeOf<Endpoints['getGame']['response']>().toEqualTypeOf<SoloGame>()
   expectTypeOf<Endpoints['submitMove']['method']>().toEqualTypeOf<'POST'>()
+  expectTypeOf<Endpoints['getSocial']['response']>().toEqualTypeOf<SocialOverview>()
 })

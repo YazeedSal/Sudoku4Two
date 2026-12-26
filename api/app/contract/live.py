@@ -29,6 +29,7 @@ from app.contract.common import (
     Seq,
     UtcDatetime,
 )
+from app.contract.xp import XpGain
 
 LIVE_PATH = "/api/live/{game_id}"
 
@@ -140,6 +141,8 @@ class State(ContractModel):
     """Set once the status is finished or abandoned."""
     locked_until: UtcDatetime | None
     """Race: the receiver may not move before this (penalty for a wrong digit). Else null."""
+    xp: XpGain | None
+    """What the finished game gave the receiver. Null before the end or if it gave nothing."""
     entered_by: list[Id | None] | None = Field(min_length=81, max_length=81)
     """Co-op only, null in a race: per cell, the player_id that entered its digit."""
 
@@ -147,6 +150,12 @@ class State(ContractModel):
     def no_board_before_start(self) -> Self:
         if self.status in ("waiting", "countdown") and self.board is not None:
             raise ValueError("the puzzle must not be sent before the game starts")
+        return self
+
+    @model_validator(mode="after")
+    def only_finished_games_earn(self) -> Self:
+        if self.xp and self.status != "finished":
+            raise ValueError("only a finished game earns XP")
         return self
 
     @model_validator(mode="after")
@@ -240,6 +249,14 @@ class Finished(ContractModel):
     type: Literal["finished"] = "finished"
     status: Literal["finished", "abandoned"]
     results: list[PlayerResult] = Field(max_length=2)
+    xp: XpGain | None
+    """What the receiver earned, never what the other did. Null if nothing."""
+
+    @model_validator(mode="after")
+    def only_finished_games_earn(self) -> Self:
+        if self.xp and self.status != "finished":
+            raise ValueError("only a finished game earns XP")
+        return self
 
 
 class RematchRequested(ContractModel):

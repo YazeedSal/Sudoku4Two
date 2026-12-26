@@ -55,6 +55,11 @@ heartbeat is uvicorn's (`--ws-ping-interval`, 20 s by default). In production al
 `--ws-max-size 4096` to uvicorn: the server refuses messages over 1024 characters, but only after
 receiving them.
 
+## Friends and leaderboards
+
+Server side only so far (`api/app/social/`), described in `contract/README.md`. Online status
+depends on the single server process, like the live games.
+
 ## Rules
 
 - The server decides what is correct. The solution never goes to the browser, and times or XP sent by it are never trusted.

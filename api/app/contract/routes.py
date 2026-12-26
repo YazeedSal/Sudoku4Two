@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Path, Query
 
-from app.contract import auth, rest, stats
+from app.contract import auth, rest, social, stats
 from app.contract.common import Id, JoinCode
 
 router = APIRouter(prefix="/api")
@@ -144,4 +144,133 @@ def reset_password(body: auth.ResetPasswordRequest) -> auth.Done:
 
 @router.post("/auth/delete", operation_id="deleteAccount", responses=_errors(403, 429))
 def delete_account(body: auth.DeleteAccountRequest) -> auth.Done:
+    raise NotImplementedError
+
+
+# --- Friends, invites and leaderboard --------------------------------------
+
+PublicId = Annotated[Id, Path()]
+InviteId = Annotated[Id, Path()]
+
+
+@router.get("/social", operation_id="getSocial", responses=_errors(403))
+def get_social() -> social.SocialOverview:
+    raise NotImplementedError
+
+
+@router.get("/social/blocks", operation_id="listBlocked", responses=_errors(403))
+def list_blocked() -> social.BlockList:
+    raise NotImplementedError
+
+
+@router.get("/social/settings", operation_id="getSocialSettings", responses=_errors(403))
+def get_social_settings() -> social.SocialSettings:
+    raise NotImplementedError
+
+
+@router.patch("/social/settings", operation_id="changeSocialSettings", responses=_errors(403))
+def change_social_settings(body: social.ChangeSocialSettingsRequest) -> social.SocialSettings:
+    raise NotImplementedError
+
+
+@router.post("/social/invite-code", operation_id="renewInviteCode", responses=_errors(403, 429))
+def renew_invite_code() -> social.SocialSettings:
+    raise NotImplementedError
+
+
+@router.post(
+    "/social/requests", operation_id="sendFriendRequest", responses=_errors(403, 404, 409, 429)
+)
+def send_friend_request(body: social.SendFriendRequest) -> social.FriendRequestResult:
+    raise NotImplementedError
+
+
+@router.post(
+    "/social/requests/by-code",
+    operation_id="sendFriendRequestByCode",
+    responses=_errors(403, 404, 409, 429),
+)
+def send_friend_request_by_code(
+    body: social.SendFriendRequestByCode,
+) -> social.FriendRequestResult:
+    raise NotImplementedError
+
+
+@router.post(
+    "/social/requests/{public_id}/accept",
+    operation_id="acceptFriendRequest",
+    responses=_errors(403, 404, 409),
+)
+def accept_friend_request(public_id: PublicId) -> social.FriendRequestResult:
+    raise NotImplementedError
+
+
+@router.post(
+    "/social/requests/{public_id}/decline",
+    operation_id="declineFriendRequest",
+    responses=_errors(403, 404),
+)
+def decline_friend_request(public_id: PublicId) -> auth.Done:
+    raise NotImplementedError
+
+
+@router.post(
+    "/social/requests/{public_id}/cancel",
+    operation_id="cancelFriendRequest",
+    responses=_errors(403, 404),
+)
+def cancel_friend_request(public_id: PublicId) -> auth.Done:
+    raise NotImplementedError
+
+
+@router.post(
+    "/social/friends/{public_id}/remove", operation_id="removeFriend", responses=_errors(403, 404)
+)
+def remove_friend(public_id: PublicId) -> auth.Done:
+    raise NotImplementedError
+
+
+@router.post(
+    "/social/blocks/{public_id}", operation_id="blockPlayer", responses=_errors(403, 404, 409)
+)
+def block_player(public_id: PublicId) -> auth.Done:
+    raise NotImplementedError
+
+
+@router.post(
+    "/social/blocks/{public_id}/unblock",
+    operation_id="unblockPlayer",
+    responses=_errors(403, 404),
+)
+def unblock_player(public_id: PublicId) -> auth.Done:
+    raise NotImplementedError
+
+
+@router.post(
+    "/social/invites", operation_id="sendRoomInvite", responses=_errors(403, 404, 409, 429)
+)
+def send_room_invite(body: social.SendRoomInviteRequest) -> auth.Done:
+    raise NotImplementedError
+
+
+@router.post(
+    "/social/invites/{invite_id}/accept",
+    operation_id="acceptRoomInvite",
+    responses=_errors(403, 404),
+)
+def accept_room_invite(invite_id: InviteId) -> social.RoomInviteTarget:
+    raise NotImplementedError
+
+
+@router.post(
+    "/social/invites/{invite_id}/dismiss",
+    operation_id="dismissRoomInvite",
+    responses=_errors(403, 404),
+)
+def dismiss_room_invite(invite_id: InviteId) -> auth.Done:
+    raise NotImplementedError
+
+
+@router.get("/leaderboard", operation_id="getLeaderboard", responses=_errors(403, 429))
+def get_leaderboard(query: Annotated[social.LeaderboardQuery, Query()]) -> social.Leaderboard:
     raise NotImplementedError

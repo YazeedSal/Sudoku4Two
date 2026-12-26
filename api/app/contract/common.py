@@ -187,6 +187,9 @@ type ErrorCode = (
         "already_signed_in",
         "invalid_credentials",
         "invalid_token",
+        "own_account",
+        "blocked_by_you",
+        "limit_reached",
     ]
     | MoveRejectReason
 )

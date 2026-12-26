@@ -9,12 +9,17 @@ from app.db import get_session
 from app.errors import ApiError
 from app.identity.models import User
 from app.identity.sessions import find_user, request_token
+from app.social import presence
 
 Database = Annotated[AsyncSession, Depends(get_session)]
 
 
 async def optional_user(request: Request, db: Database) -> User | None:
-    return await find_user(db, request_token(request))
+    user = await find_user(db, request_token(request))
+    # Guests have no friends who could see them online.
+    if user is not None and not user.is_guest:
+        await presence.touch(db, user.id)
+    return user
 
 
 OptionalUser = Annotated[User | None, Depends(optional_user)]

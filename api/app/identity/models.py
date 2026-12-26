@@ -10,6 +10,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -30,6 +31,10 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(String(254))
     password_hash: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        default=uuid.uuid4, server_default=text("gen_random_uuid()"), unique=True
+    )
+    """How other players refer to this one. The id above is told to nobody else."""
 
     __table_args__ = (
         CheckConstraint(

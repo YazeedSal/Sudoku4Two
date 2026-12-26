@@ -18,11 +18,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.contract.xp import XpGain, XpPart
 from app.game.models import SoloGameRow
 from app.xp import rules
-from app.xp.models import PlayerXp, XpAward
+from app.xp.models import PlayerXp, WeeklyXp, XpAward
 
 SOLO = "solo"
-# Kinds whose awards are finished games, which keep a streak going. Add race and co-op here.
-GAME_KINDS = (SOLO,)
+# Kinds whose awards are finished games, which keep a streak going.
+GAME_KINDS = (SOLO, "race", "coop")
 
 
 async def _locked_total(db: AsyncSession, user_id: uuid.UUID) -> PlayerXp:
@@ -33,6 +33,12 @@ async def _locked_total(db: AsyncSession, user_id: uuid.UUID) -> PlayerXp:
         .with_for_update()
         .execution_options(populate_existing=True)
     )
+
+
+async def lock_totals(db: AsyncSession, user_ids: Sequence[uuid.UUID]) -> None:
+    """Locks these players' totals until the transaction ends. Give the ids in order."""
+    for user_id in user_ids:
+        await _locked_total(db, user_id)
 
 
 async def find_award(
@@ -73,6 +79,13 @@ async def award(
             parts=[asdict(part) for part in parts],
             total_after=total.total,
             earned_at=earned_at,
+        )
+    )
+    weekly = insert(WeeklyXp).values(week=rules.week_of(earned_at), user_id=user_id, total=amount)
+    await db.execute(
+        weekly.on_conflict_do_update(
+            index_elements=[WeeklyXp.week, WeeklyXp.user_id],
+            set_={"total": WeeklyXp.total + weekly.excluded.total},
         )
     )
     await db.flush()

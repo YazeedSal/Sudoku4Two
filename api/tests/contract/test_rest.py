@@ -82,6 +82,9 @@ VALID = [
             "games_failed": 0,
             "games_abandoned": 0,
             "play_time_ms": 0,
+            "races_won": 0,
+            "races_lost": 0,
+            "coop_solved": 0,
         },
     ),
     (
@@ -90,6 +93,8 @@ VALID = [
             "items": [
                 {
                     "game_id": "g1",
+                    "kind": "solo",
+                    "outcome": None,
                     "level_id": "l1",
                     "number": 1,
                     "difficulty": "easy",

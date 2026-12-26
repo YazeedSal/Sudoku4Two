@@ -20,6 +20,7 @@ from app.live.routes import router as room_router
 from app.live.service import live
 from app.live.socket import router as live_router
 from app.origin import OriginCheckMiddleware
+from app.social.routes import router as social_router
 from app.xp.routes import router as xp_router
 
 
@@ -43,6 +44,7 @@ app.include_router(identity_router)
 app.include_router(game_router)
 app.include_router(xp_router)
 app.include_router(room_router)
+app.include_router(social_router)
 app.include_router(live_router)
 
 

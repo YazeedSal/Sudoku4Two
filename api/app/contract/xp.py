@@ -10,8 +10,20 @@ type PlayerLevel = Annotated[int, Field(strict=True, ge=1)]
 
 
 class XpPart(ContractModel):
-    kind: Literal["solved", "repeat", "no_mistakes", "speed"]
-    """repeat replaces solved for a level that was solved before."""
+    kind: Literal[
+        "solved",
+        "repeat",
+        "no_mistakes",
+        "speed",
+        "won",
+        "raced",
+        "forfeit",
+        "coop",
+        "same_partner",
+    ]
+    """repeat replaces the rest for a puzzle completed before. Races: solved and won, raced
+    (lost) or forfeit (won because the other stopped). coop: a shared grid. same_partner
+    replaces the rest after many games with one person in a day."""
     xp: Count
 
 

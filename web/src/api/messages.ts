@@ -28,6 +28,9 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   given_cell: 'That digit is part of the puzzle and cannot be changed.',
   cell_filled: 'That cell already has a digit.',
   move_id_reused: BROKEN,
+  own_account: 'That is your own account.',
+  blocked_by_you: 'You have blocked this player. Unblock them first.',
+  limit_reached: 'There is no room for more. Remove some first.',
 }
 
 function wait(seconds: number): string {
