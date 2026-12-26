@@ -5,6 +5,7 @@
   width: min(100%, 36rem);
   margin: 0 auto;
   padding: var(--space-1) var(--space-2) 0;
+  position: relative;
 }
 
 /* As wide as the board and the controls beside it, so that their edges line up. */
@@ -25,7 +26,7 @@
 }
 
 /* "4Two" sits on a tilted tile, as if placed by the second player. */
-.wordmark span {
+.wordmark-tile {
   display: inline-block;
   margin-left: 0.15em;
   padding: 0 0.3em;
@@ -34,15 +35,42 @@
   transform: rotate(-4deg);
 }
 
-.site-header nav {
+.menu-button {
   display: flex;
+  align-items: center;
   gap: var(--space-1);
+  min-height: 2.75rem;
+  font-weight: 700;
 }
 
-.site-header nav a,
+/* The list lies over the page, so it takes no room from a board. */
+.menu {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: var(--space-2);
+  width: min(15rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 4.5rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-1);
+  text-align: left;
+  border: 1px solid var(--color-key-edge);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+}
+
+.menu-open {
+  display: block;
+}
+
+.menu a,
 .account-link {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: 2.75rem;
   min-width: 0;
   padding: 0 var(--space-2);
@@ -110,10 +138,18 @@ main:focus {
   .site {
     display: grid;
     grid-template-columns: 4.25rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     align-items: start;
   }
 
+  /* The banner of a live game goes above the page, not into the header's column. */
+  .site > .app,
+  .site > .live-banner {
+    grid-column: 2;
+  }
+
   .site-header {
+    grid-row: 1 / span 2;
     position: sticky;
     top: 0;
     flex-direction: column;
@@ -128,18 +164,21 @@ main:focus {
     font-size: var(--text-s);
   }
 
-  .wordmark span {
+  .wordmark-tile {
     display: block;
     margin: 0 auto;
     width: fit-content;
     font-size: var(--text-l);
   }
 
-  .site-header nav {
-    flex-direction: column;
+  .menu {
+    top: var(--space-2);
+    right: auto;
+    left: 100%;
+    max-height: calc(100dvh - 1rem);
   }
 
-  .site-header nav a,
+  .menu-button,
   .account-link {
     justify-content: center;
     min-width: 0;
@@ -154,7 +193,7 @@ main:focus {
 }
 
 /* The narrowest phones: leave more of the line to the player's name. */
-@media (max-width: 22rem) {
+@media (max-width: 25rem) {
   .site-header {
     gap: var(--space-1);
   }
@@ -163,23 +202,25 @@ main:focus {
     font-size: var(--text-m);
   }
 
-  .site-header nav a,
+  .menu-button,
+  .invite-chip > button,
   .account-link {
     padding: 0 var(--space-1);
-  }
-
-  .site-header nav {
-    gap: 0;
+    font-size: var(--text-s);
   }
 
   .account-link {
-    min-width: 3rem;
+    min-width: 3.25rem;
   }
 }
 
-/* "together" alone is shown where there is no room for the whole name. */
-@media (max-width: 34rem), (orientation: landscape) and (max-height: 34rem) {
-  .nav-long {
+/* A game's way back and an invitation in the header: the name of the site makes room. */
+@media (max-width: 30rem) and (orientation: portrait) {
+  .has-board .site-header:has(.live-chip, .invite-chip) .wordmark {
+    font-size: var(--text-m);
+  }
+
+  .has-board .site-header:has(.live-chip, .invite-chip) .wordmark-first {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -187,14 +228,66 @@ main:focus {
     clip-path: inset(50%);
   }
 
-  .nav-together {
-    text-transform: capitalize;
+  .site-header:has(.live-chip, .invite-chip) .account-link {
+    min-width: 3rem;
+  }
+
+  .has-board .site-header:has(.live-chip, .invite-chip) {
+    gap: var(--space-1);
+  }
+
+  /* The chip beside the menu says it already. */
+  .site-header:has(.invite-chip) .menu-button .count {
+    display: none;
   }
 }
 
-/* Five things do not fit on phones held upright. Practice stays on the home and levels pages. */
-@media (max-width: 30rem) and (orientation: portrait) {
-  .site-header nav a.nav-practice {
+@media (orientation: landscape) and (max-height: 34rem) {
+  .site-header .live-chip {
+    font-size: var(--text-s);
+    line-height: 1.2;
+  }
+}
+
+/* Wide enough for seven entries in a row. */
+@media (min-width: 72rem) and (min-height: 34.01rem) {
+  .site-header {
+    width: min(100%, 70rem);
+  }
+
+  .menu-button {
     display: none;
+  }
+
+  .menu {
+    display: flex;
+    position: static;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    gap: var(--space-1);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .invite-popup {
+    right: var(--space-2);
+  }
+}
+
+/* In the narrow column of a phone on its side, a number goes under its word. */
+@media (orientation: landscape) and (max-height: 34rem) {
+  .site-header .menu-button,
+  .site-header .invite-chip > button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    width: 4rem;
+    max-width: 4rem;
+    min-width: 0;
+    padding: var(--space-1) 0;
+    font-size: var(--text-s);
   }
 }

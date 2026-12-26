@@ -28,12 +28,17 @@ interface Options {
   isWrong?: IsWrong
   /** False once the game is over: no more moves. */
   active: boolean
+  /** Where one board follows another: undo and redo never reach back past a change of this. */
+  boardId?: unknown
 }
 
-/** Notes mode and undo history. Both start empty; remount (by key) for a new game. */
-export function useMoveInput({ board, selected, send, restore, shared, isWrong, active }: Options) {
+/** Notes mode and undo history. Both start empty; remount (by key) or change `boardId`. */
+export function useMoveInput(options: Options) {
+  const { board, selected, send, restore, shared, isWrong, active, boardId } = options
   const [notesMode, setNotesMode] = useState(false)
-  const [history, setHistory] = useState(emptyHistory)
+  const [kept, setKept] = useState({ boardId, history: emptyHistory })
+  const history = kept.boardId === boardId ? kept.history : emptyHistory
+  const setHistory = (next: typeof emptyHistory) => setKept({ boardId, history: next })
 
   function play(action: MoveAction) {
     if (!active || applyAction(board, action) === board) return

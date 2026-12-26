@@ -19,6 +19,9 @@ import type {
   XpGain,
 } from '../contract/rest'
 import * as ledgers from './ledger'
+import { createLine, newMoveId, type Connection, type Halt, type Task } from './line'
+
+export { RETRY_MS, SLOW_AFTER_MS, type Connection, type Halt } from './line'
 
 export interface Transport {
   move(id: MoveId, action: MoveAction): Promise<SoloMoveResponse>
@@ -39,16 +42,8 @@ export const restTransport = (gameId: string): Transport => {
 
 /** More unsent steps than this are refused: the player has to wait for the connection. */
 export const MAX_PENDING = 200
-/** A request unanswered for this long is mentioned. */
-export const SLOW_AFTER_MS = 4_000
-/** Waits between tries; the last one repeats. */
-export const RETRY_MS = [1_000, 2_000, 4_000, 8_000, 15_000]
 /** The server counts at most this long between two requests, so the screen does too. */
 export const IDLE_CAP_MS = 5 * 60_000
-
-export type Connection = 'ok' | 'slow' | 'retrying'
-/** Why nothing is being sent any more, until `retryNow`. */
-export type Halt = 'signed-out' | 'not-found' | 'refused'
 
 /** The server's time and when it said so, from which the screen counts on. */
 export interface Timer {
@@ -78,20 +73,12 @@ export interface Snapshot {
   halted: Halt | null
 }
 
-export const uuid = () =>
-  typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : // Pages served without HTTPS have no randomUUID.
-      Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
-        b.toString(16).padStart(2, '0'),
-      ).join('')
-
 type Job = 'move' | 'pause' | 'resume' | 'get'
 
 export function createSoloSync(
   game: SoloGame,
   transport: Transport = restTransport(game.game_id),
-  newId: () => MoveId = uuid,
+  newId: () => MoveId = newMoveId,
 ) {
   let ledger = ledgers.createLedger(game.board, game.seq)
   let status = game.status
@@ -107,15 +94,17 @@ export function createSoloSync(
     at: Date.now(),
     running: game.status === 'active' && !game.paused,
   }
-  let connection: Connection = 'ok'
-  let halted: Halt | null = null
-
-  let busy = false
-  let disposed = false
   let needsReload = false
   let wantSync = false
-  let tries = 0
-  let waiting: ReturnType<typeof setTimeout> | undefined
+  const line = createLine({
+    next: nextTask,
+    changed: () => changed(),
+    resumed() {
+      wantSync = true
+      setTime(timer.elapsedMs)
+      changed()
+    },
+  })
   const listeners = new Set<() => void>()
 
   function makeSnapshot(): Snapshot {
@@ -129,8 +118,8 @@ export function createSoloSync(
       timer,
       pending: ledger.pending.length,
       full: ledger.pending.length >= MAX_PENDING,
-      connection,
-      halted,
+      connection: line.connection(),
+      halted: line.halted(),
     }
   }
   let snapshot = makeSnapshot()
@@ -145,7 +134,7 @@ export function createSoloSync(
     timer = {
       elapsedMs: result?.duration_ms ?? elapsedMs,
       at: Date.now(),
-      running: status === 'active' && !paused && !halted,
+      running: status === 'active' && !paused && !line.halted(),
     }
   }
 
@@ -231,83 +220,47 @@ export function createSoloSync(
           return
         }
     }
-    connection = 'retrying'
-    const after = error instanceof ApiError ? error.retryAfter : null
-    const delay = after !== null ? after * 1000 : RETRY_MS[Math.min(tries, RETRY_MS.length - 1)]
-    tries += 1
-    waiting = setTimeout(() => {
-      waiting = undefined
-      void pump()
-    }, delay)
+    line.retry(error)
   }
 
   function halt(why: Halt) {
-    halted = why
+    line.halt(why)
     timer = { elapsedMs: timeOn(timer, Date.now()), at: Date.now(), running: false }
   }
 
-  async function pump() {
-    if (busy || disposed || halted || waiting !== undefined) return
+  function nextTask(): Task | null {
     const job = nextJob()
     // An undo can turn out to need no move at all.
     if (ledger.pending.length !== snapshot.pending) changed()
-    if (disposed || !job) return
-    busy = true
+    if (!job) return null
     const head = job === 'move' ? (ledger.pending[0] as ledgers.PendingMove) : null
     const asked = intent
-    const slow = setTimeout(() => {
-      if (connection === 'ok') {
-        connection = 'slow'
-        changed()
-      }
-    }, SLOW_AFTER_MS)
-    try {
-      if (head) {
-        const answer = await transport.move(head.id, head.action)
-        if (disposed) return
-        takeAnswer(answer)
-      } else {
-        const next = await transport[job as 'get' | 'pause' | 'resume']()
-        if (disposed) return
-        if (job === 'get') {
-          needsReload = false
-          wantSync = false
+    return {
+      async run() {
+        if (head) {
+          const answer = await transport.move(head.id, head.action)
+          return () => takeAnswer(answer)
         }
-        takeGame(next, asked)
-      }
-      connection = 'ok'
-      tries = 0
-    } catch (error) {
-      if (disposed) return
-      failed(error, job, head?.id ?? null)
-    } finally {
-      clearTimeout(slow)
-      busy = false
+        const next = await transport[job as 'get' | 'pause' | 'resume']()
+        return () => {
+          if (job === 'get') {
+            needsReload = false
+            wantSync = false
+          }
+          takeGame(next, asked)
+        }
+      },
+      failed: (error) => failed(error, job, head?.id ?? null),
     }
-    changed()
-    void pump()
   }
 
   function queue(entry: ledgers.Pending): boolean {
-    if (disposed || halted || status !== 'active' || paused) return false
+    if (line.disposed() || line.halted() || status !== 'active' || paused) return false
     if (ledger.pending.length >= MAX_PENDING) return false
     ledger = ledgers.push(ledger, entry)
     changed()
-    void pump()
+    void line.pump()
     return true
-  }
-
-  function retryNow() {
-    if (disposed) return
-    clearTimeout(waiting)
-    waiting = undefined
-    if (halted) {
-      halted = null
-      wantSync = true
-      setTime(timer.elapsedMs)
-      changed()
-    }
-    void pump()
   }
 
   return {
@@ -324,22 +277,22 @@ export function createSoloSync(
     restore: (targets: Targets) => queue({ targets }),
     isWrong: (cell: number, digit: number) => ledgers.isKnownWrong(ledger, cell, digit),
     setPaused(next: boolean) {
-      if (disposed || status !== 'active' || next === paused) return
-      timer = { elapsedMs: timeOn(timer, Date.now()), at: Date.now(), running: !next && !halted }
+      if (line.disposed() || status !== 'active' || next === paused) return
+      const running = !next && !line.halted()
+      timer = { elapsedMs: timeOn(timer, Date.now()), at: Date.now(), running }
       paused = next
       intent += 1
       changed()
-      void pump()
+      void line.pump()
     },
     /** Asks for the game again: it keeps the time counting and finds changes made elsewhere. */
     refresh() {
       wantSync = true
-      void pump()
+      void line.pump()
     },
-    retryNow,
+    retryNow: line.retryNow,
     dispose() {
-      disposed = true
-      clearTimeout(waiting)
+      line.dispose()
       listeners.clear()
     },
   }

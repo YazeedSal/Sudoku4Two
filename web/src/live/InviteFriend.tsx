@@ -1,9 +1,7 @@
 import type { Id } from '../contract/rest'
+import { InviteFriends } from '../social/InviteFriends'
 
-/**
- * The place for "Invite a friend" in the waiting room, shown while a seat is free. The
- * friends work fills it: `sendRoomInvite` takes this game's id.
- */
-export function InviteFriend(_props: { gameId: Id }) {
-  return null
+/** "Invite a friend" in the waiting room, shown while a seat is free. */
+export function InviteFriend({ gameId }: { gameId: Id }) {
+  return <InviteFriends gameId={gameId} />
 }
