@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { safePath, withNext } from '../safePath'
 import { useSession } from '../session/context'
+import { InviteAnnouncer, InviteBanner, InviteChip } from '../social/InviteNotice'
+import { Navigation } from './Navigation'
 import './layout.css'
 
 function AccountLink() {
@@ -51,15 +53,15 @@ export function Layout() {
         <Link to="/" className="wordmark">
           Sudoku<span>4Two</span>
         </Link>
-        <nav aria-label="Main">
-          <NavLink to="/levels">Levels</NavLink>
-          <NavLink to="/practice" className="nav-practice">Practice</NavLink>
-        </nav>
+        <Navigation />
+        <InviteChip />
         <AccountLink />
       </header>
       <main className="app" id="content" tabIndex={-1}>
+        <InviteBanner />
         <Outlet />
       </main>
+      <InviteAnnouncer />
     </div>
   )
 }

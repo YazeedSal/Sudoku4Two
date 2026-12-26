@@ -5,6 +5,7 @@
   width: min(100%, 36rem);
   margin: 0 auto;
   padding: var(--space-1) var(--space-2) 0;
+  position: relative;
 }
 
 /* As wide as the board and the controls beside it, so that their edges line up. */
@@ -34,15 +35,42 @@
   transform: rotate(-4deg);
 }
 
-.site-header nav {
+.menu-button {
   display: flex;
+  align-items: center;
   gap: var(--space-1);
+  min-height: 2.75rem;
+  font-weight: 700;
 }
 
-.site-header nav a,
+/* The list lies over the page, so it takes no room from a board. */
+.menu {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: var(--space-2);
+  width: min(15rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 4.5rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-1);
+  text-align: left;
+  border: 1px solid var(--color-key-edge);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+}
+
+.menu-open {
+  display: block;
+}
+
+.menu a,
 .account-link {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: 2.75rem;
   min-width: 0;
   padding: 0 var(--space-2);
@@ -134,11 +162,14 @@ main:focus {
     font-size: var(--text-l);
   }
 
-  .site-header nav {
-    flex-direction: column;
+  .menu {
+    top: var(--space-2);
+    right: auto;
+    left: 100%;
+    max-height: calc(100dvh - 1rem);
   }
 
-  .site-header nav a,
+  .menu-button,
   .account-link {
     justify-content: center;
     min-width: 0;
@@ -162,15 +193,37 @@ main:focus {
     font-size: var(--text-m);
   }
 
-  .site-header nav a,
+  .menu-button,
+  .invite-chip > button,
   .account-link {
     padding: 0 var(--space-1);
   }
 }
 
-/* Four things do not fit on the narrowest phones. Practice stays on the home and levels pages. */
-@media (max-width: 22rem) and (orientation: portrait) {
-  .site-header nav a.nav-practice {
+/* Wide enough for seven entries in a row. */
+@media (min-width: 72rem) and (min-height: 34.01rem) {
+  .site-header {
+    width: min(100%, 70rem);
+  }
+
+  .menu-button {
     display: none;
+  }
+
+  .menu {
+    display: flex;
+    position: static;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    gap: var(--space-1);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .invite-popup {
+    right: var(--space-2);
   }
 }

@@ -11,8 +11,13 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { SignInPage } from './pages/SignInPage'
 import { SignUpPage } from './pages/SignUpPage'
+import { LeaderboardPage } from './leaderboard/LeaderboardPage'
 import { PracticePage } from './practice/PracticePage'
+import { ProfilePage } from './profile/ProfilePage'
 import { SessionProvider } from './session/SessionProvider'
+import { AddFriendPage } from './social/AddFriendPage'
+import { FriendsPage } from './social/FriendsPage'
+import { SocialProvider } from './social/SocialProvider'
 import './pages/pages.css'
 
 function Practice() {
@@ -23,23 +28,29 @@ function Practice() {
 export default function App() {
   return (
     <SessionProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<HomePage />} />
-            <Route path="practice" element={<Practice />} />
-            <Route path="levels" element={<LevelsPage />} />
-            <Route path="levels/:difficulty" element={<DifficultyPage />} />
-            <Route path="play/:gameId" element={<PlayPage />} />
-            <Route path="sign-in" element={<SignInPage />} />
-            <Route path="sign-up" element={<SignUpPage />} />
-            <Route path="forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="reset-password" element={<ResetPasswordPage />} />
-            <Route path="account" element={<AccountPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <SocialProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<HomePage />} />
+              <Route path="practice" element={<Practice />} />
+              <Route path="levels" element={<LevelsPage />} />
+              <Route path="levels/:difficulty" element={<DifficultyPage />} />
+              <Route path="play/:gameId" element={<PlayPage />} />
+              <Route path="sign-in" element={<SignInPage />} />
+              <Route path="sign-up" element={<SignUpPage />} />
+              <Route path="forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="reset-password" element={<ResetPasswordPage />} />
+              <Route path="account" element={<AccountPage />} />
+              <Route path="friends" element={<FriendsPage />} />
+              <Route path="friends/add/:code" element={<AddFriendPage />} />
+              <Route path="leaderboard" element={<LeaderboardPage />} />
+              <Route path="profile" element={<ProfilePage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+  </BrowserRouter>
+      </SocialProvider>
     </SessionProvider>
   )
 }

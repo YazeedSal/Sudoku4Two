@@ -49,6 +49,11 @@ export function AccountPage() {
           </div>
         </>
       )}
+      {session.status === 'signed-in' && (
+        <div className="links">
+          <Link to="/profile">Your profile and statistics</Link>
+        </div>
+      )}
       {session.status === 'signed-in' &&
         (session.user.is_guest ? (
           <Guest key={session.user.user_id} user={session.user} onLeft={setLeft} />
