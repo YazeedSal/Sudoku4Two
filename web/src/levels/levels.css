@@ -1,0 +1,149 @@
+.levels .page {
+  width: min(100%, 34rem);
+}
+
+.difficulties,
+.level-grid {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.difficulties {
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.difficulties a {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-key-edge);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.difficulties strong {
+  font-size: var(--text-l);
+}
+
+.steps {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.step {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--color-accent);
+  border-radius: 3px;
+}
+
+.step-on {
+  background: var(--color-accent);
+}
+
+.switcher {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.switcher a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  border-radius: var(--radius-m);
+  font-size: var(--text-s);
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.switcher a[aria-current='page'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.level-grid {
+  grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 4rem;
+}
+
+.level-number {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.level-state {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 1rem;
+  font-size: var(--text-s);
+  font-weight: 700;
+  color: var(--color-ink-soft);
+}
+
+.level-done {
+  background: var(--color-peer);
+}
+
+.level-open {
+  border-color: var(--color-accent);
+  background: var(--color-selected);
+}
+
+.level-open .level-state {
+  color: var(--color-ink);
+}
+
+.tick {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pager a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.pager > :last-child {
+  justify-content: flex-end;
+}
+
+.levels button.primary {
+  min-height: 2.75rem;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 800;
+}

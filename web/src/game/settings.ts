@@ -3,7 +3,7 @@ import { useState } from 'react'
 const KEY = 'sudoku4two.showMistakes'
 
 // Storage can be missing or refuse access (private windows, blocked cookies).
-function load(): boolean {
+export function storedShowMistakes(): boolean {
   try {
     return localStorage.getItem(KEY) !== 'false'
   } catch {
@@ -20,7 +20,7 @@ function save(value: boolean) {
 }
 
 export function useShowMistakes(): [boolean, (value: boolean) => void] {
-  const [value, setValue] = useState(load)
+  const [value, setValue] = useState(storedShowMistakes)
   return [
     value,
     (next) => {

@@ -42,7 +42,7 @@ export function digitAction(cell: CellIndex, digit: Digit, notesMode: boolean): 
   return { kind: notesMode ? 'toggle_note' : 'set', cell, digit }
 }
 
-interface CellValues {
+export interface CellValues {
   digit: number
   notes: number
 }
@@ -77,8 +77,26 @@ export function record(history: History, board: BoardState, action: MoveAction):
   return { undo: step.length ? [...history.undo, step] : history.undo, redo: [] }
 }
 
+/** The values some cells are to have again: what an undo or a redo asks for. */
+export type Targets = ReadonlyMap<CellIndex, CellValues>
+
+/** Whether the server has said that this digit is wrong in this cell. */
+export type IsWrong = (cell: CellIndex, digit: number) => boolean
+
+const nothingKnown: IsWrong = () => false
+
+/** A digit known to be wrong is never put back: its cell is emptied instead. */
+export function safeTargets(targets: Targets, isWrong: IsWrong): Targets {
+  return new Map(
+    [...targets].map(([cell, values]) => [
+      cell,
+      values.digit !== 0 && isWrong(cell, values.digit) ? { digit: 0, notes: 0 } : values,
+    ]),
+  )
+}
+
 /** The moves that give the listed cells these values and leave every other cell as it is. */
-function movesTo(board: BoardState, targets: Map<CellIndex, CellValues>): MoveAction[] {
+export function movesTo(board: BoardState, targets: Targets): MoveAction[] {
   const actions: MoveAction[] = []
   let current = board
   const play = (action: MoveAction) => {
@@ -103,22 +121,30 @@ function movesTo(board: BoardState, targets: Map<CellIndex, CellValues>): MoveAc
   return actions
 }
 
-function travel(history: History, board: BoardState, direction: 'undo' | 'redo') {
+function travel(
+  history: History,
+  board: BoardState,
+  direction: 'undo' | 'redo',
+  isWrong: IsWrong,
+) {
   const other = direction === 'undo' ? 'redo' : 'undo'
   const side = direction === 'undo' ? 'before' : 'after'
   const stack = [...history[direction]]
 
   let step: Step | undefined
   while ((step = stack.pop())) {
-    const actions = movesTo(board, new Map(step.map((change) => [change.cell, change[side]])))
+    const targets: Targets = new Map(step.map((change) => [change.cell, change[side]]))
+    const actions = movesTo(board, safeTargets(targets, isWrong))
     if (actions.length === 0) continue
     // Taking away a wrong digit is one way: redoing it would be a second mistake.
     const removesWrong = step.some(({ cell }) => board.wrong_cells.includes(cell))
     const opposite = removesWrong ? history[other] : [...history[other], step]
-    return { history: { ...history, [direction]: stack, [other]: opposite }, actions }
+    return { history: { ...history, [direction]: stack, [other]: opposite }, actions, targets }
   }
-  return { history: { ...history, [direction]: stack }, actions: [] }
+  return { history: { ...history, [direction]: stack }, actions: [], targets: null }
 }
 
-export const undo = (history: History, board: BoardState) => travel(history, board, 'undo')
-export const redo = (history: History, board: BoardState) => travel(history, board, 'redo')
+export const undo = (history: History, board: BoardState, isWrong = nothingKnown) =>
+  travel(history, board, 'undo', isWrong)
+export const redo = (history: History, board: BoardState, isWrong = nothingKnown) =>
+  travel(history, board, 'redo', isWrong)

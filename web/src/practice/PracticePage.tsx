@@ -7,7 +7,8 @@ import { useMoveInput } from '../board/useMoveInput'
 import type { CellIndex } from '../contract/rest'
 import { applyMove, isFullButWrong, MISTAKE_LIMIT, startGame, type Game } from './game'
 import { SAMPLES, type SamplePuzzle } from './samples'
-import { useShowMistakes } from './settings'
+import { MistakeCounter } from '../game/MistakeCounter'
+import { useShowMistakes } from '../game/settings'
 import './practice.css'
 
 function message(game: Game): string {
@@ -49,20 +50,7 @@ function Play({ sample, showMistakes, onShowMistakes, onRestart, takeFocus }: Pl
 
   return (
     <div className="play" ref={area}>
-      <p className="counter">
-        {game.showMistakes ? (
-          <>
-            Mistakes <strong>{game.mistakes}</strong> of {MISTAKE_LIMIT}
-            <span className="pips" aria-hidden="true">
-              {Array.from({ length: MISTAKE_LIMIT }, (_, i) => (
-                <span key={i} className={i < game.mistakes ? 'pip pip-used' : 'pip'} />
-              ))}
-            </span>
-          </>
-        ) : (
-          'Mistakes are hidden'
-        )}
-      </p>
+      <MistakeCounter mistakes={game.showMistakes ? game.mistakes : null} limit={MISTAKE_LIMIT} />
       <div className="play-board">
         <Board board={game.board} selected={selected} onSelect={setSelected} />
       </div>

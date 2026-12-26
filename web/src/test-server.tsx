@@ -40,7 +40,10 @@ export const fail = (
 export const SIGNED_OUT = fail(401, 'unauthorized')
 
 /** `'offline'` never reaches the server. A function can answer later, or differently. */
-type Answer = Reply | 'offline' | (() => Reply | 'offline' | Promise<Reply | 'offline'>)
+type Answer =
+  | Reply
+  | 'offline'
+  | ((body: unknown) => Reply | 'offline' | Promise<Reply | 'offline'>)
 
 export interface Sent {
   call: string
@@ -52,10 +55,11 @@ export function stubServer(routes: Record<string, Answer>) {
   const sent: Sent[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const call = `${init.method} ${url}`
-    sent.push({ call, body: init.body ? JSON.parse(String(init.body)) : undefined })
+    const body = init.body ? JSON.parse(String(init.body)) : undefined
+    sent.push({ call, body })
     let answer = routes[call]
     if (!answer) throw new Error(`Unexpected request: ${call}`)
-    if (typeof answer === 'function') answer = await answer()
+    if (typeof answer === 'function') answer = await answer(body)
     if (answer === 'offline') throw new TypeError('Failed to fetch')
     return new Response(JSON.stringify(answer.body), {
       status: answer.status,

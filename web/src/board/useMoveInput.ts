@@ -1,32 +1,51 @@
 import { useState } from 'react'
 import type { BoardState, CellIndex, Digit, MoveAction } from '../contract/rest'
-import { applyAction, digitAction, emptyHistory, record, redo, undo } from './moves'
+import {
+  applyAction,
+  digitAction,
+  emptyHistory,
+  record,
+  redo,
+  undo,
+  type IsWrong,
+  type Targets,
+} from './moves'
 
 interface Options {
   board: BoardState
   selected: CellIndex | null
   /** Receives every move, in order. Must apply them one after another. */
-  send: (action: MoveAction) => void
+  send: (action: MoveAction) => boolean | void
+  /**
+   * Takes an undo or redo as a whole, instead of its moves one by one. For a game that only
+   * learns later whether a digit is wrong. Like `send`, false means it was not taken.
+   */
+  restore?: (targets: Targets) => boolean
+  /** Digits already known to be wrong, which undo and redo leave out. */
+  isWrong?: IsWrong
   /** False once the game is over: no more moves. */
   active: boolean
 }
 
 /** Notes mode and undo history. Both start empty; remount (by key) for a new game. */
-export function useMoveInput({ board, selected, send, active }: Options) {
+export function useMoveInput({ board, selected, send, restore, isWrong, active }: Options) {
   const [notesMode, setNotesMode] = useState(false)
   const [history, setHistory] = useState(emptyHistory)
 
   function play(action: MoveAction) {
     if (!active || applyAction(board, action) === board) return
+    if (send(action) === false) return
     setHistory(record(history, board, action))
-    send(action)
   }
 
   function step(travel: typeof undo) {
     if (!active) return
-    const result = travel(history, board)
+    const result = travel(history, board, isWrong)
+    if (result.targets) {
+      if (!restore) result.actions.forEach(send)
+      else if (!restore(result.targets)) return
+    }
     setHistory(result.history)
-    result.actions.forEach(send)
   }
 
   return {

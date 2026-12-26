@@ -167,3 +167,10 @@ main:focus {
     padding: 0 var(--space-1);
   }
 }
+
+/* Four things do not fit on the narrowest phones. Practice stays on the home and levels pages. */
+@media (max-width: 22rem) and (orientation: portrait) {
+  .site-header nav a.nav-practice {
+    display: none;
+  }
+}
