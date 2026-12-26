@@ -153,6 +153,21 @@ export type MoveId = string;
 export type CellValue = number;
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "LeaderboardPeriod".
+ */
+export type LeaderboardPeriod = "week" | "all";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "LeaderboardScope".
+ */
+export type LeaderboardScope = "everyone" | "friends";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "GameMode".
+ */
+export type GameMode = "solo" | "race" | "coop";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "RoomMode".
  */
 export type RoomMode = "race" | "coop";
@@ -168,6 +183,50 @@ export type JoinCode = string;
  * via the `definition` "GameStatus".
  */
 export type GameStatus = "waiting" | "countdown" | "active" | "finished" | "abandoned";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PresenceState".
+ */
+export type PresenceState = "offline" | "online" | "solo" | "race" | "coop" | "waiting";
+/**
+ * 10 upper-case letters and digits, without I, L, O, 0 and 1.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "InviteCode".
+ */
+export type InviteCode = string;
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "RelationState".
+ */
+export type RelationState = "requested" | "friends";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "TournamentDifficulty".
+ */
+export type TournamentDifficulty = Difficulty | "mix";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "TournamentKind".
+ */
+export type TournamentKind = "public" | "private";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "TournamentStatus".
+ */
+export type TournamentStatus = "upcoming" | "running" | "ended" | "cancelled";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "TournamentName".
+ */
+export type TournamentName = string;
+/**
+ * Position in the tournament's sequence, from 1.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PuzzleNumber".
+ */
+export type PuzzleNumber = number;
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "ErrorCode".
@@ -188,6 +247,14 @@ export type ErrorCode =
       | "already_signed_in"
       | "invalid_credentials"
       | "invalid_token"
+      | "tournament_not_running"
+      | "tournament_started"
+      | "join_closed"
+      | "limit_reached"
+      | "wrong_puzzle"
+      | "skip_not_ready"
+      | "own_account"
+      | "blocked_by_you"
     )
   | MoveRejectReason;
 /**
@@ -337,6 +404,18 @@ export interface Endpoints {
     body: null;
     response: SoloGame;
   };
+  getLeaderboard: {
+    method: "GET";
+    path: "/api/leaderboard";
+    params: null;
+    query: {
+      period?: "week" | "all";
+      scope?: "everyone" | "friends";
+      limit?: number;
+    };
+    body: null;
+    response: Leaderboard;
+  };
   listLevels: {
     method: "GET";
     path: "/api/levels";
@@ -385,6 +464,256 @@ export interface Endpoints {
     query: null;
     body: null;
     response: Room;
+  };
+  getSocial: {
+    method: "GET";
+    path: "/api/social";
+    params: null;
+    query: null;
+    body: null;
+    response: SocialOverview;
+  };
+  listBlocked: {
+    method: "GET";
+    path: "/api/social/blocks";
+    params: null;
+    query: null;
+    body: null;
+    response: BlockList;
+  };
+  blockPlayer: {
+    method: "POST";
+    path: "/api/social/blocks/{public_id}";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  unblockPlayer: {
+    method: "POST";
+    path: "/api/social/blocks/{public_id}/unblock";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  removeFriend: {
+    method: "POST";
+    path: "/api/social/friends/{public_id}/remove";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  renewInviteCode: {
+    method: "POST";
+    path: "/api/social/invite-code";
+    params: null;
+    query: null;
+    body: null;
+    response: SocialSettings;
+  };
+  sendRoomInvite: {
+    method: "POST";
+    path: "/api/social/invites";
+    params: null;
+    query: null;
+    body: SendRoomInviteRequest;
+    response: Done;
+  };
+  acceptRoomInvite: {
+    method: "POST";
+    path: "/api/social/invites/{invite_id}/accept";
+    params: {
+      invite_id: Id;
+    };
+    query: null;
+    body: null;
+    response: RoomInviteTarget;
+  };
+  dismissRoomInvite: {
+    method: "POST";
+    path: "/api/social/invites/{invite_id}/dismiss";
+    params: {
+      invite_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  sendFriendRequest: {
+    method: "POST";
+    path: "/api/social/requests";
+    params: null;
+    query: null;
+    body: SendFriendRequest;
+    response: FriendRequestResult;
+  };
+  sendFriendRequestByCode: {
+    method: "POST";
+    path: "/api/social/requests/by-code";
+    params: null;
+    query: null;
+    body: SendFriendRequestByCode;
+    response: FriendRequestResult;
+  };
+  acceptFriendRequest: {
+    method: "POST";
+    path: "/api/social/requests/{public_id}/accept";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: FriendRequestResult;
+  };
+  cancelFriendRequest: {
+    method: "POST";
+    path: "/api/social/requests/{public_id}/cancel";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  declineFriendRequest: {
+    method: "POST";
+    path: "/api/social/requests/{public_id}/decline";
+    params: {
+      public_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Done;
+  };
+  getSocialSettings: {
+    method: "GET";
+    path: "/api/social/settings";
+    params: null;
+    query: null;
+    body: null;
+    response: SocialSettings;
+  };
+  changeSocialSettings: {
+    method: "PATCH";
+    path: "/api/social/settings";
+    params: null;
+    query: null;
+    body: ChangeSocialSettingsRequest;
+    response: SocialSettings;
+  };
+  listTournaments: {
+    method: "GET";
+    path: "/api/tournaments";
+    params: null;
+    query: null;
+    body: null;
+    response: TournamentList;
+  };
+  createTournament: {
+    method: "POST";
+    path: "/api/tournaments";
+    params: null;
+    query: null;
+    body: CreateTournamentRequest;
+    response: Tournament;
+  };
+  getTournamentByCode: {
+    method: "GET";
+    path: "/api/tournaments/by-code/{join_code}";
+    params: {
+      join_code: JoinCode;
+    };
+    query: null;
+    body: null;
+    response: Tournament;
+  };
+  getTournament: {
+    method: "GET";
+    path: "/api/tournaments/{tournament_id}";
+    params: {
+      tournament_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Tournament;
+  };
+  cancelTournament: {
+    method: "POST";
+    path: "/api/tournaments/{tournament_id}/cancel";
+    params: {
+      tournament_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Tournament;
+  };
+  joinTournament: {
+    method: "POST";
+    path: "/api/tournaments/{tournament_id}/join";
+    params: {
+      tournament_id: Id;
+    };
+    query: null;
+    body: JoinTournamentRequest;
+    response: Tournament;
+  };
+  submitTournamentMove: {
+    method: "POST";
+    path: "/api/tournaments/{tournament_id}/moves";
+    params: {
+      tournament_id: Id;
+    };
+    query: null;
+    body: TournamentMoveRequest;
+    response: TournamentMoveResponse;
+  };
+  getTournamentPlay: {
+    method: "GET";
+    path: "/api/tournaments/{tournament_id}/play";
+    params: {
+      tournament_id: Id;
+    };
+    query: null;
+    body: null;
+    response: TournamentPlay;
+  };
+  skipTournamentPuzzle: {
+    method: "POST";
+    path: "/api/tournaments/{tournament_id}/skip";
+    params: {
+      tournament_id: Id;
+    };
+    query: null;
+    body: SkipPuzzleRequest;
+    response: TournamentPlay;
+  };
+  getTournamentStandings: {
+    method: "GET";
+    path: "/api/tournaments/{tournament_id}/standings";
+    params: {
+      tournament_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Standings;
+  };
+  startTournament: {
+    method: "POST";
+    path: "/api/tournaments/{tournament_id}/start";
+    params: {
+      tournament_id: Id;
+    };
+    query: null;
+    body: null;
+    response: Tournament;
   };
 }
 /**
@@ -529,7 +858,7 @@ export interface XpGain {
  * via the `definition` "XpPart".
  */
 export interface XpPart {
-  kind: "solved" | "repeat" | "no_mistakes" | "speed";
+  kind: "solved" | "repeat" | "no_mistakes" | "speed" | "won" | "raced" | "forfeit" | "coop" | "same_partner" | "place";
   xp: Count;
 }
 /**
@@ -597,6 +926,48 @@ export interface CellState {
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Leaderboard".
+ */
+export interface Leaderboard {
+  items: LeaderboardEntry[];
+  period: LeaderboardPeriod;
+  scope: LeaderboardScope;
+  week_starts_at: UtcDatetime | null;
+  you: OwnRank;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "LeaderboardEntry".
+ */
+export interface LeaderboardEntry {
+  is_you: boolean;
+  player: PlayerCard;
+  rank: number;
+  xp: Count;
+}
+/**
+ * What other players see of an account. Never an email, never the internal user id.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PlayerCard".
+ */
+export interface PlayerCard {
+  display_name: string;
+  level: PlayerLevel;
+  public_id: Id;
+  username: string;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "OwnRank".
+ */
+export interface OwnRank {
+  listed: boolean;
+  rank: number | null;
+  xp: Count;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "LevelPage".
  */
 export interface LevelPage {
@@ -636,8 +1007,10 @@ export interface HistoryGame {
   elapsed_ms: DurationMs;
   ended_at: UtcDatetime;
   game_id: Id;
-  level_id: Id;
-  number: number;
+  kind: GameMode;
+  level_id: Id | null;
+  number: number | null;
+  outcome: Outcome | null;
   status: "finished" | "failed" | "abandoned";
   xp: Count | null;
 }
@@ -646,6 +1019,7 @@ export interface HistoryGame {
  * via the `definition` "PlayerStats".
  */
 export interface PlayerStats {
+  coop_solved: Count;
   current_streak: Count;
   /**
    * @minItems 4
@@ -660,6 +1034,8 @@ export interface PlayerStats {
   level_xp_needed: number;
   longest_streak: Count;
   play_time_ms: DurationMs;
+  races_lost: Count;
+  races_won: Count;
   xp: Count;
 }
 /**
@@ -694,6 +1070,243 @@ export interface Room {
   mode: RoomMode;
   player_count: number;
   status: GameStatus;
+}
+/**
+ * Everything to poll, in one answer.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SocialOverview".
+ */
+export interface SocialOverview {
+  friends: Friend[];
+  incoming: FriendRequest[];
+  invites: RoomInvite[];
+  outgoing: FriendRequest[];
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Friend".
+ */
+export interface Friend {
+  player: PlayerCard;
+  status: Status;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Status".
+ */
+export interface Status {
+  difficulty: Difficulty | null;
+  state: PresenceState;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "FriendRequest".
+ */
+export interface FriendRequest {
+  player: PlayerCard;
+  sent_at: UtcDatetime;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "RoomInvite".
+ */
+export interface RoomInvite {
+  difficulty: Difficulty;
+  invite_id: Id;
+  mode: RoomMode;
+  player: PlayerCard;
+  sent_at: UtcDatetime;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "BlockList".
+ */
+export interface BlockList {
+  items: PlayerCard[];
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SocialSettings".
+ */
+export interface SocialSettings {
+  invite_code: InviteCode;
+  status_hidden: boolean;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SendRoomInviteRequest".
+ */
+export interface SendRoomInviteRequest {
+  game_id: Id;
+  public_id: Id;
+}
+/**
+ * Where an accepted invite leads: join it as a room joined by code.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "RoomInviteTarget".
+ */
+export interface RoomInviteTarget {
+  difficulty: Difficulty;
+  game_id: Id;
+  join_code: JoinCode;
+  mode: RoomMode;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SendFriendRequest".
+ */
+export interface SendFriendRequest {
+  username: Username;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "FriendRequestResult".
+ */
+export interface FriendRequestResult {
+  player: PlayerCard;
+  state: RelationState;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SendFriendRequestByCode".
+ */
+export interface SendFriendRequestByCode {
+  invite_code: InviteCode;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "ChangeSocialSettingsRequest".
+ */
+export interface ChangeSocialSettingsRequest {
+  status_hidden: boolean;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "TournamentList".
+ */
+export interface TournamentList {
+  items: Tournament[];
+}
+/**
+ * A tournament seen from outside. It carries no puzzle and not even how many there are.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Tournament".
+ */
+export interface Tournament {
+  difficulty: TournamentDifficulty;
+  ends_at: UtcDatetime;
+  is_host: boolean;
+  join_closes_at: UtcDatetime;
+  join_code: JoinCode | null;
+  joined: boolean;
+  kind: TournamentKind;
+  name: string;
+  participant_count: Count;
+  results_final: boolean;
+  server_time: UtcDatetime;
+  starts_at: UtcDatetime;
+  status: TournamentStatus;
+  tournament_id: Id;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "CreateTournamentRequest".
+ */
+export interface CreateTournamentRequest {
+  difficulty: TournamentDifficulty;
+  length_minutes: number;
+  name: TournamentName;
+  starts_at: UtcDatetime | null;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "JoinTournamentRequest".
+ */
+export interface JoinTournamentRequest {
+  join_code: JoinCode | null;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "TournamentMoveRequest".
+ */
+export interface TournamentMoveRequest {
+  action: MoveAction;
+  move_id: MoveId;
+  puzzle_number: PuzzleNumber;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "TournamentMoveResponse".
+ */
+export interface TournamentMoveResponse {
+  changes: CellState[];
+  move_id: MoveId;
+  play: TournamentPlay;
+  puzzle_number: PuzzleNumber;
+  seq: Seq;
+  solved: boolean;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "TournamentPlay".
+ */
+export interface TournamentPlay {
+  all_solved: boolean;
+  ends_at: UtcDatetime;
+  locked_until: UtcDatetime | null;
+  puzzle: TournamentPuzzle | null;
+  review_notice: string | null;
+  server_time: UtcDatetime;
+  skip_available_at: UtcDatetime | null;
+  solved_count: Count;
+  starts_at: UtcDatetime;
+  status: TournamentStatus;
+  tournament_id: Id;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "TournamentPuzzle".
+ */
+export interface TournamentPuzzle {
+  board: BoardState;
+  difficulty: Difficulty;
+  mistakes: Count;
+  number: PuzzleNumber;
+  seq: Seq;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SkipPuzzleRequest".
+ */
+export interface SkipPuzzleRequest {
+  puzzle_number: PuzzleNumber;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Standings".
+ */
+export interface Standings {
+  final: boolean;
+  participant_count: Count;
+  review_notice: string | null;
+  status: TournamentStatus;
+  top: Standing[];
+  tournament_id: Id;
+  you: Standing | null;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Standing".
+ */
+export interface Standing {
+  display_name: string;
+  last_solve_ms: DurationMs | null;
+  place: number | null;
+  solved: Count;
+  you: boolean;
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema

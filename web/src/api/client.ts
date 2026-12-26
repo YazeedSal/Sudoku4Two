@@ -48,6 +48,34 @@ const ROUTES: { [Op in Operation]: [Endpoints[Op]['method'], Endpoints[Op]['path
   listMyGames: ['GET', '/api/me/games'],
   createRoom: ['POST', '/api/rooms'],
   getRoomByCode: ['GET', '/api/rooms/{join_code}'],
+  listTournaments: ['GET', '/api/tournaments'],
+  createTournament: ['POST', '/api/tournaments'],
+  getTournamentByCode: ['GET', '/api/tournaments/by-code/{join_code}'],
+  getTournament: ['GET', '/api/tournaments/{tournament_id}'],
+  joinTournament: ['POST', '/api/tournaments/{tournament_id}/join'],
+  startTournament: ['POST', '/api/tournaments/{tournament_id}/start'],
+  cancelTournament: ['POST', '/api/tournaments/{tournament_id}/cancel'],
+  getTournamentPlay: ['GET', '/api/tournaments/{tournament_id}/play'],
+  submitTournamentMove: ['POST', '/api/tournaments/{tournament_id}/moves'],
+  skipTournamentPuzzle: ['POST', '/api/tournaments/{tournament_id}/skip'],
+  getTournamentStandings: ['GET', '/api/tournaments/{tournament_id}/standings'],
+  getSocial: ['GET', '/api/social'],
+  listBlocked: ['GET', '/api/social/blocks'],
+  getSocialSettings: ['GET', '/api/social/settings'],
+  changeSocialSettings: ['PATCH', '/api/social/settings'],
+  renewInviteCode: ['POST', '/api/social/invite-code'],
+  sendFriendRequest: ['POST', '/api/social/requests'],
+  sendFriendRequestByCode: ['POST', '/api/social/requests/by-code'],
+  acceptFriendRequest: ['POST', '/api/social/requests/{public_id}/accept'],
+  declineFriendRequest: ['POST', '/api/social/requests/{public_id}/decline'],
+  cancelFriendRequest: ['POST', '/api/social/requests/{public_id}/cancel'],
+  removeFriend: ['POST', '/api/social/friends/{public_id}/remove'],
+  blockPlayer: ['POST', '/api/social/blocks/{public_id}'],
+  unblockPlayer: ['POST', '/api/social/blocks/{public_id}/unblock'],
+  sendRoomInvite: ['POST', '/api/social/invites'],
+  acceptRoomInvite: ['POST', '/api/social/invites/{invite_id}/accept'],
+  dismissRoomInvite: ['POST', '/api/social/invites/{invite_id}/dismiss'],
+  getLeaderboard: ['GET', '/api/leaderboard'],
 }
 
 /** `network_error`: no reply at all. `invalid_response`: a reply that is not the contract's. */
@@ -136,7 +164,8 @@ export async function api<Op extends Operation>(
   ...[options]: CallArgs<Op>
 ): Promise<Endpoints[Op]['response']> {
   const [method, path] = ROUTES[operation]
-  const { params, query, body, signal } = (options ?? {}) as {
+  // By way of unknown: the options of all operations together are too much for the compiler.
+  const { params, query, body, signal } = ((options as unknown) ?? {}) as {
     params?: object
     query?: object
     body?: unknown

@@ -250,7 +250,7 @@ async def test_one_source_is_awarded_once_per_player(player, bank):
             return await service.award(
                 db,
                 user_id=user.id,
-                source_kind="tournament",
+                source_kind="not-a-game",
                 source_id=source,
                 reason="placing",
                 parts=[rules.Part("solved", 10)],
@@ -427,12 +427,23 @@ async def test_only_your_own_numbers_are_told(player, bank, make_client, frozen_
 
 
 async def test_rankings_use_their_indexes(database):
-    now = datetime.now(UTC)
+    now = datetime(2026, 12, 26, 12, tzinfo=UTC)
+    this_week = rules.week_of(now)
     async with SessionLocal() as db, db.begin():
-        users = [User(display_name="x") for _ in range(3)]
+        users = [
+            User(display_name="x", username=f"user{i}", email=f"user{i}@x.test", password_hash="x")
+            for i in range(3)
+        ]
+        users.append(User(display_name="guest"))
         db.add_all(users)
         await db.flush()
-        for user, amount, days_ago in ((0, 30, 0), (1, 20, 0), (0, 5, 0), (2, 500, 30)):
+        for user, amount, days_ago in (
+            (0, 30, 0),
+            (1, 20, 0),
+            (0, 5, 0),
+            (2, 500, 30),
+            (3, 900, 0),
+        ):
             await service.award(
                 db,
                 user_id=users[user].id,
@@ -442,18 +453,22 @@ async def test_rankings_use_their_indexes(database):
                 parts=[rules.Part("solved", amount)],
                 earned_at=now - timedelta(days=days_ago),
             )
-    week = leaderboard.since(now - timedelta(days=7), 10)
+    week = leaderboard.top(this_week, 10)
     async with SessionLocal() as db:
-        a, b, c = (u.id for u in users)
-        assert [tuple(r) for r in await db.execute(leaderboard.all_time(2))] == [(c, 500), (a, 35)]
+        a, b, c, _guest = (u.id for u in users)
+        top = await db.execute(leaderboard.top(None, 2))
+        assert [tuple(r) for r in top] == [(c, 500), (a, 35)]
         assert [tuple(r) for r in await db.execute(week)] == [(a, 35), (b, 20)]
+        assert await db.scalar(leaderboard.players_above(None, 35)) == 1
+        assert await db.scalar(leaderboard.players_above(this_week, 20)) == 1
+        assert await db.scalar(leaderboard.xp_of(this_week, a)) == 35
         # Too few rows for the planner to prefer an index by itself.
         await db.execute(text("SET LOCAL enable_seqscan = off"))
         for query, index in (
-            (leaderboard.all_time(2), "ix_player_xp_total"),
-            (week, "ix_xp_awards_earned_at"),
+            (leaderboard.top(None, 2), "ix_player_xp_total"),
+            (week, "ix_weekly_xp_ranking"),
         ):
             sql = query.compile(db.bind, compile_kwargs={"literal_binds": True})
             plan = "\n".join(await db.scalars(text(f"EXPLAIN {sql}")))
-            assert index in plan
+            assert index in plan, plan
         assert await db.scalar(select(func.count()).select_from(SoloGameRow)) == 0

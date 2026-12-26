@@ -32,6 +32,7 @@ STATE = {
     "elapsed_ms": 1500,
     "results": None,
     "locked_until": None,
+    "xp": None,
     "entered_by": None,
 }
 COOP_STATE = {**STATE, "opponents": [], "entered_by": ["p1", "p2"] + [None] * 79}
@@ -124,7 +125,7 @@ SERVER_VALID = [
     {"type": "move_rejected", "move_id": MOVE_ID, "reason": "given_cell"},
     {"type": "opponent_progress", "player_id": "p2", "filled_cells": 30, "mistakes": 2},
     {"type": "partner_cursor", "player_id": "p2", "cell": 4},
-    {"type": "finished", "status": "finished", "results": [RESULT]},
+    {"type": "finished", "status": "finished", "results": [RESULT], "xp": None},
     {"type": "error", "code": "not_joined", "message": "Send join first."},
     {"type": "pong", "ping_id": 7, "server_time": TIME},
 ]
@@ -151,8 +152,13 @@ SERVER_INVALID = [
     {"type": "countdown", "starts_at": "2026-12-24T12:00:00", "server_time": TIME},
     {"type": "countdown", "starts_at": "2026-12-24T12:00:00+03:00", "server_time": TIME},
     {"type": "move_rejected", "move_id": MOVE_ID, "reason": "because"},
-    {"type": "finished", "status": "active", "results": []},
-    {"type": "finished", "status": "finished", "results": [{**RESULT, "duration_ms": 1.5}]},
+    {"type": "finished", "status": "active", "results": [], "xp": None},
+    {
+        "type": "finished",
+        "status": "finished",
+        "results": [{**RESULT, "duration_ms": 1.5}],
+        "xp": None,
+    },
     {"type": "error", "code": "oops", "message": ""},
 ]
 

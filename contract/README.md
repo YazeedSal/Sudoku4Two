@@ -44,8 +44,36 @@ in `app.main`. The server writes its own routes with the same paths, models and 
 | `GET /api/me/games?page=&page_size=` | | `GameHistoryPage` |
 | `POST /api/rooms` | `{mode, difficulty}` | 201 `Room` |
 | `GET /api/rooms/{join_code}` | | `Room` (open rooms only, no names) |
+| `GET /api/tournaments` | | `TournamentList` |
+| `POST /api/tournaments` | `{name, difficulty, length_minutes, starts_at}` | 201 `Tournament` |
+| `GET /api/tournaments/by-code/{join_code}` | | `Tournament` |
+| `GET /api/tournaments/{id}` | | `Tournament` |
+| `POST /api/tournaments/{id}/join` | `{join_code}` | `Tournament` |
+| `POST /api/tournaments/{id}/start` | | `Tournament` |
+| `POST /api/tournaments/{id}/cancel` | | `Tournament` |
+| `GET /api/tournaments/{id}/play` | | `TournamentPlay` |
+| `POST /api/tournaments/{id}/moves` | `{move_id, puzzle_number, action}` | `TournamentMoveResponse` |
+| `POST /api/tournaments/{id}/skip` | `{puzzle_number}` | `TournamentPlay` |
+| `GET /api/tournaments/{id}/standings` | | `Standings` |
+| `GET /api/social` | | `SocialOverview`: friends with status, requests, invites |
+| `GET /api/social/blocks` | | `BlockList` |
+| `GET /api/social/settings` | | `SocialSettings` |
+| `PATCH /api/social/settings` | `{status_hidden}` | `SocialSettings` |
+| `POST /api/social/invite-code` | | `SocialSettings` with a new code |
+| `POST /api/social/requests` | `{username}` | `FriendRequestResult` |
+| `POST /api/social/requests/by-code` | `{invite_code}` | `FriendRequestResult` |
+| `POST /api/social/requests/{public_id}/accept` | | `FriendRequestResult` |
+| `POST /api/social/requests/{public_id}/decline` | | `Done` |
+| `POST /api/social/requests/{public_id}/cancel` | | `Done` |
+| `POST /api/social/friends/{public_id}/remove` | | `Done` |
+| `POST /api/social/blocks/{public_id}` | | `Done` |
+| `POST /api/social/blocks/{public_id}/unblock` | | `Done` |
+| `POST /api/social/invites` | `{public_id, game_id}` | `Done` |
+| `POST /api/social/invites/{invite_id}/accept` | | `RoomInviteTarget` |
+| `POST /api/social/invites/{invite_id}/dismiss` | | `Done` |
+| `GET /api/leaderboard?period=&scope=&limit=` | | `Leaderboard` |
 
-Both need a player. `POST` answers 503 `service_unavailable` when the bank has no room puzzle of
+The room endpoints need a player. `POST` answers 503 `service_unavailable` when the bank has no room puzzle of
 that difficulty. A player may create 30 rooms and look up 30 codes in 10 minutes (60 lookups per
 address).
 
@@ -61,7 +89,7 @@ Every error is `{"error": {"code", "message", "fields"}}`.
 | 403 | `forbidden`, `invalid_credentials` (wrong current password) |
 | 404 | `not_found` |
 | 405 | `method_not_allowed` |
-| 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused`, `username_taken`, `email_taken`, `already_signed_in` |
+| 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused`, `username_taken`, `email_taken`, `already_signed_in`, `penalty`, `tournament_not_running`, `tournament_started`, `join_closed`, `limit_reached`, `wrong_puzzle`, `skip_not_ready`, `own_account`, `blocked_by_you`, `room_full` (invite) |
 | 422 | `validation_error` |
 | 429 | `rate_limited` |
 | 500 | `internal_error` |
@@ -110,6 +138,97 @@ Every error is `{"error": {"code", "message", "fields"}}`.
 
 The limits are kept in the server process (see `api/app/identity/ratelimit.py`, also for which
 client address is used behind a proxy).
+
+## Tournaments
+
+Who solves the most puzzles before the time is up. All need a player.
+
+**Which.** A public one is made by the server for every day, 60 minutes, mixed difficulty, at
+`TOURNAMENT_DAILY_TIME` (UTC, default 18:00), `TOURNAMENT_DAYS_AHEAD` days early (2). A day
+whose start passed while the server was down has none. Any account can host private ones:
+10 to 120 minutes, `easy` to `expert` or `mix`, starting at `starts_at` (at most 7 days ahead;
+null: in 15 minutes). The host is joined automatically, shares `join_code`, may `start` early
+(the start is then 10 seconds later) or `cancel` before the start. A host has at most 3 upcoming
+or running ones, a private one at most 100 players.
+
+**Joining** is possible until 5 minutes before the end (`join_closes_at`), without extra time.
+Public: accounts only, `join_code: null`. Private: the code, guests too. Joining again is
+harmless. A private tournament is `not_found` for everyone but its host and players.
+
+**Playing.**
+
+1. `GET .../play`. While `running`, `puzzle` is the one you are at; otherwise null.
+2. `POST .../moves` with that `puzzle_number`. The rules for moves below apply: `move_id` and
+   resends, with `seq` counting from 0 on each puzzle. The answer holds `play`, which after
+   `solved: true` already has the next puzzle: take its board when `play.puzzle.number` changes.
+3. Leaving needs no call. Come back with `GET .../play`. The clock never stops.
+
+- Everyone has the same puzzles in the same order. `mix` goes from easy to expert.
+- Wrong digits are always marked. Each one freezes your moves and skips for 10 seconds
+  (`locked_until`, error `penalty`).
+- **Skipping** gives up the current puzzle, once, and then not again for 10 minutes
+  (`skip_available_at`). It counts for nothing. A repeated `skip` of the same number is harmless.
+- A move or skip counts if it arrives before `ends_at`, by the server clock; at `ends_at` it is
+  `tournament_not_running`. A resend of an accepted move is still answered.
+- A move for another puzzle than the one you are at is `wrong_puzzle`: `GET .../play`.
+- The sequence is made longer than a very fast player can finish. Should somebody, or should the
+  puzzle bank be short, `all_solved` is true and they are done; their time still counts.
+
+**Standings.** Most solved first, then the earlier last solve. Equal results share a `place`.
+`top` has at most 20 rows and `you` your own. They are kept for 2 seconds, so polling every few
+seconds is fine. `final` once stored, a few seconds after the end.
+
+**XP**, once, when the results are stored: for each puzzle solved half the solo base
+(`repeat`, a twentieth, for one you solved in a tournament before), and `place` for the top
+places if at least 5 accounts solved something. Numbers: `api/app/xp/rules.py`.
+
+**Checks.** In public tournaments, results far faster than people manage, or with digits entered
+as evenly as by a timer, are set aside for a person to look at. Until approved they have no
+`place`, are not in others' `top` and earn no XP; `review_notice` says so to that player.
+Private tournaments are not checked.
+
+## Friends
+
+All `/api/social` endpoints need an account (403 `forbidden` for a guest). Other players are
+addressed by `public_id`, never by the internal user id, and seen as a `PlayerCard`: public id,
+username, display name, player level. Never an email.
+
+- **Poll `GET /api/social`** (every 15 to 30 seconds is plenty): friends and their status,
+  requests in both directions, and room invites in one answer.
+- A request goes by the whole username (any case) or by the code of a personal invite link
+  (renewable; the website builds the link). If the other had asked already, both become friends.
+- **Declining is silent**: the sender goes on seeing the request as waiting. Sending again changes
+  nothing; cancelling and sending again shows it to the receiver again.
+- **Blocking** ends the friendship and the invites both ways, and drops your own request. The blocked
+  player cannot tell: their requests are answered as usual, stay "waiting" and are never shown to
+  you. Nothing else treats them differently from a stranger; they can still join a room by a code
+  they have. You cannot send a request to somebody you blocked (`blocked_by_you`).
+- Unblocking does not bring back requests made meanwhile.
+
+**Status** (friends only): `offline`, `online`, `solo`, `race`, `coop`, or `waiting` (alone in a
+room, waiting for a second player), with the difficulty for the last four. Online means a request
+in the last 150 seconds or a live connection; solo, an unpaused game with a request in the last 3
+minutes; the live states need a connection. With `status_hidden` a player looks offline to
+everyone. The leaderboard is not affected.
+
+**Invites.** A player in a waiting room sends `{public_id, game_id}`. The friend finds it in
+`invites`; `accept` returns `game_id` and `join_code` (then join as usual), `dismiss` removes it.
+An invite ends when the room fills, starts or disappears, or its sender leaves; after that
+`accept` answers 404.
+
+**Leaderboard.** `period` is `week` (from Monday 00:00 UTC, the default) or `all`; `scope` is
+`everyone` (default) or `friends` (accounts only). `items` is the top `limit` (50, at most 100);
+equal XP shares a rank. `you` is the caller's own rank, also outside the list. Guests are never
+listed; for them `you.rank` is the place they would have, and `listed` is false.
+
+| Limited | Attempts |
+|---|---|
+| Friend requests, found or not: per player / per address | 30 / 60 an hour |
+| New invite code, per player | 10 an hour |
+| Room invites / leaderboard, per player | 30 / 120 in 10 minutes |
+
+At most 100 friends, 100 unanswered requests of your own and 500 blocked players
+(`limit_reached`).
 
 ## Live connection
 
@@ -211,16 +330,28 @@ the grid is visible, so that longer thinking counts too.
 ### XP, levels and streaks
 
 The server awards XP once, together with the end of a solved game; failed and abandoned games earn
-nothing. `xp` holds the `amount`, its `parts` (`solved`, `no_mistakes`, `speed`, or only `repeat`
+nothing. `xp` holds the `amount`, its `parts` (solo: `solved`, `no_mistakes`, `speed`, or only `repeat`
 for a level solved before) and the player level before and after. A resend and a later `GET` give
 the same. It is `null` for every other game. The numbers are in `api/app/xp/rules.py`.
 
 - `speed` is only for the first attempt at a level: starting it again, or any earlier game, loses it.
 - `no_mistakes` also applies when mistakes are hidden. After such a game is solved, its presence
   says whether there was any mistake, never how many or where.
-- A streak counts consecutive **UTC** days with a solved game. It stands until a whole day is missed.
+- A streak counts consecutive **UTC** days with a solved game, or a race or co-op game that earned XP. It stands until a whole day is missed.
 - `GET /api/me/...` is about the caller only, guest or account. A guest who signs up keeps everything.
-- `GET /api/me/games` lists ended games, newest first. It never has mistake counts.
+- `GET /api/me/games` lists ended games of all kinds, newest first. It never has mistake counts.
+  A race or co-op item has no `level_id` or `number`, and says its `outcome`.
+- In `PlayerStats` the games, times and `difficulties` are about solo; races and co-op are in
+  `races_won`, `races_lost` (also given up or left) and `coop_solved`.
+
+### XP from races and co-op
+
+`finished` and, after the end, `state` carry `xp`: the receiver's own gain, or null. Never the
+other's. Parts: `solved` + `won` (completed the race), `raced` (lost it), `forfeit` (won because the
+other gave up, left or stayed away), `coop`, `repeat` (puzzle completed before), `same_partner`
+(after 5 finished games with one person on a UTC day, a quarter). Except for completing a race, a
+player must have entered the right digit in a quarter of the empty cells. Who gives up or leaves,
+and an abandoned game, earn nothing. The numbers are in `api/app/xp/rules.py`.
 
 ### Race
 

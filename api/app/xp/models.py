@@ -1,10 +1,11 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -45,7 +46,7 @@ class XpAward(Base):
     )
 
 
-# Rankings of a period (this week): an index-only scan of the period's awards.
+# The awards of a period, by time.
 Index("ix_xp_awards_earned_at", XpAward.earned_at, postgresql_include=["user_id", "amount"])
 
 
@@ -64,3 +65,22 @@ class PlayerXp(Base):
 
 # The all-time ranking, read backwards.
 Index("ix_player_xp_total", PlayerXp.total, PlayerXp.user_id)
+
+
+class WeeklyXp(Base):
+    """A player's XP of one week, so that the week's ranking need not add up every award."""
+
+    __tablename__ = "weekly_xp"
+
+    week: Mapped[date] = mapped_column(Date, primary_key=True)
+    """The Monday (UTC) the week starts on."""
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    total: Mapped[int] = mapped_column(BigInteger)
+
+    __table_args__ = (CheckConstraint("total >= 0", name="total"),)
+
+
+# A week's ranking, read backwards.
+Index("ix_weekly_xp_ranking", WeeklyXp.week, WeeklyXp.total, WeeklyXp.user_id)

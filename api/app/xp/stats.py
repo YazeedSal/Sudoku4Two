@@ -3,13 +3,27 @@
 import uuid
 from datetime import date, timedelta
 
-from sqlalchemy import Date, cast, func, select
+from sqlalchemy import (
+    CompoundSelect,
+    Date,
+    DateTime,
+    Integer,
+    String,
+    Uuid,
+    cast,
+    func,
+    literal,
+    null,
+    select,
+    union_all,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.contract import stats as contract
 from app.game import clock
 from app.game.models import SoloGameRow
 from app.identity.models import User
+from app.live.models import LiveGame, LiveSeat
 from app.puzzles.models import Puzzle
 from app.xp import rules, service
 from app.xp.models import PlayerXp, XpAward
@@ -80,6 +94,7 @@ async def player_stats(db: AsyncSession, user: User) -> contract.PlayerStats:
     def games(status: str) -> int:
         return sum(row.games for row in rows if row.status == status)
 
+    live = await _live_counts(db, user.id)
     start = rules.xp_for_level(level)
     return contract.PlayerStats(
         xp=total,
@@ -93,57 +108,126 @@ async def player_stats(db: AsyncSession, user: User) -> contract.PlayerStats:
         games_failed=games("failed"),
         games_abandoned=games("abandoned"),
         play_time_ms=sum(int(row.time) for row in rows),
+        races_won=live.get(("race", "won"), 0),
+        races_lost=sum(live.get(("race", o), 0) for o in ("lost", "gave_up", "abandoned")),
+        coop_solved=live.get(("coop", "solved"), 0),
+    )
+
+
+async def _live_counts(db: AsyncSession, user_id: uuid.UUID) -> dict[tuple[str, str], int]:
+    """Finished races and co-op games by (mode, outcome)."""
+    rows = await db.execute(
+        select(LiveGame.mode, LiveSeat.outcome, func.count())
+        .join(LiveGame, LiveGame.id == LiveSeat.game_id)
+        .where(
+            LiveSeat.user_id == user_id,
+            LiveSeat.ended_at.is_not(None),
+            LiveGame.status == "finished",
+        )
+        .group_by(LiveGame.mode, LiveSeat.outcome)
+    )
+    return {(mode, outcome): count for mode, outcome, count in rows}
+
+
+_LIVE_DONE = ("won", "lost", "solved")
+
+
+def _history(user_id: uuid.UUID, limit: int) -> CompoundSelect:
+    """The latest `limit` ended games of each sort, each read from its index."""
+    solo = (
+        select(
+            literal("solo").label("kind"),
+            SoloGameRow.id.label("game_id"),
+            SoloGameRow.puzzle_id.label("level_id"),
+            Puzzle.number,
+            Puzzle.difficulty,
+            SoloGameRow.status.label("status"),
+            cast(null(), String).label("outcome"),
+            SoloGameRow.elapsed_ms,
+            cast(null(), DateTime(timezone=True)).label("starts_at"),
+            SoloGameRow.ended_at,
+        )
+        .join(Puzzle, Puzzle.id == SoloGameRow.puzzle_id)
+        .where(SoloGameRow.user_id == user_id, SoloGameRow.status != "active")
+        .order_by(SoloGameRow.ended_at.desc(), SoloGameRow.id.desc())
+        .limit(limit)
+    )
+    live = (
+        select(
+            LiveGame.mode,
+            LiveSeat.game_id,
+            cast(null(), Uuid),
+            cast(null(), Integer),
+            LiveGame.difficulty,
+            LiveGame.status,
+            LiveSeat.outcome,
+            LiveSeat.duration_ms,
+            LiveGame.starts_at,
+            LiveSeat.ended_at,
+        )
+        .join(LiveGame, LiveGame.id == LiveSeat.game_id)
+        .where(LiveSeat.user_id == user_id, LiveSeat.ended_at.is_not(None))
+        .order_by(LiveSeat.ended_at.desc(), LiveSeat.game_id.desc())
+        .limit(limit)
+    )
+    return union_all(solo, live)
+
+
+def _history_game(row, xp: int | None) -> contract.HistoryGame:
+    status, elapsed = row.status, row.elapsed_ms
+    if row.kind != "solo":
+        status = "finished" if status == "finished" and row.outcome in _LIVE_DONE else "abandoned"
+        if elapsed is None:
+            elapsed = max((row.ended_at - row.starts_at) // timedelta(milliseconds=1), 0)
+    return contract.HistoryGame(
+        game_id=str(row.game_id),
+        kind=row.kind,
+        level_id=None if row.level_id is None else str(row.level_id),
+        number=row.number,
+        difficulty=row.difficulty,
+        status=status,
+        outcome=row.outcome,
+        elapsed_ms=elapsed,
+        ended_at=row.ended_at,
+        xp=xp,
     )
 
 
 async def game_history(
     db: AsyncSession, user: User, query: contract.GameHistoryQuery
 ) -> contract.GameHistoryPage:
-    where = (SoloGameRow.user_id == user.id, SoloGameRow.status != "active")
-    total = await db.scalar(select(func.count()).select_from(SoloGameRow).where(*where))
+    solo = await db.scalar(
+        select(func.count())
+        .select_from(SoloGameRow)
+        .where(SoloGameRow.user_id == user.id, SoloGameRow.status != "active")
+    )
+    live = await db.scalar(
+        select(func.count())
+        .select_from(LiveSeat)
+        .where(LiveSeat.user_id == user.id, LiveSeat.ended_at.is_not(None))
+    )
+    total = solo + live
     offset = (query.page - 1) * query.page_size
-    rows = []
+    rows, earned = [], {}
     # Not asking past the end also keeps an absurd page number out of the database.
     if offset < total:
+        both = _history(user.id, offset + query.page_size).subquery()
         rows = (
             await db.execute(
-                select(
-                    SoloGameRow.id,
-                    SoloGameRow.puzzle_id,
-                    Puzzle.number,
-                    Puzzle.difficulty,
-                    SoloGameRow.status,
-                    SoloGameRow.elapsed_ms,
-                    SoloGameRow.ended_at,
-                    XpAward.amount,
-                )
-                .join(Puzzle, Puzzle.id == SoloGameRow.puzzle_id)
-                .outerjoin(
-                    XpAward,
-                    (XpAward.user_id == SoloGameRow.user_id)
-                    & (XpAward.source_kind == service.SOLO)
-                    & (XpAward.source_id == SoloGameRow.id),
-                )
-                .where(*where)
-                .order_by(SoloGameRow.ended_at.desc(), SoloGameRow.id.desc())
+                select(both)
+                .order_by(both.c.ended_at.desc(), both.c.game_id.desc())
                 .offset(offset)
                 .limit(query.page_size)
             )
         ).all()
-    return contract.GameHistoryPage(
-        items=[
-            contract.HistoryGame(
-                game_id=str(row.id),
-                level_id=str(row.puzzle_id),
-                number=row.number,
-                difficulty=row.difficulty,
-                status=row.status,
-                elapsed_ms=row.elapsed_ms,
-                ended_at=row.ended_at,
-                xp=row.amount,
+        awards = await db.execute(
+            select(XpAward.source_kind, XpAward.source_id, XpAward.amount).where(
+                XpAward.user_id == user.id, XpAward.source_id.in_([r.game_id for r in rows])
             )
-            for row in rows
-        ],
+        )
+        earned = {(kind, source): amount for kind, source, amount in awards}
+    return contract.GameHistoryPage(
+        items=[_history_game(row, earned.get((row.kind, row.game_id))) for row in rows],
         page=query.page,
         page_size=query.page_size,
         total=total,

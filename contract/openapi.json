@@ -1,6 +1,22 @@
 {
   "components": {
     "schemas": {
+      "BlockList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerCard"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "BlockList",
+        "type": "object"
+      },
       "BoardState": {
         "additionalProperties": false,
         "description": "One board. It never says what the correct digits are.",
@@ -98,6 +114,19 @@
         "title": "ChangePasswordRequest",
         "type": "object"
       },
+      "ChangeSocialSettingsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "status_hidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status_hidden"
+        ],
+        "title": "ChangeSocialSettingsRequest",
+        "type": "object"
+      },
       "ClearCell": {
         "additionalProperties": false,
         "description": "Removes the digit and the notes of a cell.",
@@ -136,6 +165,40 @@
           "difficulty"
         ],
         "title": "CreateRoomRequest",
+        "type": "object"
+      },
+      "CreateTournamentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/TournamentDifficulty"
+          },
+          "length_minutes": {
+            "maximum": 120.0,
+            "minimum": 10.0,
+            "type": "integer"
+          },
+          "name": {
+            "$ref": "#/components/schemas/TournamentName"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtcDatetime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "difficulty",
+          "length_minutes",
+          "starts_at"
+        ],
+        "title": "CreateTournamentRequest",
         "type": "object"
       },
       "DeleteAccountRequest": {
@@ -262,7 +325,15 @@
               "email_taken",
               "already_signed_in",
               "invalid_credentials",
-              "invalid_token"
+              "invalid_token",
+              "tournament_not_running",
+              "tournament_started",
+              "join_closed",
+              "limit_reached",
+              "wrong_puzzle",
+              "skip_not_ready",
+              "own_account",
+              "blocked_by_you"
             ],
             "type": "string"
           },
@@ -331,6 +402,57 @@
         "minimum": 0.0,
         "type": "integer"
       },
+      "Friend": {
+        "additionalProperties": false,
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerCard"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "player",
+          "status"
+        ],
+        "title": "Friend",
+        "type": "object"
+      },
+      "FriendRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerCard"
+          },
+          "sent_at": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          }
+        },
+        "required": [
+          "player",
+          "sent_at"
+        ],
+        "title": "FriendRequest",
+        "type": "object"
+      },
+      "FriendRequestResult": {
+        "additionalProperties": false,
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerCard"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RelationState"
+          }
+        },
+        "required": [
+          "state",
+          "player"
+        ],
+        "title": "FriendRequestResult",
+        "type": "object"
+      },
       "GameHistoryPage": {
         "additionalProperties": false,
         "properties": {
@@ -361,6 +483,14 @@
         ],
         "title": "GameHistoryPage",
         "type": "object"
+      },
+      "GameMode": {
+        "enum": [
+          "solo",
+          "race",
+          "coop"
+        ],
+        "type": "string"
       },
       "GameStatus": {
         "enum": [
@@ -400,12 +530,39 @@
           "game_id": {
             "$ref": "#/components/schemas/Id"
           },
+          "kind": {
+            "$ref": "#/components/schemas/GameMode"
+          },
           "level_id": {
-            "$ref": "#/components/schemas/Id"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "number": {
-            "minimum": 1.0,
-            "type": "integer"
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Outcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "enum": [
@@ -428,10 +585,12 @@
         },
         "required": [
           "game_id",
+          "kind",
           "level_id",
           "number",
           "difficulty",
           "status",
+          "outcome",
           "elapsed_ms",
           "ended_at",
           "xp"
@@ -443,9 +602,113 @@
         "pattern": "^[A-Za-z0-9_-]{1,64}$",
         "type": "string"
       },
+      "InviteCode": {
+        "description": "10 upper-case letters and digits, without I, L, O, 0 and 1.",
+        "pattern": "^[A-HJKMNP-Z2-9]{10}$",
+        "type": "string"
+      },
       "JoinCode": {
         "description": "6 upper-case letters and digits, without I, L, O, 0 and 1.",
         "pattern": "^[A-HJKMNP-Z2-9]{6}$",
+        "type": "string"
+      },
+      "JoinTournamentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "join_code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JoinCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "join_code"
+        ],
+        "title": "JoinTournamentRequest",
+        "type": "object"
+      },
+      "Leaderboard": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LeaderboardEntry"
+            },
+            "type": "array"
+          },
+          "period": {
+            "$ref": "#/components/schemas/LeaderboardPeriod"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/LeaderboardScope"
+          },
+          "week_starts_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtcDatetime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "you": {
+            "$ref": "#/components/schemas/OwnRank"
+          }
+        },
+        "required": [
+          "period",
+          "scope",
+          "week_starts_at",
+          "items",
+          "you"
+        ],
+        "title": "Leaderboard",
+        "type": "object"
+      },
+      "LeaderboardEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "is_you": {
+            "type": "boolean"
+          },
+          "player": {
+            "$ref": "#/components/schemas/PlayerCard"
+          },
+          "rank": {
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "xp": {
+            "$ref": "#/components/schemas/Count"
+          }
+        },
+        "required": [
+          "rank",
+          "player",
+          "xp",
+          "is_you"
+        ],
+        "title": "LeaderboardEntry",
+        "type": "object"
+      },
+      "LeaderboardPeriod": {
+        "enum": [
+          "week",
+          "all"
+        ],
+        "type": "string"
+      },
+      "LeaderboardScope": {
+        "enum": [
+          "everyone",
+          "friends"
+        ],
         "type": "string"
       },
       "LevelPage": {
@@ -644,6 +907,35 @@
         ],
         "type": "string"
       },
+      "OwnRank": {
+        "additionalProperties": false,
+        "properties": {
+          "listed": {
+            "type": "boolean"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "xp": {
+            "$ref": "#/components/schemas/Count"
+          }
+        },
+        "required": [
+          "rank",
+          "xp",
+          "listed"
+        ],
+        "title": "OwnRank",
+        "type": "object"
+      },
       "PasswordResetRequest": {
         "additionalProperties": false,
         "properties": {
@@ -655,6 +947,32 @@
           "email"
         ],
         "title": "PasswordResetRequest",
+        "type": "object"
+      },
+      "PlayerCard": {
+        "additionalProperties": false,
+        "description": "What other players see of an account. Never an email, never the internal user id.",
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/PlayerLevel"
+          },
+          "public_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "public_id",
+          "username",
+          "display_name",
+          "level"
+        ],
+        "title": "PlayerCard",
         "type": "object"
       },
       "PlayerLevel": {
@@ -707,6 +1025,9 @@
       "PlayerStats": {
         "additionalProperties": false,
         "properties": {
+          "coop_solved": {
+            "$ref": "#/components/schemas/Count"
+          },
           "current_streak": {
             "$ref": "#/components/schemas/Count"
           },
@@ -743,6 +1064,12 @@
           "play_time_ms": {
             "$ref": "#/components/schemas/DurationMs"
           },
+          "races_lost": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "races_won": {
+            "$ref": "#/components/schemas/Count"
+          },
           "xp": {
             "$ref": "#/components/schemas/Count"
           }
@@ -758,10 +1085,36 @@
           "games_finished",
           "games_failed",
           "games_abandoned",
-          "play_time_ms"
+          "play_time_ms",
+          "races_won",
+          "races_lost",
+          "coop_solved"
         ],
         "title": "PlayerStats",
         "type": "object"
+      },
+      "PresenceState": {
+        "enum": [
+          "offline",
+          "online",
+          "solo",
+          "race",
+          "coop",
+          "waiting"
+        ],
+        "type": "string"
+      },
+      "PuzzleNumber": {
+        "description": "Position in the tournament's sequence, from 1.",
+        "minimum": 1.0,
+        "type": "integer"
+      },
+      "RelationState": {
+        "enum": [
+          "requested",
+          "friends"
+        ],
+        "type": "string"
       },
       "ResetPasswordRequest": {
         "additionalProperties": false,
@@ -817,12 +1170,110 @@
         "title": "Room",
         "type": "object"
       },
+      "RoomInvite": {
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "invite_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RoomMode"
+          },
+          "player": {
+            "$ref": "#/components/schemas/PlayerCard"
+          },
+          "sent_at": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          }
+        },
+        "required": [
+          "invite_id",
+          "player",
+          "mode",
+          "difficulty",
+          "sent_at"
+        ],
+        "title": "RoomInvite",
+        "type": "object"
+      },
+      "RoomInviteTarget": {
+        "additionalProperties": false,
+        "description": "Where an accepted invite leads: join it as a room joined by code.",
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "game_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "join_code": {
+            "$ref": "#/components/schemas/JoinCode"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RoomMode"
+          }
+        },
+        "required": [
+          "game_id",
+          "join_code",
+          "mode",
+          "difficulty"
+        ],
+        "title": "RoomInviteTarget",
+        "type": "object"
+      },
       "RoomMode": {
         "enum": [
           "race",
           "coop"
         ],
         "type": "string"
+      },
+      "SendFriendRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "$ref": "#/components/schemas/Username"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "title": "SendFriendRequest",
+        "type": "object"
+      },
+      "SendFriendRequestByCode": {
+        "additionalProperties": false,
+        "properties": {
+          "invite_code": {
+            "$ref": "#/components/schemas/InviteCode"
+          }
+        },
+        "required": [
+          "invite_code"
+        ],
+        "title": "SendFriendRequestByCode",
+        "type": "object"
+      },
+      "SendRoomInviteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "public_id": {
+            "$ref": "#/components/schemas/Id"
+          }
+        },
+        "required": [
+          "public_id",
+          "game_id"
+        ],
+        "title": "SendRoomInviteRequest",
+        "type": "object"
       },
       "Seq": {
         "description": "Number of accepted moves applied to the board the receiver sees.",
@@ -900,6 +1351,74 @@
           "password"
         ],
         "title": "SignUpRequest",
+        "type": "object"
+      },
+      "SkipPuzzleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "puzzle_number": {
+            "$ref": "#/components/schemas/PuzzleNumber"
+          }
+        },
+        "required": [
+          "puzzle_number"
+        ],
+        "title": "SkipPuzzleRequest",
+        "type": "object"
+      },
+      "SocialOverview": {
+        "additionalProperties": false,
+        "description": "Everything to poll, in one answer.",
+        "properties": {
+          "friends": {
+            "items": {
+              "$ref": "#/components/schemas/Friend"
+            },
+            "type": "array"
+          },
+          "incoming": {
+            "items": {
+              "$ref": "#/components/schemas/FriendRequest"
+            },
+            "type": "array"
+          },
+          "invites": {
+            "items": {
+              "$ref": "#/components/schemas/RoomInvite"
+            },
+            "type": "array"
+          },
+          "outgoing": {
+            "items": {
+              "$ref": "#/components/schemas/FriendRequest"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "friends",
+          "incoming",
+          "outgoing",
+          "invites"
+        ],
+        "title": "SocialOverview",
+        "type": "object"
+      },
+      "SocialSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "invite_code": {
+            "$ref": "#/components/schemas/InviteCode"
+          },
+          "status_hidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status_hidden",
+          "invite_code"
+        ],
+        "title": "SocialSettings",
         "type": "object"
       },
       "SoloGame": {
@@ -1081,6 +1600,104 @@
         ],
         "type": "string"
       },
+      "Standing": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "last_solve_ms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DurationMs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "solved": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "you": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "place",
+          "display_name",
+          "solved",
+          "last_solve_ms",
+          "you"
+        ],
+        "title": "Standing",
+        "type": "object"
+      },
+      "Standings": {
+        "additionalProperties": false,
+        "properties": {
+          "final": {
+            "type": "boolean"
+          },
+          "participant_count": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "review_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/TournamentStatus"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/Standing"
+            },
+            "type": "array"
+          },
+          "tournament_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "you": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Standing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tournament_id",
+          "status",
+          "final",
+          "participant_count",
+          "top",
+          "you",
+          "review_notice"
+        ],
+        "title": "Standings",
+        "type": "object"
+      },
       "StartSoloGameRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1096,6 +1713,30 @@
           "show_mistakes"
         ],
         "title": "StartSoloGameRequest",
+        "type": "object"
+      },
+      "Status": {
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Difficulty"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/PresenceState"
+          }
+        },
+        "required": [
+          "state",
+          "difficulty"
+        ],
+        "title": "Status",
         "type": "object"
       },
       "ToggleNote": {
@@ -1119,6 +1760,294 @@
         ],
         "title": "ToggleNote",
         "type": "object"
+      },
+      "Tournament": {
+        "additionalProperties": false,
+        "description": "A tournament seen from outside. It carries no puzzle and not even how many there are.",
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/TournamentDifficulty"
+          },
+          "ends_at": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          },
+          "is_host": {
+            "type": "boolean"
+          },
+          "join_closes_at": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          },
+          "join_code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JoinCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "joined": {
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TournamentKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "participant_count": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "results_final": {
+            "type": "boolean"
+          },
+          "server_time": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          },
+          "starts_at": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TournamentStatus"
+          },
+          "tournament_id": {
+            "$ref": "#/components/schemas/Id"
+          }
+        },
+        "required": [
+          "tournament_id",
+          "name",
+          "kind",
+          "difficulty",
+          "status",
+          "starts_at",
+          "ends_at",
+          "join_closes_at",
+          "participant_count",
+          "joined",
+          "is_host",
+          "join_code",
+          "results_final",
+          "server_time"
+        ],
+        "title": "Tournament",
+        "type": "object"
+      },
+      "TournamentDifficulty": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          {
+            "const": "mix",
+            "type": "string"
+          }
+        ]
+      },
+      "TournamentKind": {
+        "enum": [
+          "public",
+          "private"
+        ],
+        "type": "string"
+      },
+      "TournamentList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Tournament"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "TournamentList",
+        "type": "object"
+      },
+      "TournamentMoveRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/MoveAction"
+          },
+          "move_id": {
+            "$ref": "#/components/schemas/MoveId"
+          },
+          "puzzle_number": {
+            "$ref": "#/components/schemas/PuzzleNumber"
+          }
+        },
+        "required": [
+          "move_id",
+          "puzzle_number",
+          "action"
+        ],
+        "title": "TournamentMoveRequest",
+        "type": "object"
+      },
+      "TournamentMoveResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/CellState"
+            },
+            "type": "array"
+          },
+          "move_id": {
+            "$ref": "#/components/schemas/MoveId"
+          },
+          "play": {
+            "$ref": "#/components/schemas/TournamentPlay"
+          },
+          "puzzle_number": {
+            "$ref": "#/components/schemas/PuzzleNumber"
+          },
+          "seq": {
+            "$ref": "#/components/schemas/Seq"
+          },
+          "solved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "move_id",
+          "puzzle_number",
+          "seq",
+          "changes",
+          "solved",
+          "play"
+        ],
+        "title": "TournamentMoveResponse",
+        "type": "object"
+      },
+      "TournamentName": {
+        "maxLength": 40,
+        "minLength": 1,
+        "type": "string"
+      },
+      "TournamentPlay": {
+        "additionalProperties": false,
+        "properties": {
+          "all_solved": {
+            "type": "boolean"
+          },
+          "ends_at": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          },
+          "locked_until": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtcDatetime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "puzzle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TournamentPuzzle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "server_time": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          },
+          "skip_available_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtcDatetime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "solved_count": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "starts_at": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TournamentStatus"
+          },
+          "tournament_id": {
+            "$ref": "#/components/schemas/Id"
+          }
+        },
+        "required": [
+          "tournament_id",
+          "status",
+          "starts_at",
+          "ends_at",
+          "server_time",
+          "solved_count",
+          "puzzle",
+          "all_solved",
+          "locked_until",
+          "skip_available_at",
+          "review_notice"
+        ],
+        "title": "TournamentPlay",
+        "type": "object"
+      },
+      "TournamentPuzzle": {
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "$ref": "#/components/schemas/BoardState"
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "mistakes": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "number": {
+            "$ref": "#/components/schemas/PuzzleNumber"
+          },
+          "seq": {
+            "$ref": "#/components/schemas/Seq"
+          }
+        },
+        "required": [
+          "number",
+          "difficulty",
+          "seq",
+          "mistakes",
+          "board"
+        ],
+        "title": "TournamentPuzzle",
+        "type": "object"
+      },
+      "TournamentStatus": {
+        "enum": [
+          "upcoming",
+          "running",
+          "ended",
+          "cancelled"
+        ],
+        "type": "string"
       },
       "Username": {
         "description": "Letters, digits and underscore. Unique ignoring case.",
@@ -1167,7 +2096,13 @@
               "solved",
               "repeat",
               "no_mistakes",
-              "speed"
+              "speed",
+              "won",
+              "raced",
+              "forfeit",
+              "coop",
+              "same_partner",
+              "place"
             ],
             "type": "string"
           },
@@ -2216,6 +3151,95 @@
         "summary": "Resume Game"
       }
     },
+    "/api/leaderboard": {
+      "get": {
+        "operationId": "getLeaderboard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LeaderboardPeriod",
+              "default": "week"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LeaderboardScope",
+              "default": "everyone"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Leaderboard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Get Leaderboard"
+      }
+    },
     "/api/levels": {
       "get": {
         "operationId": "listLevels",
@@ -2528,6 +3552,1908 @@
           }
         },
         "summary": "Get Room By Code"
+      }
+    },
+    "/api/social": {
+      "get": {
+        "operationId": "getSocial",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Social"
+      }
+    },
+    "/api/social/blocks": {
+      "get": {
+        "operationId": "listBlocked",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "List Blocked"
+      }
+    },
+    "/api/social/blocks/{public_id}": {
+      "post": {
+        "operationId": "blockPlayer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Block Player"
+      }
+    },
+    "/api/social/blocks/{public_id}/unblock": {
+      "post": {
+        "operationId": "unblockPlayer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Unblock Player"
+      }
+    },
+    "/api/social/friends/{public_id}/remove": {
+      "post": {
+        "operationId": "removeFriend",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Remove Friend"
+      }
+    },
+    "/api/social/invite-code": {
+      "post": {
+        "operationId": "renewInviteCode",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Renew Invite Code"
+      }
+    },
+    "/api/social/invites": {
+      "post": {
+        "operationId": "sendRoomInvite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendRoomInviteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Send Room Invite"
+      }
+    },
+    "/api/social/invites/{invite_id}/accept": {
+      "post": {
+        "operationId": "acceptRoomInvite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomInviteTarget"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Accept Room Invite"
+      }
+    },
+    "/api/social/invites/{invite_id}/dismiss": {
+      "post": {
+        "operationId": "dismissRoomInvite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Dismiss Room Invite"
+      }
+    },
+    "/api/social/requests": {
+      "post": {
+        "operationId": "sendFriendRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendFriendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendRequestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Send Friend Request"
+      }
+    },
+    "/api/social/requests/by-code": {
+      "post": {
+        "operationId": "sendFriendRequestByCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendFriendRequestByCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendRequestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Send Friend Request By Code"
+      }
+    },
+    "/api/social/requests/{public_id}/accept": {
+      "post": {
+        "operationId": "acceptFriendRequest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendRequestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Accept Friend Request"
+      }
+    },
+    "/api/social/requests/{public_id}/cancel": {
+      "post": {
+        "operationId": "cancelFriendRequest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Cancel Friend Request"
+      }
+    },
+    "/api/social/requests/{public_id}/decline": {
+      "post": {
+        "operationId": "declineFriendRequest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Decline Friend Request"
+      }
+    },
+    "/api/social/settings": {
+      "get": {
+        "operationId": "getSocialSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Social Settings"
+      },
+      "patch": {
+        "operationId": "changeSocialSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeSocialSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Change Social Settings"
+      }
+    },
+    "/api/tournaments": {
+      "get": {
+        "operationId": "listTournaments",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "List Tournaments"
+      },
+      "post": {
+        "operationId": "createTournament",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTournamentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tournament"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Tournament"
+      }
+    },
+    "/api/tournaments/by-code/{join_code}": {
+      "get": {
+        "operationId": "getTournamentByCode",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "join_code",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/JoinCode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tournament"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Get Tournament By Code"
+      }
+    },
+    "/api/tournaments/{tournament_id}": {
+      "get": {
+        "operationId": "getTournament",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tournament"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Tournament"
+      }
+    },
+    "/api/tournaments/{tournament_id}/cancel": {
+      "post": {
+        "operationId": "cancelTournament",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tournament"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Cancel Tournament"
+      }
+    },
+    "/api/tournaments/{tournament_id}/join": {
+      "post": {
+        "operationId": "joinTournament",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinTournamentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tournament"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Join Tournament"
+      }
+    },
+    "/api/tournaments/{tournament_id}/moves": {
+      "post": {
+        "operationId": "submitTournamentMove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TournamentMoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentMoveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Submit Tournament Move"
+      }
+    },
+    "/api/tournaments/{tournament_id}/play": {
+      "get": {
+        "operationId": "getTournamentPlay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentPlay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Tournament Play"
+      }
+    },
+    "/api/tournaments/{tournament_id}/skip": {
+      "post": {
+        "operationId": "skipTournamentPuzzle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkipPuzzleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentPlay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Skip Tournament Puzzle"
+      }
+    },
+    "/api/tournaments/{tournament_id}/standings": {
+      "get": {
+        "operationId": "getTournamentStandings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Standings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Tournament Standings"
+      }
+    },
+    "/api/tournaments/{tournament_id}/start": {
+      "post": {
+        "operationId": "startTournament",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tournament"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Start Tournament"
       }
     }
   }

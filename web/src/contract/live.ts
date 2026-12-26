@@ -152,6 +152,11 @@ export type FilledCount = number;
  */
 export type Outcome = "won" | "lost" | "solved" | "failed" | "gave_up" | "abandoned";
 /**
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "PlayerLevel".
+ */
+export type PlayerLevel = number;
+/**
  * 0 is empty.
  *
  * This interface was referenced by `LiveContract`'s JSON-Schema
@@ -184,6 +189,14 @@ export type ErrorCode =
       | "already_signed_in"
       | "invalid_credentials"
       | "invalid_token"
+      | "tournament_not_running"
+      | "tournament_started"
+      | "join_closed"
+      | "limit_reached"
+      | "wrong_puzzle"
+      | "skip_not_ready"
+      | "own_account"
+      | "blocked_by_you"
     )
   | MoveRejectReason;
 
@@ -347,6 +360,7 @@ export interface State {
   starts_at: UtcDatetime | null;
   status: GameStatus;
   type: "state";
+  xp: XpGain | null;
 }
 /**
  * One board. It never says what the correct digits are.
@@ -381,6 +395,24 @@ export interface PlayerResult {
   mistakes: Count | null;
   outcome: Outcome;
   player_id: Id;
+}
+/**
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "XpGain".
+ */
+export interface XpGain {
+  amount: Count;
+  level_after: PlayerLevel;
+  level_before: PlayerLevel;
+  parts: XpPart[];
+}
+/**
+ * This interface was referenced by `LiveContract`'s JSON-Schema
+ * via the `definition` "XpPart".
+ */
+export interface XpPart {
+  kind: "solved" | "repeat" | "no_mistakes" | "speed" | "won" | "raced" | "forfeit" | "coop" | "same_partner" | "place";
+  xp: Count;
 }
 /**
  * This interface was referenced by `LiveContract`'s JSON-Schema
@@ -518,6 +550,7 @@ export interface Finished {
   results: PlayerResult[];
   status: "finished" | "abandoned";
   type: "finished";
+  xp: XpGain | null;
 }
 /**
  * Sent to the other player: this one wants a rematch.
