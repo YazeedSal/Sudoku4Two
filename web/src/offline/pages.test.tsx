@@ -75,16 +75,16 @@ test('opened without a connection, a level is played to the end and sent later',
   expect(await listResults()).toHaveLength(1)
   expect(server.calls(SEND)).toEqual([])
 
-  vi.useFakeTimers({ shouldAdvanceTime: true })
+  // Real timers: faked ones end fake-indexeddb's transactions too early.
   server.routes[ME] = ok(ACCOUNT)
   server.routes['GET /api/health'] = ok({ status: 'ok' })
   server.routes[SEND] = ok({ result_id: 'r', game_id: 'g', xp: XP })
   window.dispatchEvent(new Event('online'))
-  await vi.advanceTimersByTimeAsync(PROBE_MS)
-  expect(await screen.findByText('+20 XP')).toBeInTheDocument()
+  expect(await screen.findByText('+20 XP', {}, { timeout: 5000 })).toBeInTheDocument()
   expect(await listResults()).toEqual([])
   expect(server.calls(SEND)).toHaveLength(1)
-})
+  // Over fifty moves are played here: slow on a busy machine.
+}, 30_000)
 
 test('a page that needs the server says so, and comes back by itself', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })

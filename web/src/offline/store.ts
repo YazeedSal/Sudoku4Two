@@ -202,8 +202,9 @@ export async function updateLevel(
     const level = (await done(levels.get(key(userId, levelId)))) as SavedLevel | undefined
     if (!level) return null
     const result = change(level)
-    await done(levels.put(level))
+    // The result first: a level never says solved without it.
     if (result) await done(results.put(result))
+    await done(levels.put(level))
     return level
   })
 }
@@ -217,16 +218,20 @@ export async function listResults(): Promise<WaitingResult[]> {
   return all.sort((a, b) => a.solvedAt - b.solvedAt)
 }
 
-/** The server has it: the result goes, and its level learns what it earned. */
+/**
+ * The server has it: its level learns what it earned, and the result goes. The removal is
+ * last, so that if anything fails the result stays and is sent again.
+ */
 export async function markSent(result: WaitingResult, xp: XpGain): Promise<void> {
   await transaction('readwrite', async (levels, results) => {
-    await done(results.delete(result.resultId))
     const level = (await done(levels.get(key(result.userId, result.levelId)))) as
       | SavedLevel
       | undefined
-    if (level?.solved?.resultId !== result.resultId) return
-    level.solved.xp = xp
-    await done(levels.put(level))
+    if (level?.solved?.resultId === result.resultId) {
+      level.solved.xp = xp
+      await done(levels.put(level))
+    }
+    await done(results.delete(result.resultId))
   })
 }
 
