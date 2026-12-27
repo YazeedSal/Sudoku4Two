@@ -10,8 +10,6 @@ from the stored times, so that a restart forgets no countdown or time limit.
 
 import asyncio
 import contextlib
-import logging
-import traceback
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
@@ -24,18 +22,11 @@ from app.identity.models import UserSession
 from app.identity.sessions import token_hash
 from app.live import rooms
 from app.live.hub import Connection, Hub
+from app.live.log import log_failure
 from app.live.models import OPEN_STATUSES, LiveGame, LiveSeat
 
 SWEEP_SECONDS = 1.0
 SESSION_CHECK_SECONDS = 5.0
-
-log = logging.getLogger(__name__)
-
-
-def log_failure(what: str, error: BaseException) -> None:
-    """Without the exception's message, which could quote what a client sent."""
-    trace = "".join(traceback.format_tb(error.__traceback__))
-    log.error("%s: %s\n%s", what, type(error).__name__, trace)
 
 
 class LiveService:

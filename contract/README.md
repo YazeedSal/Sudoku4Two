@@ -75,6 +75,11 @@ in `app.main`. The server writes its own routes with the same paths, models and 
 | `POST /api/social/invites/{invite_id}/accept` | | `RoomInviteTarget` |
 | `POST /api/social/invites/{invite_id}/dismiss` | | `Done` |
 | `GET /api/leaderboard?period=&scope=&limit=` | | `Leaderboard` |
+| `GET /api/notifications/settings` | | `NotificationSettings` (see Notifications) |
+| `PATCH /api/notifications/settings` | `NotificationSettings` | `NotificationSettings` |
+| `GET /api/push` | | `PushState` |
+| `POST /api/push/subscriptions` | `{endpoint, keys, replaces}` | `PushSubscriptionInfo` |
+| `POST /api/push/subscriptions/remove` | `{endpoint}` | `Done` |
 
 The room endpoints need a player. `POST` answers 503 `service_unavailable` when the bank has no room puzzle of
 that difficulty. A player may create 30 rooms and look up 30 codes in 10 minutes (60 lookups per
@@ -93,10 +98,10 @@ Every error is `{"error": {"code", "message", "fields"}}`.
 | 404 | `not_found` |
 | 405 | `method_not_allowed` |
 | 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused`, `username_taken`, `email_taken`, `already_signed_in`, `penalty`, `tournament_not_running`, `tournament_started`, `join_closed`, `limit_reached`, `wrong_puzzle`, `skip_not_ready`, `own_account`, `blocked_by_you`, `room_full` (invite), `hints_off` |
-| 422 | `validation_error` |
+| 422 | `validation_error`, `push_endpoint_refused` |
 | 429 | `rate_limited` |
 | 500 | `internal_error` |
-| 503 | `service_unavailable` |
+| 503 | `service_unavailable`, `push_unavailable` |
 
 `fields` names the invalid fields. Errors never repeat what was sent.
 
@@ -232,6 +237,43 @@ listed; for them `you.rank` is the place they would have, and `listed` is false.
 
 At most 100 friends, 100 unanswered requests of your own and 500 blocked players
 (`limit_reached`).
+
+## Notifications
+
+For accounts only; a guest gets 403. An invite needs an account, as does the public tournament,
+and a guest is one browser cookie that anybody can make as many of as they like.
+
+Who is told what is in `api/app/notifications/`; how it gets there is a channel (`Channel` in
+`messages.py`). Web Push (`api/app/push/`) is the only one so far. A phone app adds its own.
+
+| What | When | Not |
+|---|---|---|
+| A friend's invite | right after it is sent | if the room can no longer be joined, the two are not friends (which blocking ends), the receiver's page is visible (it asked for `/api/social` in the last 35 s), or they switched invites off |
+| A tournament you joined | 10 minutes before the start, or as soon as the server is up again after that | if you joined later than that, it was cancelled, it has started, or you switched tournaments off |
+| The host starts early | at once, to everybody but the host | to anybody who had the reminder already |
+
+Each player is told once per tournament, also across restarts. Inviting the same friend into the
+same room again says nothing; after a dismissal it does, at most 5 times in 10 minutes per pair.
+Sending happens after the commit, in the background. What is waiting to be sent is lost in a restart.
+
+**Subscriptions.** `available: false` in `PushState` means that the server has no keys; adding then
+answers 503 `push_unavailable`. A subscription belongs to the session that added it and is removed
+with it: signing out, signing in as anybody on that device, a password reset, deleting the account.
+Changing the password keeps this device only. A session that has run out is not sent to. An address
+belongs to one account, the one that added it last, and a session has one address. At most 10 per
+account (the oldest go), 20 additions in 10 minutes. `replaces` is for a browser that changed its
+address; it must be one of the caller's, else 404.
+
+**Addresses.** Only `https` on port 443 to `fcm.googleapis.com`, `*.push.services.mozilla.com`,
+`*.notify.windows.com` and `*.push.apple.com`, else 422 `push_endpoint_refused`. Before each request
+the name must resolve to public addresses only. No redirects are followed, a request gets 5 s, and
+404 or 410 removes the subscription. No answer, 429 and 5xx are tried twice more; other refusals
+are not.
+
+**The message** is encrypted for the browser (RFC 8291, `aes128gcm`) and holds
+`{"title", "body", "path"}`: what is shown, and a path inside the site. `TTL` is 10 minutes for an
+invite and until just after the start for a tournament. `Topic` lets a later invite from the same
+friend, or the same tournament's message, replace one still waiting.
 
 ## Live connection
 

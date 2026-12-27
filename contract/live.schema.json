@@ -256,7 +256,9 @@
             "skip_not_ready",
             "own_account",
             "blocked_by_you",
-            "hints_off"
+            "hints_off",
+            "push_unavailable",
+            "push_endpoint_refused"
           ],
           "type": "string"
         },

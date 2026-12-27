@@ -1,6 +1,34 @@
 {
   "components": {
     "schemas": {
+      "AddPushSubscriptionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "endpoint": {
+            "$ref": "#/components/schemas/PushEndpoint"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushKeys"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PushEndpoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys",
+          "replaces"
+        ],
+        "title": "AddPushSubscriptionRequest",
+        "type": "object"
+      },
       "BlockList": {
         "additionalProperties": false,
         "properties": {
@@ -347,7 +375,9 @@
               "skip_not_ready",
               "own_account",
               "blocked_by_you",
-              "hints_off"
+              "hints_off",
+              "push_unavailable",
+              "push_endpoint_refused"
             ],
             "type": "string"
           },
@@ -1021,6 +1051,24 @@
         "minItems": 81,
         "type": "array"
       },
+      "NotificationSettings": {
+        "additionalProperties": false,
+        "description": "One choice per kind of notification, for all of the account's devices.",
+        "properties": {
+          "invites": {
+            "type": "boolean"
+          },
+          "tournaments": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "invites",
+          "tournaments"
+        ],
+        "title": "NotificationSettings",
+        "type": "object"
+      },
       "Outcome": {
         "enum": [
           "won",
@@ -1229,6 +1277,89 @@
         ],
         "type": "string"
       },
+      "PushEndpoint": {
+        "description": "The push service's address.",
+        "maxLength": 1000,
+        "minLength": 12,
+        "type": "string"
+      },
+      "PushKey": {
+        "pattern": "^[A-Za-z0-9_-]{87}=?$",
+        "type": "string"
+      },
+      "PushKeys": {
+        "additionalProperties": false,
+        "properties": {
+          "auth": {
+            "$ref": "#/components/schemas/PushSecret"
+          },
+          "p256dh": {
+            "$ref": "#/components/schemas/PushKey"
+          }
+        },
+        "required": [
+          "p256dh",
+          "auth"
+        ],
+        "title": "PushKeys",
+        "type": "object"
+      },
+      "PushSecret": {
+        "pattern": "^[A-Za-z0-9_-]{22}(==)?$",
+        "type": "string"
+      },
+      "PushState": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "public_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subscriptions": {
+            "items": {
+              "$ref": "#/components/schemas/PushSubscriptionInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "available",
+          "public_key",
+          "subscriptions"
+        ],
+        "title": "PushState",
+        "type": "object"
+      },
+      "PushSubscriptionInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "$ref": "#/components/schemas/UtcDatetime"
+          },
+          "endpoint": {
+            "$ref": "#/components/schemas/PushEndpoint"
+          },
+          "subscription_id": {
+            "$ref": "#/components/schemas/Id"
+          }
+        },
+        "required": [
+          "subscription_id",
+          "endpoint",
+          "created_at"
+        ],
+        "title": "PushSubscriptionInfo",
+        "type": "object"
+      },
       "PuzzleNumber": {
         "description": "Position in the tournament's sequence, from 1.",
         "minimum": 1.0,
@@ -1299,6 +1430,19 @@
           "friends"
         ],
         "type": "string"
+      },
+      "RemovePushSubscriptionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "endpoint": {
+            "$ref": "#/components/schemas/PushEndpoint"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "title": "RemovePushSubscriptionRequest",
+        "type": "object"
       },
       "ResetPasswordRequest": {
         "additionalProperties": false,
@@ -3856,6 +4000,304 @@
           }
         },
         "summary": "Get My Stats"
+      }
+    },
+    "/api/notifications/settings": {
+      "get": {
+        "operationId": "getNotificationSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Notification Settings"
+      },
+      "patch": {
+        "operationId": "changeNotificationSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Change Notification Settings"
+      }
+    },
+    "/api/push": {
+      "get": {
+        "operationId": "getPushState",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Push State"
+      }
+    },
+    "/api/push/subscriptions": {
+      "post": {
+        "operationId": "addPushSubscription",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPushSubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Add Push Subscription"
+      }
+    },
+    "/api/push/subscriptions/remove": {
+      "post": {
+        "operationId": "removePushSubscription",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovePushSubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Remove Push Subscription"
       }
     },
     "/api/rooms": {

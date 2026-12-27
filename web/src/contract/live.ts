@@ -207,6 +207,8 @@ export type ErrorCode =
       | "own_account"
       | "blocked_by_you"
       | "hints_off"
+      | "push_unavailable"
+      | "push_endpoint_refused"
     )
   | MoveRejectReason;
 

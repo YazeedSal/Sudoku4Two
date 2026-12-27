@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { LiveBanner } from '../live/LiveBanner'
+import { usePushMessages } from '../push/usePushMessages'
 import { safePath, withNext } from '../safePath'
 import { useSession } from '../session/context'
 import { InviteAnnouncer, InviteBanner, InviteChip } from '../social/InviteNotice'
@@ -40,6 +41,7 @@ export function Layout() {
   const shown = useRef(pathname)
   // Nothing is put above a board: what would be there waits in the header.
   const board = useBoardShown()
+  usePushMessages()
 
   // After moving to another page, start reading and tabbing from its heading.
   useEffect(() => {
