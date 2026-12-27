@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     guest_session_days: int = Field(180, ge=1)
     reset_token_minutes: int = Field(30, ge=1)
 
+    brevo_api_key: SecretStr = SecretStr("")
+    """Sends password reset emails. Empty: none can be sent (development logs the link)."""
+    mail_from: str = ""
+    """The sender's address, one that Brevo has verified."""
+    mail_from_name: str = "Sudoku4Two"
+
     tournament_daily_time: str = "18:00"
     """UTC time (HH:MM) of the daily public tournament. Empty: none are created."""
     tournament_days_ahead: int = Field(2, ge=0, le=14)
@@ -70,6 +76,12 @@ class Settings(BaseSettings):
         if value and not value.startswith(("mailto:", "https://")):
             raise ValueError("must start with mailto: or https://")
         return value
+
+    @model_validator(mode="after")
+    def check_sender(self) -> Self:
+        if self.brevo_api_key.get_secret_value() and not self.mail_from:
+            raise ValueError("BREVO_API_KEY also needs MAIL_FROM")
+        return self
 
     @model_validator(mode="after")
     def check_cookie(self) -> Self:

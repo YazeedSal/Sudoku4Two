@@ -295,7 +295,7 @@ def change_password(body: auth.ChangePasswordRequest) -> auth.Me:
     "/auth/password-reset",
     operation_id="requestPasswordReset",
     status_code=202,
-    responses=_errors(403, 429),
+    responses=_errors(403, 429, 503),
 )
 def request_password_reset(body: auth.PasswordResetRequest) -> auth.Done:
     raise NotImplementedError

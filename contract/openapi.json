@@ -379,7 +379,8 @@
               "wrong_player",
               "wrong_grid",
               "push_unavailable",
-              "push_endpoint_refused"
+              "push_endpoint_refused",
+              "email_unavailable"
             ],
             "type": "string"
           },
@@ -2982,6 +2983,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Request Password Reset"

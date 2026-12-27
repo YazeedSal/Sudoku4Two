@@ -1,5 +1,6 @@
 """Password reset tokens."""
 
+import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -10,7 +11,13 @@ from app.config import settings
 from app.db import SessionLocal
 from app.identity.mail import Mailer
 from app.identity.models import PasswordResetToken, User
+from app.identity.ratelimit import RESET_MAILS_PER_DAY, rate_limiter
 from app.identity.sessions import new_token, token_hash
+
+logger = logging.getLogger(__name__)
+
+DAY = timedelta(days=1)
+MAILS_PER_ACCOUNT_A_DAY = 5
 
 
 async def send_reset_link(email: str, mailer: Mailer) -> None:
@@ -22,19 +29,45 @@ async def send_reset_link(email: str, mailer: Mailer) -> None:
         )
         if user is None:
             return
-        await drop_reset_tokens(db, user.id)
+        now = datetime.now(UTC)
+        mine = PasswordResetToken.user_id == user.id
+        # The tokens of the last day are also the count of the emails sent to this account,
+        # which a restart of the server must not forget.
+        await db.execute(
+            delete(PasswordResetToken).where(
+                mine,
+                PasswordResetToken.created_at <= now - DAY,
+                PasswordResetToken.expires_at <= now,
+            )
+        )
+        sent = await db.scalar(
+            select(func.count())
+            .select_from(PasswordResetToken)
+            .where(mine, PasswordResetToken.created_at > now - DAY)
+        )
+        if sent >= MAILS_PER_ACCOUNT_A_DAY:
+            return
+        if rate_limiter.hit(RESET_MAILS_PER_DAY, "all") is not None:
+            logger.warning("The daily limit of password reset emails is reached.")
+            return
+        # Only the newest link works.
+        await db.execute(
+            update(PasswordResetToken)
+            .where(mine, PasswordResetToken.used_at.is_(None))
+            .values(used_at=now)
+        )
         token = new_token()
         db.add(
             PasswordResetToken(
                 token_hash=token_hash(token),
                 user_id=user.id,
-                expires_at=datetime.now(UTC) + timedelta(minutes=settings.reset_token_minutes),
+                expires_at=now + timedelta(minutes=settings.reset_token_minutes),
             )
         )
         await db.commit()
-        # The token is after "#", which browsers never send to a server or in Referer.
-        link = f"{settings.public_url.rstrip('/')}/reset-password#token={token}"
-        await mailer.send_password_reset(user.email, link)
+    # The token is after "#", which browsers never send to a server or in Referer.
+    link = f"{settings.public_url.rstrip('/')}/reset-password#token={token}"
+    await mailer.send_password_reset(user.email, link)
 
 
 async def use_reset_token(db: AsyncSession, token: str) -> uuid.UUID | None:

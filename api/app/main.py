@@ -15,6 +15,7 @@ from app.config import settings
 from app.db import get_session
 from app.errors import install_error_handlers
 from app.game.routes import router as game_router
+from app.identity.mail import get_mailer
 from app.identity.routes import router as identity_router
 from app.live.routes import router as room_router
 from app.live.service import live
@@ -32,9 +33,9 @@ from app.xp.routes import router as xp_router
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    if settings.app_env != "development":
+    if settings.app_env != "development" and get_mailer() is None:
         logging.getLogger(__name__).warning(
-            "No email provider is configured: password reset emails will not be sent."
+            "BREVO_API_KEY is not set: password reset emails cannot be sent."
         )
     tasks = [
         asyncio.create_task(live.run()),

@@ -260,7 +260,8 @@
             "wrong_player",
             "wrong_grid",
             "push_unavailable",
-            "push_endpoint_refused"
+            "push_endpoint_refused",
+            "email_unavailable"
           ],
           "type": "string"
         },
