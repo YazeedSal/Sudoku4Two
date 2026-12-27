@@ -19,7 +19,11 @@ from app.identity.routes import router as identity_router
 from app.live.routes import router as room_router
 from app.live.service import live
 from app.live.socket import router as live_router
+from app.notifications import dispatch as notifications
+from app.notifications.routes import router as notification_router
 from app.origin import OriginCheckMiddleware
+from app.push.routes import router as push_router
+from app.push.webpush import WebPushChannel
 from app.social.routes import router as social_router
 from app.tournaments import worker as tournament_worker
 from app.tournaments.routes import router as tournament_router
@@ -32,13 +36,21 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logging.getLogger(__name__).warning(
             "No email provider is configured: password reset emails will not be sent."
         )
-    tasks = [asyncio.create_task(live.run()), asyncio.create_task(tournament_worker.run())]
+    tasks = [
+        asyncio.create_task(live.run()),
+        asyncio.create_task(tournament_worker.run()),
+        asyncio.create_task(notifications.run()),
+    ]
     yield
     for task in tasks:
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await task
+    await notifications.dispatcher.close()
 
+
+# How notifications reach people. A phone app will add its own channel here.
+notifications.dispatcher.channels = [WebPushChannel()]
 
 app = FastAPI(title="Sudoku4Two API", lifespan=lifespan)
 install_error_handlers(app)
@@ -50,6 +62,8 @@ app.include_router(room_router)
 app.include_router(social_router)
 app.include_router(live_router)
 app.include_router(tournament_router)
+app.include_router(notification_router)
+app.include_router(push_router)
 
 
 class Health(BaseModel):

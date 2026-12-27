@@ -15,6 +15,7 @@ from app.errors import ApiError
 from app.game import clock
 from app.identity import ratelimit as limits
 from app.identity.models import User
+from app.notifications import dispatch as notifications
 from app.tournaments import bank, rules
 from app.tournaments.models import TournamentEntry, TournamentPuzzle, TournamentRow
 
@@ -184,6 +185,13 @@ async def _new_code(db: AsyncSession) -> str:
             return code
 
 
+def _entry(tournament: TournamentRow, user: User) -> TournamentEntry:
+    # When it was joined decides whether a reminder is sent (app/notifications/rules.py).
+    return TournamentEntry(
+        tournament_id=tournament.id, user_id=user.id, entry_ms=[], created_at=clock.now()
+    )
+
+
 async def create(
     db: AsyncSession, user: User, request: contract.CreateTournamentRequest
 ) -> contract.Tournament:
@@ -224,7 +232,7 @@ async def create(
     db.add(tournament)
     await db.flush()
     _add_sequence(db, tournament, puzzles)
-    db.add(TournamentEntry(tournament_id=tournament.id, user_id=user.id, entry_ms=[]))
+    db.add(_entry(tournament, user))
     await db.commit()
     return await view(db, tournament, user)
 
@@ -259,7 +267,7 @@ async def join(
             )
             if players >= rules.PRIVATE_PLAYERS_MAX:
                 raise ApiError(409, "limit_reached", "This tournament is full.")
-        db.add(TournamentEntry(tournament_id=tournament.id, user_id=user.id, entry_ms=[]))
+        db.add(_entry(tournament, user))
         await db.commit()
     return await view(db, tournament, user)
 
@@ -280,10 +288,13 @@ async def start(db: AsyncSession, user: User, tournament_id: Id) -> contract.Tou
     if status == "cancelled" or status == "ended":
         raise ApiError(409, "tournament_not_running", "This tournament is over.")
     starts_at = now + rules.EARLY_START_DELAY
-    if starts_at < tournament.starts_at:
+    early = starts_at < tournament.starts_at
+    if early:
         tournament.ends_at = starts_at + (tournament.ends_at - tournament.starts_at)
         tournament.starts_at = starts_at
     await db.commit()
+    if early:
+        notifications.started_early(tournament.id)
     return await view(db, tournament, user)
 
 

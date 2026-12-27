@@ -17,6 +17,7 @@ from app.identity import ratelimit as limits
 from app.identity.deps import AccountUser, CurrentUser, Database
 from app.identity.models import User
 from app.live.rooms import JOIN_CODE_ALPHABET
+from app.notifications import dispatch as notifications
 from app.social import friends, invites, leaderboard, players, presence
 from app.social.models import Relation, SocialPlayer
 
@@ -32,6 +33,7 @@ PublicId = Annotated[Id, Path()]
 
 @router.get("/social", operation_id="getSocial", responses=errors(403))
 async def get_social(db: Database, user: AccountUser) -> contract.SocialOverview:
+    presence.polled(user.id)
     relations = list(
         await db.scalars(
             select(Relation)
@@ -238,8 +240,10 @@ async def send_invite(
     await friends.lock(db, user.id, friend.id)
     if not await friends.are_friends(db, user.id, friend.id):
         raise ApiError(404, "not_found", "There is no such friend.")
-    await invites.send(db, user, friend, body.game_id)
+    invite_id = await invites.send(db, user, friend, body.game_id)
     await db.commit()
+    if invite_id is not None:
+        notifications.invite_sent(invite_id, user.id, friend.id)
     return DONE
 
 

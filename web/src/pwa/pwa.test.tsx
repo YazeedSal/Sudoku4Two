@@ -50,7 +50,17 @@ function worker() {
   }
   const cache = { match: async () => new Response('kept') }
   const caches = { open: async () => cache, match: cache.match }
-  new Function('self', 'caches', 'VERSION', 'FILES', source)(self, caches, '1', [])
+  // The build bundles its one import; here that is a stand-in.
+  const script = source.replace(/^import \{ installPush \}.*$/m, '')
+  const installPush = vi.fn()
+  new Function('self', 'caches', 'VERSION', 'FILES', 'installPush', script)(
+    self,
+    caches,
+    '1',
+    [],
+    installPush,
+  )
+  expect(installPush).toHaveBeenCalledWith(self)
   return (url: string, init: { method?: string; mode?: string } = {}) => {
     const respondWith = vi.fn()
     const request = { url, method: 'GET', mode: 'cors', ...init }

@@ -26,6 +26,7 @@ from app.identity.sessions import (
     set_cookie,
     start_session,
 )
+from app.push import subscriptions
 
 router = APIRouter(prefix="/api/auth")
 
@@ -43,9 +44,20 @@ def me(user: User) -> auth.Me:
     )
 
 
-async def signed_in(db: AsyncSession, request: Request, response: Response, user: User) -> auth.Me:
-    """Commits the current changes together with a new session for the user."""
+async def signed_in(
+    db: AsyncSession,
+    request: Request,
+    response: Response,
+    user: User,
+    keep: subscriptions.Kept | None = None,
+) -> auth.Me:
+    """Commits the current changes together with a new session for the user.
+
+    keep: this device's notifications, taken from the session that the new one replaces."""
     token = await start_session(db, request, user)
+    if keep is not None:
+        await db.flush()
+        subscriptions.restore(db, keep, token)
     await db.commit()
     set_cookie(response, token, user)
     return me(user)
@@ -210,9 +222,11 @@ async def change_password(
     )
     if changed is None:
         raise _wrong_password()
+    # The other devices are signed out and hear nothing more; this one stays as it was.
+    keep = await subscriptions.take(db, request_token(request))
     await end_all_sessions(db, user.id)
     await drop_reset_tokens(db, user.id)
-    return await signed_in(db, request, response, user)
+    return await signed_in(db, request, response, user, keep)
 
 
 @router.post(

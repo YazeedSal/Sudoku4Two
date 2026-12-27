@@ -81,6 +81,11 @@ const ROUTES: { [Op in Operation]: [Endpoints[Op]['method'], Endpoints[Op]['path
   acceptRoomInvite: ['POST', '/api/social/invites/{invite_id}/accept'],
   dismissRoomInvite: ['POST', '/api/social/invites/{invite_id}/dismiss'],
   getLeaderboard: ['GET', '/api/leaderboard'],
+  getNotificationSettings: ['GET', '/api/notifications/settings'],
+  changeNotificationSettings: ['PATCH', '/api/notifications/settings'],
+  getPushState: ['GET', '/api/push'],
+  addPushSubscription: ['POST', '/api/push/subscriptions'],
+  removePushSubscription: ['POST', '/api/push/subscriptions/remove'],
 }
 
 /** `network_error`: no reply at all. `invalid_response`: a reply that is not the contract's. */

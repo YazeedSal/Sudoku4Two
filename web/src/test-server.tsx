@@ -49,6 +49,9 @@ type Answer =
 export const NOBODY = { friends: [], incoming: [], outgoing: [], invites: [] }
 const POLL = 'GET /api/social'
 const HEALTH = 'GET /api/health'
+// What the account page asks about notifications: not set up, unless a test says otherwise.
+const PUSH = 'GET /api/push'
+const NO_PUSH = { available: false, public_key: null, subscriptions: [] }
 
 export interface Sent {
   call: string
@@ -63,7 +66,8 @@ export function stubServer(routes: Record<string, Answer>) {
     const body = init.body ? JSON.parse(String(init.body)) : undefined
     sent.push({ call, body })
     let answer =
-      routes[call] ?? (call === POLL ? ok(NOBODY) : call === HEALTH ? 'offline' : undefined)
+      routes[call] ??
+      (call === POLL ? ok(NOBODY) : call === PUSH ? ok(NO_PUSH) : call === HEALTH ? 'offline' : undefined)
     if (!answer) throw new Error(`Unexpected request: ${call}`)
     if (typeof answer === 'function') answer = await answer(body)
     if (answer === 'offline') throw new TypeError('Failed to fetch')
@@ -77,7 +81,7 @@ export function stubServer(routes: Record<string, Answer>) {
     routes,
     /** The requests that match. Without one: all but the check of who is signed in and the poll. */
     calls: (call?: string) =>
-      sent.filter((s) => (call ? s.call === call : ![POLL, 'GET /api/auth/me', 'GET /api/health'].includes(s.call))),
+      sent.filter((s) => (call ? s.call === call : ![POLL, PUSH, HEALTH, 'GET /api/auth/me'].includes(s.call))),
   }
 }
 

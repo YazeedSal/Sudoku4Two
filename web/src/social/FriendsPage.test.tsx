@@ -244,3 +244,16 @@ test.each([
   expect(link).toHaveAttribute('href', '/sign-up?next=%2Ffriends%2Fadd%2FABCDEFGHJK')
   expect(server.calls()).toEqual([])
 })
+
+test('a notification for an invite that still holds shows it', async () => {
+  setup({ invites: [invite('i1')] }, '/friends?invite=i1')
+  expect(await section('Invitations')).toBeDefined()
+  expect(screen.queryByText(/That invite is over/)).not.toBeInTheDocument()
+})
+
+test('a notification for an invite that is over says so', async () => {
+  setup({}, '/friends?invite=gone')
+  expect(
+    await screen.findByText('That invite is over. Your friend can send you a new one.'),
+  ).toBeInTheDocument()
+})

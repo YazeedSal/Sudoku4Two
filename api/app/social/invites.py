@@ -79,8 +79,10 @@ async def received(db: AsyncSession, user_id: uuid.UUID) -> list[contract.RoomIn
     ]
 
 
-async def send(db: AsyncSession, me: User, friend: User, game_id: str) -> None:
-    """The caller has checked the friendship and holds the players' locks. The caller commits."""
+async def send(db: AsyncSession, me: User, friend: User, game_id: str) -> uuid.UUID | None:
+    """The caller has checked the friendship and holds the players' locks. The caller commits.
+
+    Returns the new invite's id, or None if this friend was asked into this room already."""
     game = None
     try:
         parsed = uuid.UUID(game_id)
@@ -98,7 +100,7 @@ async def send(db: AsyncSession, me: User, friend: User, game_id: str) -> None:
         raise ApiError(409, "room_full", "This room already has two players.")
     if game.status != "waiting":
         raise ApiError(409, "game_not_active", "This game is over.")
-    await db.execute(
+    return await db.scalar(
         insert(RoomInvite)
         .values(
             id=uuid.uuid4(),
@@ -108,7 +110,15 @@ async def send(db: AsyncSession, me: User, friend: User, game_id: str) -> None:
             created_at=clock.now(),
         )
         .on_conflict_do_nothing()
+        .returning(RoomInvite.id)
     )
+
+
+async def still_open(
+    db: AsyncSession, invite_id: uuid.UUID, user_id: uuid.UUID
+) -> tuple[RoomInvite, LiveGame] | None:
+    """The invite and its room, while this player can still accept it."""
+    return (await db.execute(_open(user_id).where(RoomInvite.id == invite_id))).first()
 
 
 async def _find(db: AsyncSession, user_id: uuid.UUID, invite_id: str) -> tuple | None:

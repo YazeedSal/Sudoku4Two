@@ -66,6 +66,9 @@ FRIEND_REQUESTS_PER_USER = Limit("friend-request-user", 30, HOUR)
 FRIEND_REQUESTS_PER_IP = Limit("friend-request-ip", 60, HOUR)
 INVITE_CODE_RENEWALS_PER_USER = Limit("invite-code-user", 10, HOUR)
 ROOM_INVITES_PER_USER = Limit("room-invite-user", 30, 10 * MINUTES)
+PUSH_SUBSCRIBES_PER_USER = Limit("push-subscribe-user", 20, 10 * MINUTES)
+# Inviting again after a dismissal must not become a way to ring somebody's phone all day.
+INVITE_NOTES_PER_PAIR = Limit("invite-note-pair", 5, 10 * MINUTES)
 LEADERBOARD_PER_USER = Limit("leaderboard-user", 120, 10 * MINUTES)
 
 

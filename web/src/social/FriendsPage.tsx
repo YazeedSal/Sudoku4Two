@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import type { Friend, FriendRequest, PlayerCard, SocialSettings } from '../contract/rest'
 import { Field, Submit } from '../forms/Field'
@@ -20,6 +21,8 @@ import './social.css'
 
 export function FriendsPage() {
   const { session } = useSession()
+  // Kept through signing in, so that a pressed notification still leads to its invite.
+  const next = `/friends${useLocation().search}`
   return (
     <div className="social">
       <Page title="Friends">
@@ -30,7 +33,7 @@ export function FriendsPage() {
         ) : (
           <>
             {session.status === 'none' && session.ended && <p>You were signed out.</p>}
-            <NeedsAccount guest={session.status === 'signed-in'} next="/friends">
+            <NeedsAccount guest={session.status === 'signed-in'} next={next}>
               You need an account to have friends, see who is online and invite them to play.
             </NeedsAccount>
           </>
@@ -104,8 +107,34 @@ function Section({
   )
 }
 
+/** Whether the invite a notification led to has ended since it was sent. */
+function useInviteOver(): boolean {
+  const [params] = useSearchParams()
+  const wanted = params.get('invite')
+  const { refresh } = useSocial()
+  const [over, setOver] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!wanted) return
+    const abort = new AbortController()
+    // Asked here, not read from the poll: what that has may be from before the invite.
+    api('getSocial', { signal: abort.signal }).then(
+      ({ invites }) => {
+        if (!invites.some((invite) => invite.invite_id === wanted)) setOver(wanted)
+        void refresh()
+      },
+      // The page says itself that it cannot be loaded.
+      () => {},
+    )
+    return () => abort.abort()
+  }, [wanted, refresh])
+
+  return wanted !== null && over === wanted
+}
+
 function Friends() {
   const { data, error, refresh } = useSocial()
+  const inviteOver = useInviteOver()
   const blocked = useLoad('blocks', (signal) => api('listBlocked', { signal }))
 
   // What the poll has may be up to a while old: ask now.
@@ -131,6 +160,11 @@ function Friends() {
       {error !== null && (
         <p className="hint" role="status">
           This list may be out of date. {socialMessage(error, 'other')}
+        </p>
+      )}
+      {inviteOver && (
+        <p className="notice" role="status">
+          That invite is over. Your friend can send you a new one.
         </p>
       )}
       <Invites />

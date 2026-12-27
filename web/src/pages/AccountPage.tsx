@@ -14,6 +14,7 @@ import {
 } from '../forms/validate'
 import { Page } from '../layout/Page'
 import { UnsentWarning } from '../offline/UnsentWarning'
+import { NotificationsPanel } from '../push/NotificationsPanel'
 import { withNext } from '../safePath'
 import { useSession } from '../session/context'
 import { focusOnShow } from './focusOnShow'
@@ -101,6 +102,7 @@ function Account({ user, onLeft }: Props) {
         <dd>{user.email}</dd>
       </dl>
       <NameForm user={user} />
+      <NotificationsPanel />
       <PasswordForm user={user} />
       <SignOut onLeft={onLeft} />
       <Delete user={user} onLeft={onLeft} />

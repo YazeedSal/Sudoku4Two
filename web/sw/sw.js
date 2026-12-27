@@ -7,6 +7,8 @@
  * through it: no answer about a player is kept, and nothing that changes something is touched.
  */
 /* global VERSION, FILES */
+import { installPush } from '../src/push/worker.ts'
+
 const PREFIX = 's4t-app-'
 const CACHE = PREFIX + VERSION
 
@@ -60,4 +62,5 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(answer(request))
 })
 
-// Push notifications belong here: `push` and `notificationclick` listeners.
+// Notifications: their own listeners, nothing of the above.
+installPush(self)

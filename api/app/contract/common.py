@@ -198,6 +198,8 @@ type ErrorCode = (
         "hints_off",
         "wrong_player",
         "wrong_grid",
+        "push_unavailable",
+        "push_endpoint_refused",
     ]
     | MoveRejectReason
 )

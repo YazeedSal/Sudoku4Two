@@ -209,6 +209,23 @@ export type GameMode = "solo" | "race" | "coop";
  */
 export type ResultId = string;
 /**
+ * The push service's address.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PushEndpoint".
+ */
+export type PushEndpoint = string;
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PushSecret".
+ */
+export type PushSecret = string;
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PushKey".
+ */
+export type PushKey = string;
+/**
  * 6 upper-case letters and digits, without I, L, O, 0 and 1.
  *
  * This interface was referenced by `Endpoints`'s JSON-Schema
@@ -295,6 +312,8 @@ export type ErrorCode =
       | "hints_off"
       | "wrong_player"
       | "wrong_grid"
+      | "push_unavailable"
+      | "push_endpoint_refused"
     )
   | MoveRejectReason;
 /**
@@ -513,6 +532,22 @@ export interface Endpoints {
     body: null;
     response: PlayerStats;
   };
+  getNotificationSettings: {
+    method: "GET";
+    path: "/api/notifications/settings";
+    params: null;
+    query: null;
+    body: null;
+    response: NotificationSettings;
+  };
+  changeNotificationSettings: {
+    method: "PATCH";
+    path: "/api/notifications/settings";
+    params: null;
+    query: null;
+    body: NotificationSettings;
+    response: NotificationSettings;
+  };
   downloadLevels: {
     method: "POST";
     path: "/api/offline/levels";
@@ -528,6 +563,30 @@ export interface Endpoints {
     query: null;
     body: OfflineResultRequest;
     response: OfflineResult;
+  };
+  getPushState: {
+    method: "GET";
+    path: "/api/push";
+    params: null;
+    query: null;
+    body: null;
+    response: PushState;
+  };
+  addPushSubscription: {
+    method: "POST";
+    path: "/api/push/subscriptions";
+    params: null;
+    query: null;
+    body: AddPushSubscriptionRequest;
+    response: PushSubscriptionInfo;
+  };
+  removePushSubscription: {
+    method: "POST";
+    path: "/api/push/subscriptions/remove";
+    params: null;
+    query: null;
+    body: RemovePushSubscriptionRequest;
+    response: Done;
   };
   createRoom: {
     method: "POST";
@@ -1201,6 +1260,16 @@ export interface DifficultyStats {
   levels_completed: Count;
 }
 /**
+ * One choice per kind of notification, for all of the account's devices.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "NotificationSettings".
+ */
+export interface NotificationSettings {
+  invites: boolean;
+  tournaments: boolean;
+}
+/**
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "OfflineDownloadRequest".
  */
@@ -1247,6 +1316,48 @@ export interface OfflineResult {
   game_id: Id;
   result_id: ResultId;
   xp: XpGain;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PushState".
+ */
+export interface PushState {
+  available: boolean;
+  public_key: string | null;
+  subscriptions: PushSubscriptionInfo[];
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PushSubscriptionInfo".
+ */
+export interface PushSubscriptionInfo {
+  created_at: UtcDatetime;
+  endpoint: PushEndpoint;
+  subscription_id: Id;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "AddPushSubscriptionRequest".
+ */
+export interface AddPushSubscriptionRequest {
+  endpoint: PushEndpoint;
+  keys: PushKeys;
+  replaces: PushEndpoint | null;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "PushKeys".
+ */
+export interface PushKeys {
+  auth: PushSecret;
+  p256dh: PushKey;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "RemovePushSubscriptionRequest".
+ */
+export interface RemovePushSubscriptionRequest {
+  endpoint: PushEndpoint;
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema

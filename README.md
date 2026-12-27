@@ -78,6 +78,22 @@ heartbeat is uvicorn's (`--ws-ping-interval`, 20 s by default). In production al
 `--ws-max-size 4096` to uvicorn: the server refuses messages over 1024 characters, but only after
 receiving them.
 
+## Notifications
+
+A player who allows it on the account page hears of invites and of tournaments about to start,
+also when the site is closed (Web Push). It is off until the server has a key pair:
+
+```sh
+cd api && uv run python -m app.push.keys   # prints VAPID_PRIVATE_KEY=...
+```
+
+Put that line in `.env` (never in the repository), and `VAPID_SUBJECT=mailto:you@example.com` so
+that a push service can reach you. Keep the key: with a new one every device has to turn
+notifications on again. The server needs to reach the push services over HTTPS, and the website
+needs HTTPS (or `localhost`) and the service worker of the production build: with `npm run dev`
+notifications cannot be turned on. On iPhone and iPad it works only for a site added to the home screen.
+The rules are in `contract/README.md`.
+
 ## Tournaments
 
 The server makes one public tournament a day and stores results by itself (`api/app/tournaments/`).
