@@ -3,6 +3,7 @@ import { Field, PasswordField, Submit } from '../forms/Field'
 import { rejectedFields, useForm } from '../forms/useForm'
 import { checkGiven } from '../forms/validate'
 import { Page } from '../layout/Page'
+import { UnsentWarning } from '../offline/UnsentWarning'
 import { withNext } from '../safePath'
 import { useSession } from '../session/context'
 import { focusOnShow } from './focusOnShow'
@@ -70,6 +71,7 @@ export function SignInPage() {
           </p>
         </div>
       )}
+      <UnsentWarning />
       <form className="form" {...form.props}>
         <Field
           label="Email or username"

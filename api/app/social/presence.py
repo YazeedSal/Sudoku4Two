@@ -27,7 +27,12 @@ ONLINE_WINDOW = timedelta(seconds=150)
 SOLO_WINDOW = timedelta(minutes=3)
 MAX_REMEMBERED = 100_000
 
+# The website polls only while its page is visible (web/src/social/SocialProvider.tsx, POLL_MS),
+# so a poll this recent means that the player can see the site.
+VISIBLE_WINDOW = timedelta(seconds=35)
+
 _touched: dict[uuid.UUID, datetime] = {}
+_polled: dict[uuid.UUID, datetime] = {}
 
 OFFLINE = contract.Status(state="offline", difficulty=None)
 
@@ -48,6 +53,18 @@ async def touch(db: AsyncSession, user_id: uuid.UUID) -> None:
     )
     await db.commit()
     _touched[user_id] = now
+
+
+def polled(user_id: uuid.UUID) -> None:
+    if len(_polled) >= MAX_REMEMBERED:
+        _polled.clear()
+    _polled[user_id] = clock.now()
+
+
+def visible(user_id: uuid.UUID) -> bool:
+    """Whether the player has the site in front of them, as far as this process knows."""
+    last = _polled.get(user_id)
+    return last is not None and clock.now() - last < VISIBLE_WINDOW
 
 
 async def statuses(

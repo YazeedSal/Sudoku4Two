@@ -36,6 +36,11 @@ export function LevelsPage() {
             Practise without an account
           </Link>
         </p>
+        <p>
+          <Link to="/offline" className="text-link">
+            Download levels to play offline
+          </Link>
+        </p>
       </Page>
     </div>
   )

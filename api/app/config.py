@@ -1,7 +1,8 @@
 from datetime import time
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, field_validator, model_validator
+from py_vapid import Vapid02
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -28,6 +29,11 @@ class Settings(BaseSettings):
     tournament_days_ahead: int = Field(2, ge=0, le=14)
     """How many days before it happens a public tournament is created."""
 
+    vapid_private_key: SecretStr = SecretStr("")
+    """Signs Web Push messages (python -m app.push.keys). Empty: notifications are off."""
+    vapid_subject: str = ""
+    """How a push service can reach you: mailto:... or https://... Empty: public_url."""
+
     argon2_time_cost: int = Field(3, ge=1)
     argon2_memory_kib: int = Field(65536, ge=8)
     argon2_parallelism: int = Field(4, ge=1)
@@ -46,6 +52,23 @@ class Settings(BaseSettings):
             time.fromisoformat(value)
             if len(value) != 5:
                 raise ValueError("must be HH:MM")
+        return value
+
+    @field_validator("vapid_private_key")
+    @classmethod
+    def check_vapid_key(cls, value: SecretStr) -> SecretStr:
+        if value.get_secret_value():
+            try:
+                Vapid02.from_string(value.get_secret_value())
+            except Exception:
+                raise ValueError("is not a key made by python -m app.push.keys") from None
+        return value
+
+    @field_validator("vapid_subject")
+    @classmethod
+    def check_vapid_subject(cls, value: str) -> str:
+        if value and not value.startswith(("mailto:", "https://")):
+            raise ValueError("must start with mailto: or https://")
         return value
 
     @model_validator(mode="after")

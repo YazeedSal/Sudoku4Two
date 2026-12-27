@@ -6,11 +6,12 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from app.contract import match, rest, stats
+from app.contract import match, offline, rest, stats
 
 EMPTY = "0" * 81
 TIME = "2026-12-24T12:00:00Z"
 MOVE_ID = "move-0001"
+RESULT_ID = "0f9b3c1a-2d4e-4f60-8a7b-1c2d3e4f5a6b"
 BOARD = {"puzzle": EMPTY, "grid": EMPTY, "notes": [0] * 81, "wrong_cells": [3]}
 GAME = {
     "game_id": "g1",
@@ -113,6 +114,7 @@ VALID = [
                     "difficulty": "easy",
                     "status": "abandoned",
                     "elapsed_ms": 5,
+                    "offline": False,
                     "ended_at": TIME,
                     "xp": None,
                 }
@@ -173,6 +175,29 @@ VALID = [
         },
     ),
     (match.QuickMatchRequest, {"search_id": MOVE_ID, "mode": "coop", "difficulty": "hard"}),
+    (offline.OfflineDownloadRequest, {"difficulty": "easy", "count": 10, "exclude": ["l1"]}),
+    (
+        offline.OfflineLevels,
+        {
+            "levels": [
+                {
+                    "ticket": "t1",
+                    "level_id": "l1",
+                    "difficulty": "easy",
+                    "number": 1,
+                    "puzzle": EMPTY,
+                }
+            ],
+        },
+    ),
+    (
+        offline.OfflineResultRequest,
+        {"ticket": "t1", "result_id": RESULT_ID, "grid": "1" * 81},
+    ),
+    (
+        offline.OfflineResult,
+        {"result_id": RESULT_ID, "game_id": "g1", "xp": XP},
+    ),
     (match.QuickMatchStatus, {"status": "waiting", "game_id": None, "elsewhere": ["medium"]}),
     (match.QuickMatchStatus, {"status": "matched", "game_id": "g1", "elsewhere": []}),
     (match.CancelQuickMatchRequest, {"search_id": MOVE_ID}),
@@ -183,6 +208,27 @@ VALID = [
 ]
 
 INVALID = [
+    (offline.OfflineDownloadRequest, {"difficulty": "easy", "count": 21, "exclude": []}),
+    (offline.OfflineResultRequest, {"ticket": "t1", "result_id": "1", "grid": "1" * 81}),
+    (
+        offline.OfflineResultRequest,
+        {"ticket": "t1", "result_id": RESULT_ID, "grid": "1" * 81, "elapsed_ms": 1},
+    ),
+    (
+        offline.OfflineLevels,
+        {
+            "levels": [
+                {
+                    "ticket": "t1",
+                    "level_id": "l1",
+                    "difficulty": "easy",
+                    "number": 1,
+                    "puzzle": EMPTY,
+                    "solution": EMPTY,
+                }
+            ],
+        },
+    ),
     (match.QuickMatchRequest, {"search_id": "short", "mode": "race", "difficulty": "easy"}),
     (match.QuickMatchRequest, {"search_id": MOVE_ID, "mode": "solo", "difficulty": "easy"}),
     (match.QuickMatchStatus, {"status": "waiting", "game_id": None}),

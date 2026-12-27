@@ -42,6 +42,7 @@ const game = (more: Partial<HistoryGame>): HistoryGame => ({
   status: 'finished',
   outcome: null,
   elapsed_ms: 65_000,
+  offline: false,
   ended_at: '2026-12-20T12:00:00Z',
   xp: 29,
   ...more,

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { LiveBanner } from '../live/LiveBanner'
+import { usePushMessages } from '../push/usePushMessages'
+import { UpdateNotice } from '../pwa/UpdateNotice'
 import { safePath, withNext } from '../safePath'
 import { useSession } from '../session/context'
 import { InviteAnnouncer, InviteBanner, InviteChip } from '../social/InviteNotice'
@@ -23,6 +25,14 @@ function AccountLink() {
       </NavLink>
     )
   }
+  // Without a connection the name is still known.
+  if (session.status === 'unreachable' && session.known) {
+    return (
+      <NavLink to="/account" className="account-link">
+        <span className="account-name">{session.known.display_name}</span>
+      </NavLink>
+    )
+  }
   // Holds its place, so that nothing moves when the answer arrives.
   if (session.status === 'loading') return <span className="account-link" />
 
@@ -40,6 +50,7 @@ export function Layout() {
   const shown = useRef(pathname)
   // Nothing is put above a board: what would be there waits in the header.
   const board = useBoardShown()
+  usePushMessages()
 
   // After moving to another page, start reading and tabbing from its heading.
   useEffect(() => {
@@ -64,6 +75,7 @@ export function Layout() {
         <AccountLink />
       </header>
       {!board && <LiveBanner />}
+      {!board && <UpdateNotice />}
       <main className="app" id="content" tabIndex={-1}>
         <InviteBanner />
         <Outlet />

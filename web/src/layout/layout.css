@@ -51,7 +51,7 @@
   top: 100%;
   right: var(--space-2);
   width: min(15rem, calc(100vw - 1rem));
-  max-height: calc(100dvh - 4.5rem);
+  max-height: calc(100dvh - 4.5rem - var(--safe-y));
   overflow-y: auto;
   margin: 0;
   padding: var(--space-1);
@@ -175,7 +175,7 @@ main:focus {
     top: var(--space-2);
     right: auto;
     left: 100%;
-    max-height: calc(100dvh - 1rem);
+    max-height: calc(100dvh - 1rem - var(--safe-y));
   }
 
   .menu-button,

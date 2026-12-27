@@ -38,6 +38,8 @@ const ROUTES: { [Op in Operation]: [Endpoints[Op]['method'], Endpoints[Op]['path
   signOut: ['POST', '/api/auth/sign-out'],
   signOutEverywhere: ['POST', '/api/auth/sign-out-all'],
   signUp: ['POST', '/api/auth/sign-up'],
+  downloadLevels: ['POST', '/api/offline/levels'],
+  submitOfflineResult: ['POST', '/api/offline/results'],
   startSoloGame: ['POST', '/api/games'],
   getGame: ['GET', '/api/games/{game_id}'],
   submitMove: ['POST', '/api/games/{game_id}/moves'],
@@ -79,6 +81,11 @@ const ROUTES: { [Op in Operation]: [Endpoints[Op]['method'], Endpoints[Op]['path
   acceptRoomInvite: ['POST', '/api/social/invites/{invite_id}/accept'],
   dismissRoomInvite: ['POST', '/api/social/invites/{invite_id}/dismiss'],
   getLeaderboard: ['GET', '/api/leaderboard'],
+  getNotificationSettings: ['GET', '/api/notifications/settings'],
+  changeNotificationSettings: ['PATCH', '/api/notifications/settings'],
+  getPushState: ['GET', '/api/push'],
+  addPushSubscription: ['POST', '/api/push/subscriptions'],
+  removePushSubscription: ['POST', '/api/push/subscriptions/remove'],
 }
 
 /** `network_error`: no reply at all. `invalid_response`: a reply that is not the contract's. */
@@ -122,6 +129,18 @@ export function watchRequests(watcher: RequestWatcher): () => void {
     watchers.delete(watcher)
   }
 }
+
+/** Told after each request whether the server answered at all. */
+const reach = new Set<(reached: boolean) => void>()
+
+export function watchReachability(watcher: (reached: boolean) => void): () => void {
+  reach.add(watcher)
+  return () => {
+    reach.delete(watcher)
+  }
+}
+
+const reached = (yes: boolean) => reach.forEach((watcher) => watcher(yes))
 
 export const TIMEOUT_MS = 20_000
 
@@ -190,6 +209,8 @@ export async function api<Op extends Operation>(
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: abort.signal,
     })
+    // 502 and 504 come from a proxy that cannot reach the server.
+    reached(response.status !== 502 && response.status !== 504)
     if (!response.ok) {
       const error = await errorFrom(response)
       signal?.throwIfAborted()
@@ -210,6 +231,7 @@ export async function api<Op extends Operation>(
   } catch (error) {
     signal?.throwIfAborted()
     if (error instanceof ApiError) throw error
+    reached(false)
     throw new ApiError('network_error', 'The server cannot be reached.')
   } finally {
     clearTimeout(timer)

@@ -46,6 +46,9 @@ MOVES_PER_USER = Limit("move-user", 600, MINUTES)
 # Far above what a person reads, also one who follows hint after hint.
 HINTS_PER_USER = Limit("hint-user", 90, MINUTES)
 GAME_STARTS_PER_USER = Limit("game-start-user", 60, 10 * MINUTES)
+# Offline play. A device sends its waiting results one after another.
+OFFLINE_DOWNLOADS_PER_USER = Limit("offline-download-user", 30, 10 * MINUTES)
+OFFLINE_RESULTS_PER_USER = Limit("offline-result-user", 120, 10 * MINUTES)
 # Rooms. Lookups and failed joins are limited so that join codes cannot be guessed.
 ROOM_CREATES_PER_USER = Limit("room-create-user", 30, 10 * MINUTES)
 ROOM_LOOKUPS_PER_USER = Limit("room-lookup-user", 30, 10 * MINUTES)
@@ -63,6 +66,9 @@ FRIEND_REQUESTS_PER_USER = Limit("friend-request-user", 30, HOUR)
 FRIEND_REQUESTS_PER_IP = Limit("friend-request-ip", 60, HOUR)
 INVITE_CODE_RENEWALS_PER_USER = Limit("invite-code-user", 10, HOUR)
 ROOM_INVITES_PER_USER = Limit("room-invite-user", 30, 10 * MINUTES)
+PUSH_SUBSCRIBES_PER_USER = Limit("push-subscribe-user", 20, 10 * MINUTES)
+# Inviting again after a dismissal must not become a way to ring somebody's phone all day.
+INVITE_NOTES_PER_PAIR = Limit("invite-note-pair", 5, 10 * MINUTES)
 LEADERBOARD_PER_USER = Limit("leaderboard-user", 120, 10 * MINUTES)
 
 

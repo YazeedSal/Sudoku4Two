@@ -1,0 +1,35 @@
+.notifications p {
+  margin: 0;
+}
+
+.notifications p:empty {
+  position: absolute;
+}
+
+.notifications fieldset {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.notifications legend {
+  padding: 0 0 var(--space-1);
+  font-weight: 700;
+}
+
+.notifications label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+
+.notifications input {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  margin: 0;
+  accent-color: var(--color-accent);
+}

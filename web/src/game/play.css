@@ -193,7 +193,11 @@
 /* Wide screens, and phones on their side: the board on the left, everything else beside it. */
 @media (min-width: 52rem), (orientation: landscape) and (min-width: 34rem) {
   .play-page {
-    --board-size: min(100vw - 18rem, 100dvh - 5.5rem, 36rem);
+    --board-size: min(
+      100vw - 18rem - var(--safe-x),
+      100dvh - 5.5rem - var(--safe-y),
+      36rem
+    );
     width: fit-content;
     max-width: 100%;
     grid-template-columns: var(--board-size) minmax(15rem, 20rem);
@@ -214,7 +218,10 @@
 
 @media (orientation: landscape) and (max-height: 34rem) {
   .play-page {
-    --board-size: min(100vw - 19.25rem, 100dvh - 1rem);
+    --board-size: min(
+      100vw - 19.25rem - var(--safe-x),
+      100dvh - 1rem - var(--safe-y)
+    );
     grid-template-columns: var(--board-size) minmax(13rem, 20rem);
   }
 

@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Path, Query
 
-from app.contract import auth, match, rest, social, stats, tournaments
+from app.contract import auth, match, offline, push, rest, social, stats, tournaments
 from app.contract.common import Id, JoinCode
 
 router = APIRouter(prefix="/api")
@@ -29,6 +29,18 @@ def list_levels(query: Annotated[rest.LevelQuery, Query()]) -> rest.LevelPage:
 
 @router.post("/games", operation_id="startSoloGame", status_code=201, responses=_errors(404))
 def start_solo_game(body: rest.StartSoloGameRequest) -> rest.SoloGame:
+    raise NotImplementedError
+
+
+@router.post("/offline/levels", operation_id="downloadLevels", responses=_errors(429))
+def download_levels(body: offline.OfflineDownloadRequest) -> offline.OfflineLevels:
+    raise NotImplementedError
+
+
+@router.post(
+    "/offline/results", operation_id="submitOfflineResult", responses=_errors(404, 409, 429)
+)
+def submit_offline_result(body: offline.OfflineResultRequest) -> offline.OfflineResult:
     raise NotImplementedError
 
 
@@ -187,6 +199,44 @@ def skip_tournament_puzzle(
     responses=_errors(404),
 )
 def get_tournament_standings(tournament_id: TournamentId) -> tournaments.Standings:
+    raise NotImplementedError
+
+
+# --- Notifications ---------------------------------------------------------
+
+
+@router.get(
+    "/notifications/settings", operation_id="getNotificationSettings", responses=_errors(403)
+)
+def get_notification_settings() -> push.NotificationSettings:
+    raise NotImplementedError
+
+
+@router.patch(
+    "/notifications/settings", operation_id="changeNotificationSettings", responses=_errors(403)
+)
+def change_notification_settings(body: push.NotificationSettings) -> push.NotificationSettings:
+    raise NotImplementedError
+
+
+@router.get("/push", operation_id="getPushState", responses=_errors(403))
+def get_push_state() -> push.PushState:
+    raise NotImplementedError
+
+
+@router.post(
+    "/push/subscriptions",
+    operation_id="addPushSubscription",
+    responses=_errors(403, 404, 429, 503),
+)
+def add_push_subscription(body: push.AddPushSubscriptionRequest) -> push.PushSubscriptionInfo:
+    raise NotImplementedError
+
+
+@router.post(
+    "/push/subscriptions/remove", operation_id="removePushSubscription", responses=_errors(403)
+)
+def remove_push_subscription(body: push.RemovePushSubscriptionRequest) -> auth.Done:
     raise NotImplementedError
 
 

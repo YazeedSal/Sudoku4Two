@@ -16,6 +16,8 @@ os.environ.update(
     SESSION_DAYS="30",
     GUEST_SESSION_DAYS="180",
     RESET_TOKEN_MINUTES="30",
+    VAPID_PRIVATE_KEY="",
+    VAPID_SUBJECT="",
     # Cheap hashing, for tests only.
     ARGON2_TIME_COST="1",
     ARGON2_MEMORY_KIB="8",

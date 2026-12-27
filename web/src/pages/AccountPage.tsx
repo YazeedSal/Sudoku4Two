@@ -13,6 +13,8 @@ import {
   PASSWORD_HINT,
 } from '../forms/validate'
 import { Page } from '../layout/Page'
+import { UnsentWarning } from '../offline/UnsentWarning'
+import { NotificationsPanel } from '../push/NotificationsPanel'
 import { withNext } from '../safePath'
 import { useSession } from '../session/context'
 import { focusOnShow } from './focusOnShow'
@@ -100,6 +102,7 @@ function Account({ user, onLeft }: Props) {
         <dd>{user.email}</dd>
       </dl>
       <NameForm user={user} />
+      <NotificationsPanel />
       <PasswordForm user={user} />
       <SignOut onLeft={onLeft} />
       <Delete user={user} onLeft={onLeft} />
@@ -233,6 +236,7 @@ function SignOut({ onLeft }: { onLeft: (what: string) => void }) {
   return (
     <section className="panel" aria-labelledby="sign-out-title">
       <h2 id="sign-out-title">Sign out</h2>
+      <UnsentWarning />
       <button type="button" onClick={() => void leave(signOut, 'You are signed out.')}>
         Sign out
       </button>
