@@ -3,10 +3,9 @@
 Limits: they start again when the server restarts, and each worker process
 counts for itself. For more than one process, give RateLimiter a shared store.
 
-The client address is the one the ASGI server reports. No header is read here.
-Uvicorn replaces the address with X-Forwarded-For only for connections from the
-proxies in --forwarded-allow-ips (default 127.0.0.1). Behind a proxy on another
-machine that option must name it, or all visitors share one limit.
+The client address is the one in the ASGI scope. No header is read here: behind a
+proxy, CLIENT_IP_HEADER names the one it writes (app/guard.py), or all visitors share
+one limit.
 """
 
 import ipaddress
