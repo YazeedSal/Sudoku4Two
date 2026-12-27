@@ -97,7 +97,8 @@ describe('mistakes shown', () => {
       level_id: 'L3',
       show_mistakes: true,
     })
-    expect(label(a)).toContain('empty')
+    // The address changes a moment before the new board is drawn.
+    await waitFor(() => expect(label(a)).toContain('empty'))
   })
 })
 

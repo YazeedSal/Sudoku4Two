@@ -73,6 +73,13 @@ function alreadyShown(path: string, visible: WindowClient[]): boolean {
   })
 }
 
+/**
+ * Safari takes the permission away after three messages without a notification, also when
+ * the page is open. There one too many is better than none ever again.
+ */
+export const mustShow = (userAgent: string) =>
+  /AppleWebKit/.test(userAgent) && !/Chrom(e|ium)|Android/.test(userAgent)
+
 export function installPush(target: object): void {
   const scope = target as Scope
   const windows = () => scope.clients.matchAll({ type: 'window', includeUncontrolled: true })
@@ -80,7 +87,7 @@ export function installPush(target: object): void {
   async function received(payload: PushPayload) {
     const visible = (await windows()).filter((c) => c.visibilityState === 'visible')
     visible.forEach((client) => client.postMessage({ type: 'push:received' }))
-    if (alreadyShown(payload.path, visible)) return
+    if (alreadyShown(payload.path, visible) && !mustShow(navigator.userAgent)) return
     await scope.registration.showNotification(payload.title, {
       body: payload.body,
       // A repeat takes the place of the one before.

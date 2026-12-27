@@ -1,6 +1,14 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { installPush } from './worker'
 
+const FIREFOX = 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0'
+const CHROME =
+  'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36'
+const IPHONE_APP =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
+
+const browser = (userAgent: string) => vi.stubGlobal('navigator', { userAgent })
+beforeEach(() => browser(FIREFOX))
 afterEach(() => vi.unstubAllGlobals())
 
 const page = (path: string, visibility = 'visible') => ({
@@ -60,6 +68,16 @@ test('an invite is left to the page that is visible', async () => {
   await push(INVITE)
   expect(scope.registration.showNotification).not.toHaveBeenCalled()
   expect(visible.postMessage).toHaveBeenCalledWith({ type: 'push:received' })
+})
+
+test.each([
+  ['Chrome', CHROME, 0],
+  ['the iPhone home screen', IPHONE_APP, 1],
+])('on a visible page %s shows an invite %#', async (_name, userAgent, times) => {
+  browser(userAgent)
+  const { scope, push } = worker([page('/practice')])
+  await push(INVITE)
+  expect(scope.registration.showNotification).toHaveBeenCalledTimes(times)
 })
 
 test.each([
