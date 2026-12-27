@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { friendlyMessage } from '../api/messages'
 import type { Difficulty, RoomMode } from '../contract/rest'
@@ -23,7 +23,8 @@ const MODES: Record<RoomMode, string> = {
 export function TogetherPage() {
   const { ensurePlayer } = useSession()
   const navigate = useNavigate()
-  const [mode, setMode] = useState<RoomMode>('race')
+  const [search] = useSearchParams()
+  const [mode, setMode] = useState<RoomMode>(search.get('mode') === 'coop' ? 'coop' : 'race')
   const [difficulty, setDifficulty] = useState<Difficulty>('easy')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)

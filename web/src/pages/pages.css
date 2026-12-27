@@ -148,6 +148,49 @@
   text-align: center;
 }
 
+.home .page {
+  width: min(100%, 36rem);
+}
+
+.home-actions:empty {
+  display: none;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+
+.modes a {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-key-edge);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.modes strong {
+  font-size: var(--text-l);
+}
+
+/* Solo is where most people start. */
+.modes li:first-child a {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
 @media (orientation: landscape) and (max-height: 34rem) {
   .page {
     gap: var(--space-3);

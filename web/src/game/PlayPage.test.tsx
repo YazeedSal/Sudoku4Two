@@ -276,7 +276,7 @@ test('leaving the page does not lose the unsent moves', async () => {
   server.routes[moves] = 'offline'
   enter(a, right(a))
   await wait(0)
-  fireEvent.click(screen.getByRole('link', { name: 'Levels' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Solo levels' }))
   server.routes[moves] = working
   await wait(RETRY_MS[0])
   expect(game.view().board.grid[a]).toBe(String(right(a)))
