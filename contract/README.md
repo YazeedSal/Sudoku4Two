@@ -103,7 +103,7 @@ Every error is `{"error": {"code", "message", "fields"}}`.
 | 422 | `validation_error`, `push_endpoint_refused` |
 | 429 | `rate_limited` |
 | 500 | `internal_error` |
-| 503 | `service_unavailable`, `push_unavailable` |
+| 503 | `service_unavailable`, `push_unavailable`, `email_unavailable` |
 
 `fields` names the invalid fields. Errors never repeat what was sent.
 
@@ -135,6 +135,9 @@ Every error is `{"error": {"code", "message", "fields"}}`.
   and sends it to `password-reset/confirm`.
 - `password-reset` answers the same whether or not the email has an account. `sign-up` does say
   `email_taken`: without email confirmation it could not hide that anyway.
+- On a server that cannot send email it answers 503 `email_unavailable`, whatever the address.
+- Only the newest reset link works. An account is sent at most 5 in 24 hours, and the server at
+  most 250 to everybody; beyond that nothing is sent and the answer is the same.
 - A 429 has a `Retry-After` header in seconds.
 
 | Limited | Attempts |

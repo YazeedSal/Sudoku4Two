@@ -103,6 +103,10 @@ export function SignUpPage() {
           required
           {...form.field('password')}
         />
+        <p>
+          By creating an account you agree to the <Link to="/terms">terms</Link>. The{' '}
+          <Link to="/privacy">privacy page</Link> says what is stored.
+        </p>
         <Submit
           busy={form.busy}
           failure={form.failure}

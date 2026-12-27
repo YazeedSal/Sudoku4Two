@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
-import { build, type Plugin } from 'vite'
+import { build, loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 /** The worker and what it imports, as one plain script: not every browser takes a module. */
@@ -43,7 +43,10 @@ function serviceWorker(): Plugin {
         files.push(`/${name}`)
         hash.update(name).update(output.type === 'chunk' ? output.code : output.source)
       }
+      // Only for crawlers and link previews: nothing to keep for offline use.
+      const skipped = ['og.png', 'robots.txt']
       for (const name of readdirSync(here('./public')).sort()) {
+        if (skipped.includes(name)) continue
         files.push(`/${name}`)
         hash.update(name).update(readFileSync(here(`./public/${name}`)))
       }
@@ -63,13 +66,19 @@ const proxy = {
   '/api': { target: process.env.API_PROXY_TARGET ?? 'http://localhost:8000', ws: true },
 }
 
-export default defineConfig({
-  plugins: [react(), serviceWorker()],
-  server: { proxy },
-  preview: { proxy },
-  test: {
-    environment: 'jsdom',
-    testTimeout: 15_000,
-    setupFiles: './src/test-setup.ts',
-  },
+export default defineConfig(({ mode }) => {
+  // index.html needs the address without a slash at the end, and nothing if there is none.
+  const { VITE_SITE_URL = '' } = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)))
+  process.env.VITE_SITE_URL = VITE_SITE_URL.replace(/\/+$/, '')
+
+  return {
+    plugins: [react(), serviceWorker()],
+    server: { proxy },
+    preview: { proxy },
+    test: {
+      environment: 'jsdom',
+      testTimeout: 15_000,
+      setupFiles: './src/test-setup.ts',
+    },
+  }
 })

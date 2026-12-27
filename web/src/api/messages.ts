@@ -41,6 +41,7 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   hints_off: 'There are no hints in a game that hides mistakes.',
   wrong_player: 'This result belongs to another player.',
   wrong_grid: 'This is not the solution of the level.',
+  email_unavailable: 'This site cannot send email at the moment.',
 }
 
 function wait(seconds: number): string {

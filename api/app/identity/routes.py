@@ -233,17 +233,20 @@ async def change_password(
     "/password-reset",
     operation_id="requestPasswordReset",
     status_code=202,
-    responses=errors(403, 429),
+    responses=errors(403, 429, 503),
 )
 async def request_password_reset(
     body: auth.PasswordResetRequest,
     request: Request,
     tasks: BackgroundTasks,
-    mailer: Annotated[Mailer, Depends(get_mailer)],
+    mailer: Annotated[Mailer | None, Depends(get_mailer)],
 ) -> auth.Done:
     # Both limits apply whether or not there is such an account.
     limits.check(limits.RESET_REQUEST_PER_IP, limits.client_address(request))
     limits.check(limits.RESET_REQUEST_PER_EMAIL, body.email.lower())
+    if mailer is None:
+        # The same for every address.
+        raise ApiError(503, "email_unavailable", "This site cannot send email at the moment.")
     tasks.add_task(send_reset_link, body.email, mailer)
     return DONE
 

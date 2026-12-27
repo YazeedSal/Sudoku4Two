@@ -7,7 +7,9 @@ import { safePath, withNext } from '../safePath'
 import { useSession } from '../session/context'
 import { InviteAnnouncer, InviteBanner, InviteChip } from '../social/InviteNotice'
 import { useBoardShown } from '../social/useBoardShown'
+import { Footer } from './Footer'
 import { Navigation } from './Navigation'
+import { useRouteMeta } from './useRouteMeta'
 import './layout.css'
 
 function AccountLink() {
@@ -51,6 +53,7 @@ export function Layout() {
   // Nothing is put above a board: what would be there waits in the header.
   const board = useBoardShown()
   usePushMessages()
+  useRouteMeta()
 
   // After moving to another page, start reading and tabbing from its heading.
   useEffect(() => {
@@ -80,6 +83,7 @@ export function Layout() {
         <InviteBanner />
         <Outlet />
       </main>
+      {!board && <Footer />}
       <InviteAnnouncer />
     </div>
   )
