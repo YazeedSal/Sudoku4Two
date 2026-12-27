@@ -41,6 +41,7 @@ const ROUTES: { [Op in Operation]: [Endpoints[Op]['method'], Endpoints[Op]['path
   startSoloGame: ['POST', '/api/games'],
   getGame: ['GET', '/api/games/{game_id}'],
   submitMove: ['POST', '/api/games/{game_id}/moves'],
+  getHint: ['POST', '/api/games/{game_id}/hint'],
   pauseGame: ['POST', '/api/games/{game_id}/pause'],
   resumeGame: ['POST', '/api/games/{game_id}/resume'],
   listLevels: ['GET', '/api/levels'],

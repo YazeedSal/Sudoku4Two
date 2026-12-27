@@ -68,7 +68,7 @@ async def player_stats(db: AsyncSession, user: User) -> contract.PlayerStats:
                 SoloGameRow.status,
                 func.count().label("games"),
                 func.count(SoloGameRow.puzzle_id.distinct()).label("levels"),
-                func.min(SoloGameRow.elapsed_ms).label("best"),
+                func.min(SoloGameRow.elapsed_ms).filter(SoloGameRow.hints_used == 0).label("best"),
                 func.round(func.avg(SoloGameRow.elapsed_ms)).label("average"),
                 func.sum(SoloGameRow.elapsed_ms).label("time"),
             )

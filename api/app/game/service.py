@@ -11,11 +11,12 @@ from app.contract.common import BoardState, CellState, Id, PlayerResult
 from app.contract.xp import XpGain
 from app.errors import ApiError
 from app.game import board as rules
-from app.game import clock, hooks
+from app.game import clock, hint_text, hooks
 from app.game.models import GameMove, SoloGameRow
 from app.identity.models import User
 from app.puzzles.models import LEVEL_POOL, Puzzle
 from app.xp.service import solo_gain
+from engine.hints import find_hint
 
 # Resends are of moves that just went unanswered, so a short memory is enough.
 MOVES_KEPT = 256
@@ -80,6 +81,7 @@ def view(game: SoloGameRow, xp: XpGain | None = None) -> rest.SoloGame:
         mistakes=game.mistakes if shown else None,
         filled_cells=rules.filled_cells(board),
         elapsed_ms=game.elapsed_ms,
+        hints_used=game.hints_used,
         started_at=game.started_at,
         result=_result(game),
         xp=xp,
@@ -136,7 +138,11 @@ async def list_levels(db: AsyncSession, user: User, query: rest.LevelQuery) -> r
     best = dict(
         (
             await db.execute(
-                select(SoloGameRow.puzzle_id, func.min(SoloGameRow.elapsed_ms))
+                select(
+                    SoloGameRow.puzzle_id,
+                    # A game with hints completes the level, but sets no best time.
+                    func.min(SoloGameRow.elapsed_ms).filter(SoloGameRow.hints_used == 0),
+                )
                 .where(*mine, SoloGameRow.status == "finished")
                 .group_by(SoloGameRow.puzzle_id)
             )
@@ -212,6 +218,7 @@ async def start_game(
         notes=list(board.notes),
         seq=0,
         mistakes=0,
+        hints_used=0,
         elapsed_ms=0,
         clock_at=now,
         started_at=now,
@@ -241,6 +248,29 @@ async def set_paused(db: AsyncSession, user: User, game_id: Id, paused: bool) ->
         game.clock_at = clock.now()
     await db.commit()
     return view(game)
+
+
+async def get_hint(db: AsyncSession, user: User, game_id: Id) -> rest.SoloHint:
+    """The next step from the digits on the board. Safe to repeat: it is counted once for
+    each position, and the same position gets the same hint."""
+    game = await _locked_game(db, user, game_id)
+    if game.status != "active":
+        raise _not_active()
+    if not game.show_mistakes:
+        raise ApiError(409, "hints_off", "A game that hides mistakes has no hints.")
+    if game.clock_at is None:
+        raise ApiError(409, "game_paused", "The game is paused.")
+    _count_time(game)
+    kind, steps = hint_text.views(find_hint(game.grid, game.puzzle.solution))
+    # Pointing out a wrong digit tells nothing that the marked board does not.
+    if kind != "wrong_digit" and game.hinted_grid != game.grid:
+        game.hints_used += 1
+        game.hinted_grid = game.grid
+    answer = rest.SoloHint(
+        kind=kind, seq=game.seq, grid=game.grid, hints_used=game.hints_used, steps=steps
+    )
+    await db.commit()
+    return answer
 
 
 def _move_response(

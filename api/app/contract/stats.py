@@ -27,8 +27,9 @@ class DifficultyStats(ContractModel):
     levels_completed: Count
     """Different levels among them."""
     best_time_ms: DurationMs | None
-    """Null until one is finished, like average_time_ms."""
+    """The fastest game without hints. Null until there is one."""
     average_time_ms: DurationMs | None
+    """Of all finished games. Null until one is finished."""
 
 
 class PlayerStats(ContractModel):

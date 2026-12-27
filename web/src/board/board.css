@@ -62,6 +62,47 @@
   background: var(--color-selected);
 }
 
+/* Hints. Never colour alone: stripes to look at, a frame for the cells that matter, a
+   crossed digit for what is ruled out and a double ring for where to place. */
+.cell.hint-area {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 5px,
+    var(--color-hint-stripe) 5px 7px
+  );
+}
+
+.hint-frame,
+.hint-place {
+  position: absolute;
+  inset: 1px;
+  pointer-events: none;
+}
+
+.hint-frame {
+  border: max(2px, 0.9cqi) solid var(--color-ink);
+}
+
+.hint-place {
+  border: max(4px, 1.5cqi) double var(--color-focus);
+  border-radius: 50%;
+}
+
+.hint-remove {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  padding: 0 1px;
+  border: 1px dashed var(--color-ink);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: max(11px, 3.4cqi);
+  font-weight: 800;
+  line-height: 1.1;
+  pointer-events: none;
+}
+
 .cell:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: -3px;
@@ -158,6 +199,10 @@
 
 .tools {
   grid-template-columns: 1.4fr 1fr 1fr;
+}
+
+.tools-hint {
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
 }
 
 .key {

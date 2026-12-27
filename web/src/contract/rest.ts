@@ -94,17 +94,17 @@ export type DurationMs = number;
  */
 export type FilledCount = number;
 /**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "Count".
+ */
+export type Count = number;
+/**
  * Null while the game hides mistakes.
  *
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "ShownMistakes".
  */
 export type ShownMistakes = Count | null;
-/**
- * This interface was referenced by `Endpoints`'s JSON-Schema
- * via the `definition` "Count".
- */
-export type Count = number;
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "Outcome".
@@ -129,14 +129,37 @@ export type SoloStatus = "active" | "finished" | "failed" | "abandoned";
 export type PlayerLevel = number;
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
- * via the `definition` "MoveAction".
+ * via the `definition` "HintKind".
  */
-export type MoveAction = SetDigit | ClearCell | ToggleNote;
+export type HintKind = "logic" | "wrong_digit" | "reveal";
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema
  * via the `definition` "Digit".
  */
 export type Digit = number;
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "HintTechnique".
+ */
+export type HintTechnique =
+  | "naked_single"
+  | "hidden_single"
+  | "pointing"
+  | "claiming"
+  | "naked_pair"
+  | "hidden_pair"
+  | "naked_triple"
+  | "hidden_triple"
+  | "x_wing"
+  | "xy_wing"
+  | "naked_quad"
+  | "hidden_quad"
+  | "swordfish";
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "MoveAction".
+ */
+export type MoveAction = SetDigit | ClearCell | ToggleNote;
 /**
  * Chosen by the client, unique per move (a UUID fits). Reused only to resend.
  *
@@ -262,6 +285,7 @@ export type ErrorCode =
       | "skip_not_ready"
       | "own_account"
       | "blocked_by_you"
+      | "hints_off"
     )
   | MoveRejectReason;
 /**
@@ -380,6 +404,16 @@ export interface Endpoints {
     query: null;
     body: null;
     response: SoloGame;
+  };
+  getHint: {
+    method: "POST";
+    path: "/api/games/{game_id}/hint";
+    params: {
+      game_id: Id;
+    };
+    query: null;
+    body: null;
+    response: SoloHint;
   };
   submitMove: {
     method: "POST";
@@ -832,6 +866,7 @@ export interface SoloGame {
   elapsed_ms: DurationMs;
   filled_cells: FilledCount;
   game_id: Id;
+  hints_used: Count;
   level_id: Id;
   mistake_limit: number | null;
   mistakes: ShownMistakes;
@@ -883,6 +918,43 @@ export interface XpGain {
 export interface XpPart {
   kind: "solved" | "repeat" | "no_mistakes" | "speed" | "won" | "raced" | "forfeit" | "coop" | "same_partner" | "place";
   xp: Count;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "SoloHint".
+ */
+export interface SoloHint {
+  grid: Grid;
+  hints_used: Count;
+  kind: HintKind;
+  seq: Seq;
+  /**
+   * @minItems 1
+   */
+  steps: HintStep[];
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "HintStep".
+ */
+export interface HintStep {
+  action: string;
+  area: CellIndex[];
+  cells: CellIndex[];
+  name: string;
+  place: HintDigit | null;
+  remove: HintDigit[];
+  technique: HintTechnique | null;
+  where: string;
+  why: string;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "HintDigit".
+ */
+export interface HintDigit {
+  cell: CellIndex;
+  digit: Digit;
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema

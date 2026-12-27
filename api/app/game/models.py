@@ -40,6 +40,9 @@ class SoloGameRow(Base):
     seq: Mapped[int] = mapped_column(default=0)
     mistakes: Mapped[int] = mapped_column(default=0)
     """Counted in every game, told to the player only if show_mistakes."""
+    hints_used: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    hinted_grid: Mapped[str | None] = mapped_column(String(81))
+    """The grid of the last hint counted: asking about the same digits again is free."""
     elapsed_ms: Mapped[int] = mapped_column(BigInteger, default=0)
     """Playing time counted up to clock_at."""
     clock_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -56,6 +59,7 @@ class SoloGameRow(Base):
         CheckConstraint("cardinality(notes) = 81", name="notes_length"),
         CheckConstraint("seq >= 0 AND mistakes >= 0 AND elapsed_ms >= 0", name="counters"),
         CheckConstraint("status = 'active' OR clock_at IS NULL", name="clock_stops"),
+        CheckConstraint("hints_used >= 0 AND (show_mistakes OR hints_used = 0)", name="hints"),
         CheckConstraint("(status = 'active') = (ended_at IS NULL)", name="ended"),
     )
 

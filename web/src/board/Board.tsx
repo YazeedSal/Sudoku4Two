@@ -5,6 +5,18 @@ import './board.css'
 
 export type EnteredBy = 'self' | 'partner'
 
+/** What a hint says about a cell. */
+export interface CellMark {
+  /** Among the cells to look at. */
+  area?: boolean
+  /** One of the cells the step rests on. */
+  key?: boolean
+  /** Digits ruled out here. */
+  remove?: number[]
+  /** A digit goes here. */
+  place?: number
+}
+
 interface Props {
   board: BoardState
   selected: CellIndex | null
@@ -13,13 +25,14 @@ interface Props {
   partnerCell?: CellIndex | null
   /** Who entered the digit in each cell of a shared board, by cell index. */
   enteredBy?: ReadonlyArray<EnteredBy | null>
+  marks?: ReadonlyMap<CellIndex, CellMark>
 }
 
 const ROWS = Array.from({ length: 9 }, (_, row) => row)
 const COLUMNS = ROWS
 
 /** Draws a board and reports which cell is chosen. It knows no rules. */
-export function Board({ board, selected, onSelect, partnerCell = null, enteredBy }: Props) {
+export function Board({ board, selected, onSelect, partnerCell = null, enteredBy, marks }: Props) {
   const grid = useRef<HTMLDivElement>(null)
   const selectedDigit = selected === null ? 0 : digitAt(board.grid, selected)
 
@@ -37,6 +50,7 @@ export function Board({ board, selected, onSelect, partnerCell = null, enteredBy
     const author = digit !== 0 && !given ? enteredBy?.[cell] : null
     const isSelected = cell === selected
     const isPartner = cell === partnerCell
+    const mark = marks?.get(cell)
 
     const label = [`Row ${rowOf(cell) + 1}`, `column ${columnOf(cell) + 1}`]
     if (digit !== 0) label.push(String(digit))
@@ -46,6 +60,10 @@ export function Board({ board, selected, onSelect, partnerCell = null, enteredBy
     if (wrong) label.push('wrong')
     if (author === 'partner') label.push('entered by partner')
     if (isPartner) label.push('partner is here')
+    if (mark?.area) label.push('hint: look here')
+    if (mark?.key) label.push('hint: key cell')
+    if (mark?.remove) label.push(`hint: rule out ${mark.remove.join(' and ')}`)
+    if (mark?.place) label.push(`hint: put ${mark.place} here`)
 
     const classes = [
       'cell',
@@ -56,6 +74,7 @@ export function Board({ board, selected, onSelect, partnerCell = null, enteredBy
       wrong && 'cell-wrong',
       author === 'partner' && 'cell-by-partner',
       isPartner && 'cell-partner',
+      mark?.area && 'hint-area',
     ]
 
     return (
@@ -77,6 +96,13 @@ export function Board({ board, selected, onSelect, partnerCell = null, enteredBy
         {digit !== 0 && (
           <span className="digit" key={digit} aria-hidden="true">
             {digit}
+          </span>
+        )}
+        {mark?.key && <span className="hint-frame" aria-hidden="true" />}
+        {mark?.place && <span className="hint-place" aria-hidden="true" />}
+        {mark?.remove && (
+          <span className="hint-remove" aria-hidden="true">
+            ✕{mark.remove.join('')}
           </span>
         )}
         {notes !== 0 && (

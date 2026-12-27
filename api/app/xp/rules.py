@@ -13,7 +13,8 @@ slowly, and there is no last level. In first clean solves, counted from nothing:
 
 The speed bonus is on top and small, since a time can be prepared: a puzzle can be studied
 before it is played again, or while paused. It is only for the first attempt at a level.
-A level that was solved before gives a twentieth of the base and no bonus, so that new
+A game with a hint still gives the base, but neither the bonus for speed nor the one for
+no mistakes. A level that was solved before gives a twentieth of the base and no bonus, so that new
 levels are always the better way. Failed and abandoned games give nothing.
 
 Races and co-op (live_parts) are counted from the same base:
@@ -125,13 +126,21 @@ STEP_GROWTH = 25
 
 
 def solo_parts(
-    difficulty: Difficulty, *, mistakes: int, elapsed_ms: int, repeat: bool, first_attempt: bool
+    difficulty: Difficulty,
+    *,
+    mistakes: int,
+    elapsed_ms: int,
+    repeat: bool,
+    first_attempt: bool,
+    hints: int = 0,
 ) -> list[Part]:
     """What a solved solo game gives."""
     numbers = SOLO[difficulty]
     if repeat:
         return [Part("repeat", numbers.base // REPEAT_DIVISOR)]
     parts = [Part("solved", numbers.base)]
+    if hints:
+        return parts
     if mistakes == 0:
         parts.append(Part("no_mistakes", numbers.no_mistakes))
     if first_attempt and elapsed_ms <= numbers.speed_limit_ms:

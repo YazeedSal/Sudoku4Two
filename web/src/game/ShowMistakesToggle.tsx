@@ -12,8 +12,8 @@ export function ShowMistakesToggle() {
       </label>
       <p className="hint">
         {show
-          ? 'Wrong digits are marked. The third mistake ends the attempt.'
-          : 'Wrong digits are not marked, and there is no limit.'}
+          ? 'Wrong digits are marked. The third mistake ends the attempt. Hints are available.'
+          : 'Wrong digits are not marked, there is no limit, and there are no hints.'}
       </p>
     </div>
   )

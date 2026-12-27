@@ -25,10 +25,23 @@ GAME = {
     "mistakes": 1,
     "filled_cells": 0,
     "elapsed_ms": 0,
+    "hints_used": 0,
     "started_at": TIME,
     "result": None,
     "xp": None,
 }
+HINT_STEP = {
+    "technique": "pointing",
+    "name": "Pointing",
+    "where": "Look at box 1.",
+    "why": "In box 1, 5 can only go in row 2.",
+    "action": "So rule out 5 in row 2 column 7.",
+    "area": [0, 1, 2],
+    "cells": [9, 10],
+    "remove": [{"cell": 15, "digit": 5}],
+    "place": None,
+}
+HINT = {"kind": "logic", "seq": 0, "grid": "0" * 81, "hints_used": 1, "steps": [HINT_STEP]}
 HIDDEN_GAME = {
     **GAME,
     "board": {**BOARD, "wrong_cells": []},
@@ -126,6 +139,10 @@ VALID = [
     (rest.SoloGame, GAME),
     (rest.SoloGame, {**GAME, "status": "failed", "mistakes": 3}),
     (rest.SoloGame, HIDDEN_GAME),
+    (rest.SoloGame, {**GAME, "hints_used": 2}),
+    (rest.SoloHint, HINT),
+    # Completed with hints only: no best time.
+    (rest.LevelSummary, {**LEVEL, "completed": True}),
     (rest.SoloGame, {**GAME, "status": "finished", "result": RESULT}),
     (rest.SoloGame, {**HIDDEN_GAME, "status": "finished", "result": {**RESULT, "mistakes": None}}),
     (rest.SoloMoveRequest, {"move_id": MOVE_ID, "action": {"kind": "clear", "cell": 5}}),
@@ -173,8 +190,10 @@ INVALID = [
     (rest.SoloGame, {**GAME, "status": "finished", "xp": {**XP, "amount": 26}}),
     (rest.SoloGame, {**GAME, "status": "finished", "xp": {**XP, "level_after": 0}}),
     (stats.GameHistoryQuery, {"page_size": 101}),
-    (rest.LevelSummary, {**LEVEL, "completed": True}),
     (rest.LevelSummary, {**LEVEL, "best_time_ms": 5}),
+    (rest.SoloGame, {**HIDDEN_GAME, "hints_used": 1}),
+    (rest.SoloHint, {**HINT, "steps": []}),
+    (rest.SoloHint, {**HINT, "solution": "1" * 81}),
     (rest.SoloGame, {**HIDDEN_GAME, "status": "finished", "result": RESULT}),
     (rest.LevelQuery, {"difficulty": "extreme"}),
     (rest.LevelQuery, {"difficulty": "easy", "page": 0}),

@@ -117,6 +117,7 @@ async def award_solo(db: AsyncSession, game: SoloGameRow) -> bool:
         elapsed_ms=game.elapsed_ms,
         repeat=repeat,
         first_attempt=not tried,
+        hints=game.hints_used,
     )
     return await award(
         db,

@@ -4,6 +4,7 @@ import { applyAction } from './board/moves'
 import type {
   MoveAction,
   SoloGame,
+  SoloHint,
   SoloMoveRequest,
   SoloMoveResponse,
   XpGain,
@@ -42,6 +43,7 @@ export function fakeGame(
     mistakes: showMistakes ? 0 : null,
     filled_cells: 0,
     elapsed_ms: 0,
+    hints_used: 0,
     started_at: '2026-12-26T10:00:00Z',
     result: null,
     xp: null,
@@ -137,6 +139,40 @@ export function fakeGame(
     return ok(view())
   }
 
+  /** A hint as the server would shape it: the first empty cell, counted once per grid. */
+  let hinted: string | null = null
+  function hint(): Reply {
+    if (state.status !== 'active') return refuse('game_not_active')
+    if (!showMistakes) return refuse('hints_off')
+    if (state.paused) return refuse('game_paused')
+    const { grid } = state.board
+    if (hinted !== grid) {
+      hinted = grid
+      state = { ...state, hints_used: state.hints_used + 1 }
+    }
+    const cell = grid.indexOf('0')
+    const answer: SoloHint = {
+      kind: 'logic',
+      seq: state.seq,
+      grid,
+      hints_used: state.hints_used,
+      steps: [
+        {
+          technique: 'hidden_single',
+          name: 'Hidden single',
+          where: 'Look at box 1.',
+          why: 'It can only go here.',
+          action: `Put ${right(cell)} in the cell.`,
+          area: [cell],
+          cells: [cell],
+          remove: [],
+          place: { cell, digit: right(cell) },
+        },
+      ],
+    }
+    return ok(answer)
+  }
+
   const get = () => ok(view())
   const pause = () => setPaused(true)
   const resume = () => setPaused(false)
@@ -147,6 +183,7 @@ export function fakeGame(
     get,
     pause,
     resume,
+    hint,
     /** Changes the game behind the client's back, as another device would. */
     elsewhere: (action: MoveAction) => move({ move_id: `other-${state.seq}`, action }),
     pauseElsewhere: () => void (state = { ...state, paused: true }),
@@ -160,6 +197,7 @@ export function fakeGame(
       [`POST /api/games/${gameId}/moves`]: move,
       [`POST /api/games/${gameId}/pause`]: pause,
       [`POST /api/games/${gameId}/resume`]: resume,
+      [`POST /api/games/${gameId}/hint`]: hint,
     },
   }
 }

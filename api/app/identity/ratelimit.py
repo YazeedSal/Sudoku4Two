@@ -43,6 +43,8 @@ RESET_PER_IP = Limit("reset-confirm-ip", 20, HOUR)
 PASSWORD_CHECK_PER_USER = Limit("password-user", 10, 15 * MINUTES)
 # Far above what a person does, also when undo sends several moves at once.
 MOVES_PER_USER = Limit("move-user", 600, MINUTES)
+# Far above what a person reads, also one who follows hint after hint.
+HINTS_PER_USER = Limit("hint-user", 90, MINUTES)
 GAME_STARTS_PER_USER = Limit("game-start-user", 60, 10 * MINUTES)
 # Rooms. Lookups and failed joins are limited so that join codes cannot be guessed.
 ROOM_CREATES_PER_USER = Limit("room-create-user", 30, 10 * MINUTES)
