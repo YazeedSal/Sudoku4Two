@@ -1,7 +1,6 @@
-"""Sending email, through Brevo's transactional API:
-https://developers.brevo.com/reference/sendtransacemail
+"""Sending email, through Resend: https://resend.com/docs/api-reference/emails/send-email
 
-Without BREVO_API_KEY nothing can be sent. Development writes the link to the log instead.
+Without RESEND_API_KEY nothing can be sent. Development writes the link to the log instead.
 """
 
 import html
@@ -14,7 +13,7 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-BREVO_URL = "https://api.brevo.com/v3/smtp/email"
+RESEND_URL = "https://api.resend.com/emails"
 TIMEOUT_SECONDS = 5.0
 
 
@@ -34,7 +33,7 @@ class LogMailer:
         logger.warning("Development mail to %s: reset your password at %s", to, link)
 
 
-class BrevoMailer:
+class ResendMailer:
     """Logs a failure without the address, the link or the key."""
 
     async def send_password_reset(self, to: str, link: str) -> None:
@@ -50,28 +49,28 @@ class BrevoMailer:
 
 
 async def _post(client: httpx.AsyncClient, body: dict) -> httpx.Response:
-    headers = {"api-key": settings.brevo_api_key.get_secret_value()}
+    headers = {"Authorization": f"Bearer {settings.resend_api_key.get_secret_value()}"}
     try:
-        return await client.post(BREVO_URL, json=body, headers=headers)
+        return await client.post(RESEND_URL, json=body, headers=headers)
     except (httpx.ConnectError, httpx.ConnectTimeout):
         # Nothing was sent, so trying once more cannot send it twice.
-        return await client.post(BREVO_URL, json=body, headers=headers)
+        return await client.post(RESEND_URL, json=body, headers=headers)
 
 
 def _reset_email(to: str, link: str) -> dict:
     intro = "Somebody, hopefully you, asked to choose a new password for your Sudoku4Two account."
     once = f"The link works once, for {settings.reset_token_minutes} minutes."
     ignore = "If you did not ask for this, you can ignore this email. Your password is unchanged."
-    # The link is not an <a> tag: Brevo's click tracking rewrites those, and it cannot be
-    # switched off for one message. Mail programs make a plain address clickable.
+    address = html.escape(link)
     return {
-        "sender": {"email": settings.mail_from, "name": settings.mail_from_name},
-        "to": [{"email": to}],
+        "from": f"{settings.mail_from_name} <{settings.mail_from}>",
+        "to": [to],
         "subject": "Choose a new password for Sudoku4Two",
-        "textContent": f"{intro}\n\n{link}\n\n{once}\n\n{ignore}\n",
-        "htmlContent": (
+        "text": f"{intro}\n\n{link}\n\n{once}\n\n{ignore}\n",
+        "html": (
             f"<!doctype html><html><body><p>{intro}</p><p>Open this address:</p>"
-            f"<p>{html.escape(link)}</p><p>{once}</p><p>{ignore}</p></body></html>"
+            f'<p><a href="{address}">{address}</a></p>'
+            f"<p>{once}</p><p>{ignore}</p></body></html>"
         ),
     }
 
@@ -80,4 +79,4 @@ def get_mailer() -> Mailer | None:
     """None: this server cannot send email."""
     if settings.app_env == "development":
         return LogMailer()
-    return BrevoMailer() if settings.brevo_api_key.get_secret_value() else None
+    return ResendMailer() if settings.resend_api_key.get_secret_value() else None

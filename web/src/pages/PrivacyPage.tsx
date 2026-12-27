@@ -76,9 +76,8 @@ export function PrivacyPage() {
             technical logs, which can include your IP address and the pages asked for.
           </li>
           <li>
-            Password reset emails are sent through Brevo, an email service. It receives your email
-            address and the email, including the link, and records what happens to it, such as
-            delivery and possibly opening it or following a link.
+            Password reset emails are sent through Resend, an email service. It receives your email
+            address and the email, including the link, and records whether it was delivered.
           </li>
           <li>
             Notifications travel encrypted through your browser’s maker (such as Google, Mozilla,

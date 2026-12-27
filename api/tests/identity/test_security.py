@@ -6,7 +6,7 @@ from pydantic import SecretStr, ValidationError
 from app.config import Settings, settings
 from app.db import get_session
 from app.identity import ratelimit
-from app.identity.mail import BrevoMailer, LogMailer, get_mailer
+from app.identity.mail import LogMailer, ResendMailer, get_mailer
 from app.main import app
 from app.origin import OriginCheckMiddleware, origin_allowed
 from tests.identity.helpers import NEW_PASSWORD, PASSWORD, account, cookie, error, sign_up
@@ -286,8 +286,8 @@ async def test_reset_link_is_logged_only_in_development(monkeypatch, caplog):
     with pytest.raises(RuntimeError):
         LogMailer()
     assert get_mailer() is None
-    monkeypatch.setattr(settings, "brevo_api_key", SecretStr("key"))
-    assert isinstance(get_mailer(), BrevoMailer)
+    monkeypatch.setattr(settings, "resend_api_key", SecretStr("key"))
+    assert isinstance(get_mailer(), ResendMailer)
 
     monkeypatch.setattr(settings, "app_env", "development")
     assert isinstance(get_mailer(), LogMailer)

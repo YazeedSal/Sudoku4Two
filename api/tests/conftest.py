@@ -17,7 +17,7 @@ os.environ.update(
     GUEST_SESSION_DAYS="180",
     RESET_TOKEN_MINUTES="30",
     VAPID_PRIVATE_KEY="",
-    BREVO_API_KEY="",
+    RESEND_API_KEY="",
     MAIL_FROM="",
     VAPID_SUBJECT="",
     # Cheap hashing, for tests only.

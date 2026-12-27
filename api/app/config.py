@@ -24,10 +24,10 @@ class Settings(BaseSettings):
     guest_session_days: int = Field(180, ge=1)
     reset_token_minutes: int = Field(30, ge=1)
 
-    brevo_api_key: SecretStr = SecretStr("")
+    resend_api_key: SecretStr = SecretStr("")
     """Sends password reset emails. Empty: none can be sent (development logs the link)."""
     mail_from: str = ""
-    """The sender's address, one that Brevo has verified."""
+    """The sender's address, on a domain that Resend has verified."""
     mail_from_name: str = "Sudoku4Two"
 
     tournament_daily_time: str = "18:00"
@@ -79,8 +79,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def check_sender(self) -> Self:
-        if self.brevo_api_key.get_secret_value() and not self.mail_from:
-            raise ValueError("BREVO_API_KEY also needs MAIL_FROM")
+        if self.resend_api_key.get_secret_value() and not self.mail_from:
+            raise ValueError("RESEND_API_KEY also needs MAIL_FROM")
         return self
 
     @model_validator(mode="after")

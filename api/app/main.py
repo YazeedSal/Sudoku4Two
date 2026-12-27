@@ -35,7 +35,7 @@ from app.xp.routes import router as xp_router
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if settings.app_env != "development" and get_mailer() is None:
         logging.getLogger(__name__).warning(
-            "BREVO_API_KEY is not set: password reset emails cannot be sent."
+            "RESEND_API_KEY is not set: password reset emails cannot be sent."
         )
     tasks = [
         asyncio.create_task(live.run()),

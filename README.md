@@ -59,8 +59,8 @@ browser's site settings (clear site data).
 A server of the built site must answer every unknown path with `index.html`, send `sw.js` with
 `Cache-Control: no-cache`, and use HTTPS (service workers need it, except on `localhost`).
 
-Before going live: serve over HTTPS, set `PUBLIC_URL`, set up email (below), run `alembic upgrade head`, and if the proxy is on another machine
-give uvicorn its address in `--forwarded-allow-ips`.
+Before going live: serve over HTTPS, set `PUBLIC_URL`, set up email (below), run
+`alembic upgrade head`, and if the proxy is on another machine give uvicorn its address in `--forwarded-allow-ips`.
 
 On a database with games finished before XP existed, run `uv run python -m app.xp.backfill` in
 `api/` once after upgrading. It only adds missing awards, so it is safe to repeat.
@@ -69,12 +69,11 @@ The development database lives in `.pgdata/` on port 5433, separate from any sys
 
 ## Email
 
-Only password reset links are sent, through [Brevo](https://developers.brevo.com/reference/sendtransacemail):
-`BREVO_API_KEY`, `MAIL_FROM` (a sender verified there) and `MAIL_FROM_NAME`. Without a key the
-server runs, and the forgot-password page says that no email can be sent. Brevo's click tracking
-rewrites links and cannot be switched off for one message, so the link is sent as a plain address;
-ask Brevo to switch tracking off for the account, and look at a real reset email before relying on it.
-The limits are in `contract/README.md` (Identity).
+Only password reset links are sent, through [Resend](https://resend.com/docs):
+`RESEND_API_KEY`, `MAIL_FROM` (an address on a domain verified there) and `MAIL_FROM_NAME`. Without
+a key the server runs, and the forgot-password page says that no email can be sent. Leave click and
+open tracking off for the domain, as it is by default: click tracking would send the link, with its
+secret, through a redirect. The limits are in `contract/README.md` (Identity).
 
 ## The public website
 

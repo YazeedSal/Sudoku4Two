@@ -137,7 +137,7 @@ Every error is `{"error": {"code", "message", "fields"}}`.
   `email_taken`: without email confirmation it could not hide that anyway.
 - On a server that cannot send email it answers 503 `email_unavailable`, whatever the address.
 - Only the newest reset link works. An account is sent at most 5 in 24 hours, and the server at
-  most 250 to everybody; beyond that nothing is sent and the answer is the same.
+  most 90 to everybody; beyond that nothing is sent and the answer is the same.
 - A 429 has a `Retry-After` header in seconds.
 
 | Limited | Attempts |
