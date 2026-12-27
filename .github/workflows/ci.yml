@@ -98,3 +98,51 @@ jobs:
       - run: cd api && uv sync --locked
       - run: cd web && npm ci
       - run: make contract-check
+
+  # The container as it is deployed: build it, prepare a database, start it and ask it.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: sudoku
+          POSTGRES_DB: sudoku4two
+          # Throwaway database that lives only as long as this job, so no password.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U sudoku -d sudoku4two"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # The form hosts give.
+      DATABASE_URL: postgresql://sudoku@localhost:5432/sudoku4two
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: docker build -t sudoku4two .
+      # A small puzzle bank: the full one takes many minutes.
+      - run: docker run --rm --network host -e DATABASE_URL -e PUZZLE_COUNT=2 sudoku4two /app/release.sh
+      - run: >-
+          docker run -d --name site --network host --memory 512m
+          -e DATABASE_URL -e PUBLIC_URL=http://localhost:8000 sudoku4two
+      - name: Check the running container
+        run: |
+          site=http://localhost:8000
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors $site/api/health
+          curl -fsS $site/ | grep -q 'id="root"'
+          curl -fsS $site/levels/easy | grep -q 'id="root"'
+          curl -fsSI $site/ | grep -qi '^content-security-policy:'
+          test "$(curl -s -o answer -w '%{http_code}' $site/api/nowhere)" = 404
+          grep -q '"not_found"' answer
+      - name: It stops on SIGTERM
+        run: |
+          docker stop --time 30 site
+          test "$(docker inspect -f '{{.State.ExitCode}}' site)" = 0
+      - if: failure()
+        run: docker logs site
