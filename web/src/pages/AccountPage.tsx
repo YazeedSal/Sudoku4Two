@@ -13,6 +13,7 @@ import {
   PASSWORD_HINT,
 } from '../forms/validate'
 import { Page } from '../layout/Page'
+import { UnsentWarning } from '../offline/UnsentWarning'
 import { withNext } from '../safePath'
 import { useSession } from '../session/context'
 import { focusOnShow } from './focusOnShow'
@@ -233,6 +234,7 @@ function SignOut({ onLeft }: { onLeft: (what: string) => void }) {
   return (
     <section className="panel" aria-labelledby="sign-out-title">
       <h2 id="sign-out-title">Sign out</h2>
+      <UnsentWarning />
       <button type="button" onClick={() => void leave(signOut, 'You are signed out.')}>
         Sign out
       </button>

@@ -37,6 +37,28 @@ what is missing, and level numbers never change. A production server needs this 
 Open the website as `http://localhost:5173`; other origins are refused. Settings are listed in
 `.env.example`, the identity endpoints in `contract/README.md`.
 
+## Installable and offline
+
+The production build is installable and opens without a connection: `web/sw/sw.js` keeps the built
+files (never anything under `/api/`), and downloaded solo levels are played from IndexedDB (rules
+in `contract/README.md`, Offline play). A new version is offered as "Reload" on pages without a
+board; nothing reloads by itself. `npm run dev` has no service worker.
+
+To try it locally, with the database and the API's settings pointing at port 4173:
+
+```sh
+cd api && PUBLIC_URL=http://localhost:4173 APP_ENV=development COOKIE_SECURE=false \
+  uv run uvicorn app.main:app --port 8000
+cd web && npm run build && npm run preview   # http://localhost:4173
+```
+
+Stop both to see it offline. Use a port other than the one of `npm run dev`: a service worker
+belongs to the whole address and would go on serving the built files there. To remove one, use the
+browser's site settings (clear site data).
+
+A server of the built site must answer every unknown path with `index.html`, send `sw.js` with
+`Cache-Control: no-cache`, and use HTTPS (service workers need it, except on `localhost`).
+
 Before going live: serve over HTTPS, set `PUBLIC_URL`, add an email provider in
 `api/app/identity/mail.py`, run `alembic upgrade head`, and if the proxy is on another machine
 give uvicorn its address in `--forwarded-allow-ips`.

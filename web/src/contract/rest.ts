@@ -202,6 +202,13 @@ export type SearchId = string;
  */
 export type GameMode = "solo" | "race" | "coop";
 /**
+ * A UUID the device chooses once per solved game, the same however often it is sent.
+ *
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "ResultId".
+ */
+export type ResultId = string;
+/**
  * 6 upper-case letters and digits, without I, L, O, 0 and 1.
  *
  * This interface was referenced by `Endpoints`'s JSON-Schema
@@ -286,6 +293,8 @@ export type ErrorCode =
       | "own_account"
       | "blocked_by_you"
       | "hints_off"
+      | "wrong_player"
+      | "wrong_grid"
     )
   | MoveRejectReason;
 /**
@@ -503,6 +512,22 @@ export interface Endpoints {
     query: null;
     body: null;
     response: PlayerStats;
+  };
+  downloadLevels: {
+    method: "POST";
+    path: "/api/offline/levels";
+    params: null;
+    query: null;
+    body: OfflineDownloadRequest;
+    response: OfflineLevels;
+  };
+  submitOfflineResult: {
+    method: "POST";
+    path: "/api/offline/results";
+    params: null;
+    query: null;
+    body: OfflineResultRequest;
+    response: OfflineResult;
   };
   createRoom: {
     method: "POST";
@@ -1135,6 +1160,7 @@ export interface HistoryGame {
   kind: GameMode;
   level_id: Id | null;
   number: number | null;
+  offline: boolean;
   outcome: Outcome | null;
   status: "finished" | "failed" | "abandoned";
   xp: Count | null;
@@ -1173,6 +1199,54 @@ export interface DifficultyStats {
   difficulty: Difficulty;
   finished: Count;
   levels_completed: Count;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "OfflineDownloadRequest".
+ */
+export interface OfflineDownloadRequest {
+  count: number;
+  difficulty: Difficulty;
+  /**
+   * @maxItems 200
+   */
+  exclude: Id[];
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "OfflineLevels".
+ */
+export interface OfflineLevels {
+  levels: OfflineLevel[];
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "OfflineLevel".
+ */
+export interface OfflineLevel {
+  difficulty: Difficulty;
+  level_id: Id;
+  number: number;
+  puzzle: Grid;
+  ticket: Id;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "OfflineResultRequest".
+ */
+export interface OfflineResultRequest {
+  grid: Grid;
+  result_id: ResultId;
+  ticket: Id;
+}
+/**
+ * This interface was referenced by `Endpoints`'s JSON-Schema
+ * via the `definition` "OfflineResult".
+ */
+export interface OfflineResult {
+  game_id: Id;
+  result_id: ResultId;
+  xp: XpGain;
 }
 /**
  * This interface was referenced by `Endpoints`'s JSON-Schema

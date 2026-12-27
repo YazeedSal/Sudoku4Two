@@ -1,0 +1,75 @@
+.offline {
+  width: min(100%, 34rem);
+  margin: 0 auto;
+}
+
+.offline h2 {
+  font-size: var(--text-l);
+}
+
+.download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.download label {
+  display: grid;
+  gap: var(--space-1);
+  font-weight: 700;
+}
+
+.download select {
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-key-edge);
+  border-radius: var(--radius-m);
+}
+
+.download button,
+.offline .panel > button,
+.offline .confirm button {
+  min-height: 2.75rem;
+  padding-inline: var(--space-4);
+}
+
+.downloads {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.downloads li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.downloads li > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.download-play {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  min-height: 2.75rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-key-edge);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.downloads button {
+  min-height: 2.75rem;
+}

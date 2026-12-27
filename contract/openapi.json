@@ -347,7 +347,9 @@
               "skip_not_ready",
               "own_account",
               "blocked_by_you",
-              "hints_off"
+              "hints_off",
+              "wrong_player",
+              "wrong_grid"
             ],
             "type": "string"
           },
@@ -679,6 +681,9 @@
               }
             ]
           },
+          "offline": {
+            "type": "boolean"
+          },
           "outcome": {
             "anyOf": [
               {
@@ -717,6 +722,7 @@
           "status",
           "outcome",
           "elapsed_ms",
+          "offline",
           "ended_at",
           "xp"
         ],
@@ -1021,6 +1027,121 @@
         "minItems": 81,
         "type": "array"
       },
+      "OfflineDownloadRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "exclude": {
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "required": [
+          "difficulty",
+          "count",
+          "exclude"
+        ],
+        "title": "OfflineDownloadRequest",
+        "type": "object"
+      },
+      "OfflineLevel": {
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "level_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "number": {
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "puzzle": {
+            "$ref": "#/components/schemas/Grid"
+          },
+          "ticket": {
+            "$ref": "#/components/schemas/Id"
+          }
+        },
+        "required": [
+          "ticket",
+          "level_id",
+          "difficulty",
+          "number",
+          "puzzle"
+        ],
+        "title": "OfflineLevel",
+        "type": "object"
+      },
+      "OfflineLevels": {
+        "additionalProperties": false,
+        "properties": {
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/OfflineLevel"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "levels"
+        ],
+        "title": "OfflineLevels",
+        "type": "object"
+      },
+      "OfflineResult": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "result_id": {
+            "$ref": "#/components/schemas/ResultId"
+          },
+          "xp": {
+            "$ref": "#/components/schemas/XpGain"
+          }
+        },
+        "required": [
+          "result_id",
+          "game_id",
+          "xp"
+        ],
+        "title": "OfflineResult",
+        "type": "object"
+      },
+      "OfflineResultRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "grid": {
+            "$ref": "#/components/schemas/Grid"
+          },
+          "result_id": {
+            "$ref": "#/components/schemas/ResultId"
+          },
+          "ticket": {
+            "$ref": "#/components/schemas/Id"
+          }
+        },
+        "required": [
+          "ticket",
+          "result_id",
+          "grid"
+        ],
+        "title": "OfflineResultRequest",
+        "type": "object"
+      },
       "Outcome": {
         "enum": [
           "won",
@@ -1317,6 +1438,11 @@
         ],
         "title": "ResetPasswordRequest",
         "type": "object"
+      },
+      "ResultId": {
+        "description": "A UUID the device chooses once per solved game, the same however often it is sent.",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "type": "string"
       },
       "Room": {
         "additionalProperties": false,
@@ -3856,6 +3982,142 @@
           }
         },
         "summary": "Get My Stats"
+      }
+    },
+    "/api/offline/levels": {
+      "post": {
+        "operationId": "downloadLevels",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflineDownloadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineLevels"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Download Levels"
+      }
+    },
+    "/api/offline/results": {
+      "post": {
+        "operationId": "submitOfflineResult",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflineResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Submit Offline Result"
       }
     },
     "/api/rooms": {

@@ -6,7 +6,7 @@ import { remainingCounts } from '../board/cells'
 import { Controls } from '../board/Controls'
 import { useBoardKeys } from '../board/useBoardKeys'
 import { useMoveInput } from '../board/useMoveInput'
-import type { CellIndex } from '../contract/rest'
+import type { CellIndex, XpGain } from '../contract/rest'
 import { usePageTitle } from '../layout/usePageTitle'
 import { DIFFICULTY_NAMES } from './format'
 import { GameClock } from './GameClock'
@@ -45,13 +45,26 @@ function connectionMessage(game: Snapshot): string {
   return ''
 }
 
+/** What a game played on the device brings instead of asking the server. */
+export interface OfflineGame {
+  number: number
+  restart: () => Promise<unknown>
+  /** Opens the next downloaded level; null if there is none. */
+  next: (() => void) | null
+  /** What the server gave for this game, null until it has it. */
+  xp: XpGain | null
+  /** The server will not take it. */
+  refused: boolean
+}
+
 interface Props {
   userId: string
   sync: SoloSync
   facts: GameFacts
+  offline?: OfflineGame
 }
 
-export function GameView({ userId, sync, facts }: Props) {
+export function GameView({ userId, sync, facts, offline }: Props) {
   const navigate = useNavigate()
   const game = useSoloGame(sync)
   const [wasOver] = useState(() => sync.get().status !== 'active')
@@ -102,7 +115,10 @@ export function GameView({ userId, sync, facts }: Props) {
     setTimeout(() => area.current?.querySelector<HTMLElement>('.key-hint')?.focus())
   }
 
-  const name = `${DIFFICULTY_NAMES[facts.difficulty]}${info ? ` ${info.level.number}` : ''}`
+  const number = offline?.number ?? info?.level.number ?? null
+  const name = `${DIFFICULTY_NAMES[facts.difficulty]}${number === null ? '' : ` ${number}`}`
+  const onDevice = offline !== undefined
+  const leave = onDevice ? '/offline' : `/levels/${facts.difficulty}`
   usePageTitle(name)
 
   useEffect(() => {
@@ -115,7 +131,7 @@ export function GameView({ userId, sync, facts }: Props) {
   }, [])
 
   // Its number and best time. Asked again at the end if it could not be had before.
-  const missing = info === null
+  const missing = info === null && !onDevice
   useEffect(() => {
     if (!missing) return
     const abort = new AbortController()
@@ -123,13 +139,14 @@ export function GameView({ userId, sync, facts }: Props) {
     return () => abort.abort()
   }, [facts, missing, over])
 
-  const number = info?.level.number ?? null
   useEffect(() => {
+    // Kept on the device, and listed on the offline page.
+    if (onDevice) return
     if (over || game.halted === 'not-found') forgetGame(facts.gameId)
     else {
       rememberGame({ userId, gameId: facts.gameId, difficulty: facts.difficulty, number })
     }
-  }, [userId, facts, number, over, game.halted])
+  }, [userId, facts, number, over, game.halted, onDevice])
 
   // The covered grid gives the focus to the button that uncovers it, and takes it back.
   const wasPaused = useRef(false)
@@ -145,6 +162,10 @@ export function GameView({ userId, sync, facts }: Props) {
     setRestarting(true)
     setRestartError(null)
     try {
+      if (offline) {
+        await offline.restart()
+        return
+      }
       const fresh = await startLevel(facts.levelId)
       // Moves still waiting belong to the attempt just given up.
       discard(userId, facts.gameId)
@@ -216,8 +237,8 @@ export function GameView({ userId, sync, facts }: Props) {
               Resume game
             </button>
             {restartControl}
-            <Link to={`/levels/${facts.difficulty}`} state={{ play: true }} className="text-link">
-              Leave for the levels
+            <Link to={leave} state={{ play: true }} className="text-link">
+              {onDevice ? 'Leave for offline play' : 'Leave for the levels'}
             </Link>
           </div>
         )}
@@ -228,6 +249,9 @@ export function GameView({ userId, sync, facts }: Props) {
         <p role="status" className={connectionMessage(game) ? 'visually-hidden' : undefined}>
           {boardMessage(game, facts.mistakeLimit)}
         </p>
+        {onDevice && !over && !boardMessage(game, facts.mistakeLimit) && (
+          <p className="connection">No hints offline.</p>
+        )}
         <p role="status" className="connection">
           {connectionMessage(game)}
         </p>
@@ -244,8 +268,8 @@ export function GameView({ userId, sync, facts }: Props) {
           {game.halted === 'not-found' ? (
             <>
               <p>This game is not available any more.</p>
-              <Link to="/levels" className="text-link">
-                Go to the levels
+              <Link to={onDevice ? '/offline' : '/levels'} className="text-link">
+                {onDevice ? 'Go to offline play' : 'Go to the levels'}
               </Link>
             </>
           ) : (
@@ -264,13 +288,14 @@ export function GameView({ userId, sync, facts }: Props) {
             game={game}
             info={info}
             wasOver={wasOver}
+            offline={offline}
             restarting={restarting}
             onRestart={() => void restart()}
           />
         </div>
       ) : (
         <>
-          {facts.showMistakes && (
+          {facts.showMistakes && !onDevice && (
             <HintPanel
               hint={hint}
               view={view}
@@ -290,7 +315,7 @@ export function GameView({ userId, sync, facts }: Props) {
               input={input}
               remaining={remainingCounts(game.board)}
               disabled={!playable}
-              onHint={facts.showMistakes ? askForHint : undefined}
+              onHint={facts.showMistakes && !onDevice ? askForHint : undefined}
             />
           </div>
           {!game.paused && <div className="play-extra">{restartControl}</div>}

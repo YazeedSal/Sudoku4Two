@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.contract.xp import XpGain, XpPart
-from app.game.models import SoloGameRow
+from app.game.models import OfflineLevelRow, SoloGameRow
 from app.xp import rules
 from app.xp.models import PlayerXp, WeeklyXp, XpAward
 
@@ -110,7 +110,17 @@ async def award_solo(db: AsyncSession, game: SoloGameRow) -> bool:
         *others, SoloGameRow.status == "finished", SoloGameRow.ended_at <= game.ended_at
     )
     tried_before = select(SoloGameRow.id).where(*others, SoloGameRow.started_at <= game.started_at)
-    repeat, tried = (await db.execute(select(solved_before.exists(), tried_before.exists()))).one()
+    # A downloaded puzzle could have been studied before the clock ran.
+    downloaded_before = select(OfflineLevelRow.user_id).where(
+        OfflineLevelRow.user_id == game.user_id,
+        OfflineLevelRow.puzzle_id == game.puzzle_id,
+        OfflineLevelRow.granted_at <= game.started_at,
+    )
+    repeat, tried = (
+        await db.execute(
+            select(solved_before.exists(), tried_before.exists() | downloaded_before.exists())
+        )
+    ).one()
     parts = rules.solo_parts(
         game.puzzle.difficulty,
         mistakes=game.mistakes,
@@ -118,6 +128,7 @@ async def award_solo(db: AsyncSession, game: SoloGameRow) -> bool:
         repeat=repeat,
         first_attempt=not tried,
         hints=game.hints_used,
+        offline=game.client_result_id is not None,
     )
     return await award(
         db,

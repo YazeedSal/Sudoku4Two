@@ -13,6 +13,8 @@ slowly, and there is no last level. In first clean solves, counted from nothing:
 
 The speed bonus is on top and small, since a time can be prepared: a puzzle can be studied
 before it is played again, or while paused. It is only for the first attempt at a level.
+Downloading a level for offline play counts as an attempt: no speed bonus on it afterwards.
+A game played offline gives the base only (or what a repeat gives).
 A game with a hint still gives the base, but neither the bonus for speed nor the one for
 no mistakes. A level that was solved before gives a twentieth of the base and no bonus, so that new
 levels are always the better way. Failed and abandoned games give nothing.
@@ -79,6 +81,10 @@ SOLO: dict[Difficulty, DifficultyXp] = {
 }
 REPEAT_DIVISOR = 20
 
+# Games played offline that are taken in on one UTC day. Further ones are refused until the
+# next day; the device keeps them and sends them then. Far below what can be played online.
+OFFLINE_GAMES_PER_DAY = 30
+
 # A tournament pays each puzzle solved at half the solo base, and repeat for one the player
 # had solved in a tournament before. The places add a bonus that grows with the field:
 # real participants are accounts, not guests, that solved something and are not under review.
@@ -133,13 +139,15 @@ def solo_parts(
     repeat: bool,
     first_attempt: bool,
     hints: int = 0,
+    offline: bool = False,
 ) -> list[Part]:
     """What a solved solo game gives."""
     numbers = SOLO[difficulty]
     if repeat:
         return [Part("repeat", numbers.base // REPEAT_DIVISOR)]
     parts = [Part("solved", numbers.base)]
-    if hints:
+    # An offline game's time and mistakes are only the device's word.
+    if hints or offline:
         return parts
     if mistakes == 0:
         parts.append(Part("no_mistakes", numbers.no_mistakes))

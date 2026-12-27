@@ -5,7 +5,7 @@ The counters of games and times are about solo play; races and co-op have their 
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, StrictBool
 
 from app.contract.common import (
     ContractModel,
@@ -29,7 +29,7 @@ class DifficultyStats(ContractModel):
     best_time_ms: DurationMs | None
     """The fastest game without hints. Null until there is one."""
     average_time_ms: DurationMs | None
-    """Of all finished games. Null until one is finished."""
+    """Of all finished games, without those played offline. Null until there is one."""
 
 
 class PlayerStats(ContractModel):
@@ -74,6 +74,8 @@ class HistoryGame(ContractModel):
     """How a race or co-op game ended for this player. Null for solo."""
     elapsed_ms: DurationMs
     """Playing time without pauses. Race and co-op: from the start to the end."""
+    offline: StrictBool
+    """A solo game played without a connection. Its time is not known: elapsed_ms is 0."""
     ended_at: UtcDatetime
     xp: Count | None
     """Null if the game earned nothing."""

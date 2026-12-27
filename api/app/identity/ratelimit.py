@@ -46,6 +46,9 @@ MOVES_PER_USER = Limit("move-user", 600, MINUTES)
 # Far above what a person reads, also one who follows hint after hint.
 HINTS_PER_USER = Limit("hint-user", 90, MINUTES)
 GAME_STARTS_PER_USER = Limit("game-start-user", 60, 10 * MINUTES)
+# Offline play. A device sends its waiting results one after another.
+OFFLINE_DOWNLOADS_PER_USER = Limit("offline-download-user", 30, 10 * MINUTES)
+OFFLINE_RESULTS_PER_USER = Limit("offline-result-user", 120, 10 * MINUTES)
 # Rooms. Lookups and failed joins are limited so that join codes cannot be guessed.
 ROOM_CREATES_PER_USER = Limit("room-create-user", 30, 10 * MINUTES)
 ROOM_LOOKUPS_PER_USER = Limit("room-lookup-user", 30, 10 * MINUTES)

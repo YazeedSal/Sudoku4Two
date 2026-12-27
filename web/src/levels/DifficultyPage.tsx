@@ -7,6 +7,7 @@ import { DIFFICULTIES, DIFFICULTY_NAMES, formatTime } from '../game/format'
 import { ShowMistakesToggle } from '../game/ShowMistakesToggle'
 import { startLevel } from '../game/startLevel'
 import { Page } from '../layout/Page'
+import { useOffline } from '../net/connection'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { useSession } from '../session/context'
 import './levels.css'
@@ -207,6 +208,10 @@ export function DifficultyPage() {
   const { difficulty: name } = useParams()
   const [search] = useSearchParams()
   const { session } = useSession()
+  const offline = useOffline()
+  /** A list already on screen stays; one asked for without a connection is not asked. */
+  const [listed, setListed] = useState(false)
+  if (!listed && !offline && session.status === 'signed-in') setListed(true)
   const difficulty = DIFFICULTIES.find((d) => d === name)
   if (!difficulty) return <NotFoundPage />
   const asked = Number(search.get('page') ?? 1)
@@ -228,7 +233,16 @@ export function DifficultyPage() {
             </Link>
           ))}
         </nav>
-        {session.status === 'signed-in' ? (
+        {offline && !listed ? (
+          <>
+            <p role="status">
+              You are offline. The levels come back by themselves with the connection.
+            </p>
+            <Link to="/offline" className="button-link">
+              Play downloaded levels
+            </Link>
+          </>
+        ) : session.status === 'signed-in' ? (
           <>
             <Levels
               key={`${session.user.user_id}/${difficulty}/${page}`}

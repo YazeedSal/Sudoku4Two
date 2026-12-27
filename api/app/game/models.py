@@ -50,6 +50,9 @@ class SoloGameRow(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    client_result_id: Mapped[uuid.UUID | None]
+    """Set for a game played offline and sent in afterwards: the device's id for it, so that
+    it is counted once. Its times are when it arrived, and its elapsed_ms is 0."""
 
     puzzle: Mapped[Puzzle] = relationship(lazy="raise")
 
@@ -61,6 +64,10 @@ class SoloGameRow(Base):
         CheckConstraint("status = 'active' OR clock_at IS NULL", name="clock_stops"),
         CheckConstraint("hints_used >= 0 AND (show_mistakes OR hints_used = 0)", name="hints"),
         CheckConstraint("(status = 'active') = (ended_at IS NULL)", name="ended"),
+        CheckConstraint(
+            "client_result_id IS NULL OR status = 'finished'", name="offline_is_finished"
+        ),
+        UniqueConstraint("user_id", "client_result_id", name="uq_games_client_result"),
     )
 
 
@@ -82,6 +89,23 @@ Index(
 )
 # The level list's best times, and finding a deleted user's games.
 Index("ix_games_user_id_puzzle_id", SoloGameRow.user_id, SoloGameRow.puzzle_id)
+
+
+class OfflineLevelRow(Base):
+    """A level given to a player to play without a connection."""
+
+    __tablename__ = "offline_levels"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    puzzle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("puzzles.id", ondelete="CASCADE"), primary_key=True
+    )
+    ticket: Mapped[uuid.UUID] = mapped_column(default=uuid.uuid4, unique=True)
+    """Given to this player's devices with the level; a result is sent in with it."""
+    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    """The first download. From then on the player may have studied the puzzle."""
 
 
 class GameMove(Base):

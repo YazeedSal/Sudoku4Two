@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { friendlyMessage } from '../api/messages'
 import { focusOnShow } from '../pages/focusOnShow'
 import { DIFFICULTY_NAMES, formatTime } from './format'
+import type { OfflineGame } from './GameView'
 import { findLevel, type LevelInfo } from './levelInfo'
 import { startLevel } from './startLevel'
 import type { GameFacts } from './useSoloGame'
@@ -17,6 +18,7 @@ interface Props {
   wasOver: boolean
   onRestart: () => void
   restarting: boolean
+  offline?: OfflineGame
 }
 
 function Panel({ title, tone, children }: { title: string; tone?: 'bad'; children: ReactNode }) {
@@ -30,7 +32,15 @@ function Panel({ title, tone, children }: { title: string; tone?: 'bad'; childre
   )
 }
 
-export function ResultPanel({ facts, game, info, wasOver, onRestart, restarting }: Props) {
+export function ResultPanel({
+  facts,
+  game,
+  info,
+  wasOver,
+  onRestart,
+  restarting,
+  offline,
+}: Props) {
   const navigate = useNavigate()
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
@@ -42,7 +52,11 @@ export function ResultPanel({ facts, game, info, wasOver, onRestart, restarting 
     }
   }, [])
   const levels = `/levels/${facts.difficulty}`
-  const back = (
+  const back = offline ? (
+    <Link to="/offline" className="text-link">
+      Back to offline play
+    </Link>
+  ) : (
     <Link to={levels} state={{ play: true }} className="text-link">
       Back to {DIFFICULTY_NAMES[facts.difficulty].toLowerCase()} levels
     </Link>
@@ -128,13 +142,30 @@ export function ResultPanel({ facts, game, info, wasOver, onRestart, restarting 
         )}
       </dl>
       {isBest && <p className="new-best">{wasOver ? 'Your best time.' : 'New best time!'}</p>}
-      <XpReward xp={game.xp} />
+      <XpReward xp={offline ? offline.xp : game.xp} />
+      {offline && !offline.xp && (
+        <p className="hint" role="status">
+          {offline.refused
+            ? 'The server did not accept this result. See offline play.'
+            : 'Saved on this device. Your XP is added when it reaches the server.'}
+        </p>
+      )}
       {hinted && <p className="hint">No bonuses or best time with hints.</p>}
       {error !== null && <p role="alert">{friendlyMessage(error)}</p>}
       <div className="result-actions">
-        {info?.next !== null && (
-          <button type="button" className="primary" disabled={busy} onClick={() => void next()}>
+        {(offline ? offline.next !== null : info?.next !== null) && (
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={offline ? offline.next! : () => void next()}
+          >
             Next level
+          </button>
+        )}
+        {offline && (
+          <button type="button" disabled={restarting} onClick={onRestart}>
+            Play again
           </button>
         )}
         {back}

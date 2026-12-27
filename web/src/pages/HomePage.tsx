@@ -3,6 +3,7 @@ import { DIFFICULTY_NAMES } from '../game/format'
 import { lastGame } from '../game/lastGame'
 import { Page } from '../layout/Page'
 import { ContinueLive } from '../live/ContinueLive'
+import { InstallCard } from '../pwa/InstallCard'
 import { useSession } from '../session/context'
 import { NextDaily } from '../tournaments/NextDaily'
 
@@ -47,7 +48,11 @@ export function HomePage() {
           <Link to="/practice" className="text-link">
             Play a practice puzzle
           </Link>
+          <Link to="/offline" className="text-link">
+            Play offline
+          </Link>
           <NextDaily />
+          <InstallCard />
         </div>
       </Page>
     </div>

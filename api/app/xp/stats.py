@@ -68,8 +68,13 @@ async def player_stats(db: AsyncSession, user: User) -> contract.PlayerStats:
                 SoloGameRow.status,
                 func.count().label("games"),
                 func.count(SoloGameRow.puzzle_id.distinct()).label("levels"),
-                func.min(SoloGameRow.elapsed_ms).filter(SoloGameRow.hints_used == 0).label("best"),
-                func.round(func.avg(SoloGameRow.elapsed_ms)).label("average"),
+                func.min(SoloGameRow.elapsed_ms)
+                .filter(SoloGameRow.hints_used == 0, SoloGameRow.client_result_id.is_(None))
+                .label("best"),
+                # An offline game has no known time.
+                func.round(
+                    func.avg(SoloGameRow.elapsed_ms).filter(SoloGameRow.client_result_id.is_(None))
+                ).label("average"),
                 func.sum(SoloGameRow.elapsed_ms).label("time"),
             )
             .join(Puzzle, Puzzle.id == SoloGameRow.puzzle_id)
@@ -87,7 +92,7 @@ async def player_stats(db: AsyncSession, user: User) -> contract.PlayerStats:
                 finished=row.games if row else 0,
                 levels_completed=row.levels if row else 0,
                 best_time_ms=row.best if row else None,
-                average_time_ms=int(row.average) if row else None,
+                average_time_ms=int(row.average) if row and row.average is not None else None,
             )
         )
 
@@ -144,6 +149,7 @@ def _history(user_id: uuid.UUID, limit: int) -> CompoundSelect:
             SoloGameRow.status.label("status"),
             cast(null(), String).label("outcome"),
             SoloGameRow.elapsed_ms,
+            SoloGameRow.client_result_id.is_not(None).label("offline"),
             cast(null(), DateTime(timezone=True)).label("starts_at"),
             SoloGameRow.ended_at,
         )
@@ -162,6 +168,7 @@ def _history(user_id: uuid.UUID, limit: int) -> CompoundSelect:
             LiveGame.status,
             LiveSeat.outcome,
             LiveSeat.duration_ms,
+            literal(False),
             LiveGame.starts_at,
             LiveSeat.ended_at,
         )
@@ -188,6 +195,7 @@ def _history_game(row, xp: int | None) -> contract.HistoryGame:
         status=status,
         outcome=row.outcome,
         elapsed_ms=elapsed,
+        offline=row.offline,
         ended_at=row.ended_at,
         xp=xp,
     )

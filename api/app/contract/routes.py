@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Path, Query
 
-from app.contract import auth, match, rest, social, stats, tournaments
+from app.contract import auth, match, offline, rest, social, stats, tournaments
 from app.contract.common import Id, JoinCode
 
 router = APIRouter(prefix="/api")
@@ -29,6 +29,18 @@ def list_levels(query: Annotated[rest.LevelQuery, Query()]) -> rest.LevelPage:
 
 @router.post("/games", operation_id="startSoloGame", status_code=201, responses=_errors(404))
 def start_solo_game(body: rest.StartSoloGameRequest) -> rest.SoloGame:
+    raise NotImplementedError
+
+
+@router.post("/offline/levels", operation_id="downloadLevels", responses=_errors(429))
+def download_levels(body: offline.OfflineDownloadRequest) -> offline.OfflineLevels:
+    raise NotImplementedError
+
+
+@router.post(
+    "/offline/results", operation_id="submitOfflineResult", responses=_errors(404, 409, 429)
+)
+def submit_offline_result(body: offline.OfflineResultRequest) -> offline.OfflineResult:
     raise NotImplementedError
 
 

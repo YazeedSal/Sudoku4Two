@@ -48,6 +48,7 @@ type Answer =
 /** What a signed-in account is polled for, unless a test says otherwise. */
 export const NOBODY = { friends: [], incoming: [], outgoing: [], invites: [] }
 const POLL = 'GET /api/social'
+const HEALTH = 'GET /api/health'
 
 export interface Sent {
   call: string
@@ -61,7 +62,8 @@ export function stubServer(routes: Record<string, Answer>) {
     const call = `${init.method} ${url}`
     const body = init.body ? JSON.parse(String(init.body)) : undefined
     sent.push({ call, body })
-    let answer = routes[call] ?? (call === POLL ? ok(NOBODY) : undefined)
+    let answer =
+      routes[call] ?? (call === POLL ? ok(NOBODY) : call === HEALTH ? 'offline' : undefined)
     if (!answer) throw new Error(`Unexpected request: ${call}`)
     if (typeof answer === 'function') answer = await answer(body)
     if (answer === 'offline') throw new TypeError('Failed to fetch')
@@ -75,7 +77,7 @@ export function stubServer(routes: Record<string, Answer>) {
     routes,
     /** The requests that match. Without one: all but the check of who is signed in and the poll. */
     calls: (call?: string) =>
-      sent.filter((s) => (call ? s.call === call : ![POLL, 'GET /api/auth/me'].includes(s.call))),
+      sent.filter((s) => (call ? s.call === call : ![POLL, 'GET /api/auth/me', 'GET /api/health'].includes(s.call))),
   }
 }
 

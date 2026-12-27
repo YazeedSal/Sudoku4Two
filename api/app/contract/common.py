@@ -196,6 +196,8 @@ type ErrorCode = (
         "own_account",
         "blocked_by_you",
         "hints_off",
+        "wrong_player",
+        "wrong_grid",
     ]
     | MoveRejectReason
 )

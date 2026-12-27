@@ -247,7 +247,8 @@ function History() {
                   })}
                 </time>
                 {', '}
-                {formatTime(game.elapsed_ms)}
+                {/* The time of an offline game is not known to the server. */}
+                {game.offline ? 'played offline' : formatTime(game.elapsed_ms)}
               </p>
               <p className="history-xp">{game.xp === null ? 'No XP' : `+${game.xp} XP`}</p>
             </li>

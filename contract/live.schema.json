@@ -256,7 +256,9 @@
             "skip_not_ready",
             "own_account",
             "blocked_by_you",
-            "hints_off"
+            "hints_off",
+            "wrong_player",
+            "wrong_grid"
           ],
           "type": "string"
         },

@@ -41,6 +41,8 @@ async def _samples(db: AsyncSession, user_id: uuid.UUID, difficulty: Difficulty 
             SoloGameRow.status == "finished",
             # A time with hints says little about how fast somebody is.
             SoloGameRow.hints_used == 0,
+            # Nor does an offline game, whose time is not known.
+            SoloGameRow.client_result_id.is_(None),
         )
         .order_by(SoloGameRow.ended_at.desc())
         .limit(SAMPLES)

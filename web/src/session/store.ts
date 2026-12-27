@@ -1,4 +1,6 @@
 import { api, ApiError, watchRequests } from '../api/client'
+import { sendResults } from '../offline/outbox'
+import { removePlayer, type Owner } from '../offline/store'
 import type {
   ChangePasswordRequest,
   Me,
@@ -10,8 +12,32 @@ export type Session =
   | { status: 'loading' }
   /** `ended`: there was a session, and the server no longer knows it. */
   | { status: 'none'; ended?: boolean }
-  | { status: 'unreachable' }
+  /** `known`: who played here last, for what works without a connection. */
+  | { status: 'unreachable'; known?: Owner }
   | { status: 'signed-in'; user: Me }
+
+// Who is signed in, kept so that a page opened without a connection still knows. No email:
+// only what offline play needs.
+const KNOWN = 'sudoku4two.player'
+
+function knownPlayer(): Owner | undefined {
+  try {
+    const stored = JSON.parse(localStorage.getItem(KNOWN) ?? 'null') as Owner | null
+    return typeof stored?.user_id === 'string' ? stored : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function remember(user: Me | null) {
+  try {
+    if (!user) return localStorage.removeItem(KNOWN)
+    const { user_id, display_name, is_guest } = user
+    localStorage.setItem(KNOWN, JSON.stringify({ user_id, display_name, is_guest }))
+  } catch {
+    // Without storage, offline play asks for a connection first.
+  }
+}
 
 /**
  * Who is using the site. Changes to it go through here, so that a slow reply about an
@@ -27,6 +53,8 @@ export function createSessionStore() {
 
   function show(next: Session) {
     session = next
+    if (next.status === 'signed-in') remember(next.user)
+    else if (next.status === 'none') remember(null)
     listeners.forEach((listener) => listener())
   }
 
@@ -50,7 +78,7 @@ export function createSessionStore() {
           set({ status: 'none', ended: session.status === 'signed-in' })
         } else if (session.status !== 'signed-in') {
           // A known user stays: one lost request does not sign anyone out.
-          show({ status: 'unreachable' })
+          show({ status: 'unreachable', known: knownPlayer() })
         }
       },
     )
@@ -87,6 +115,12 @@ export function createSessionStore() {
   // A guest being made must not arrive after, and replace, what these do.
   const settled = () => guest?.catch(() => {})
 
+  /** Offline results still waiting are sent while their player is still signed in. */
+  async function leaving() {
+    await settled()
+    if (session.status === 'signed-in') await sendResults(session.user.user_id)
+  }
+
   return {
     get: () => session,
     subscribe(listener: () => void) {
@@ -108,7 +142,7 @@ export function createSessionStore() {
     refresh,
     ensurePlayer,
     async signIn(body: SignInRequest) {
-      await settled()
+      await leaving()
       signedIn(await api('signIn', { body }))
     },
     async signUp(body: SignUpRequest) {
@@ -116,16 +150,19 @@ export function createSessionStore() {
       signedIn(await api('signUp', { body }))
     },
     async signOut() {
-      await settled()
+      await leaving()
       await api('signOut')
       set({ status: 'none' })
     },
     async signOutEverywhere() {
+      await leaving()
       await api('signOutEverywhere')
       set({ status: 'none' })
     },
     async deleteAccount(password: string | null) {
+      const userId = session.status === 'signed-in' ? session.user.user_id : null
       await api('deleteAccount', { body: { password } })
+      if (userId) await removePlayer(userId).catch(() => {})
       set({ status: 'none' })
     },
     async changeDisplayName(name: string) {

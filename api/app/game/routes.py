@@ -4,10 +4,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
 
+from app.contract import offline as offline_contract
 from app.contract import rest
 from app.contract.common import Id
 from app.errors import errors
-from app.game import service
+from app.game import offline, service
 from app.identity import ratelimit as limits
 from app.identity.deps import CurrentUser, Database
 
@@ -58,3 +59,21 @@ async def pause_game(game_id: GameId, db: Database, user: CurrentUser) -> rest.S
 @router.post("/games/{game_id}/resume", operation_id="resumeGame", responses=errors(404, 409))
 async def resume_game(game_id: GameId, db: Database, user: CurrentUser) -> rest.SoloGame:
     return await service.set_paused(db, user, game_id, False)
+
+
+@router.post("/offline/levels", operation_id="downloadLevels", responses=errors(429))
+async def download_levels(
+    body: offline_contract.OfflineDownloadRequest, db: Database, user: CurrentUser
+) -> offline_contract.OfflineLevels:
+    limits.check(limits.OFFLINE_DOWNLOADS_PER_USER, str(user.id))
+    return await offline.download(db, user, body)
+
+
+@router.post(
+    "/offline/results", operation_id="submitOfflineResult", responses=errors(404, 409, 429)
+)
+async def submit_offline_result(
+    body: offline_contract.OfflineResultRequest, db: Database, user: CurrentUser
+) -> offline_contract.OfflineResult:
+    limits.check(limits.OFFLINE_RESULTS_PER_USER, str(user.id))
+    return await offline.submit(db, user, body)

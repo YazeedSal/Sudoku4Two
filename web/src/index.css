@@ -33,6 +33,14 @@
   --text-l: 1.25rem;
   --text-xl: 1.5rem;
 
+  /* The parts of the screen kept by a notch or a home bar. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-x: calc(var(--safe-left) + var(--safe-right));
+  --safe-y: calc(var(--safe-top) + var(--safe-bottom));
+
   --radius-m: 0.625rem;
   --line-box: 2px;
 
@@ -73,6 +81,7 @@
 
 body {
   margin: 0;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
 h1,

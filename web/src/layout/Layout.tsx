@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { LiveBanner } from '../live/LiveBanner'
+import { UpdateNotice } from '../pwa/UpdateNotice'
 import { safePath, withNext } from '../safePath'
 import { useSession } from '../session/context'
 import { InviteAnnouncer, InviteBanner, InviteChip } from '../social/InviteNotice'
@@ -20,6 +21,14 @@ function AccountLink() {
         aria-label={`Your account: ${session.user.display_name}`}
       >
         <span className="account-name">{session.user.display_name}</span>
+      </NavLink>
+    )
+  }
+  // Without a connection the name is still known.
+  if (session.status === 'unreachable' && session.known) {
+    return (
+      <NavLink to="/account" className="account-link">
+        <span className="account-name">{session.known.display_name}</span>
       </NavLink>
     )
   }
@@ -64,6 +73,7 @@ export function Layout() {
         <AccountLink />
       </header>
       {!board && <LiveBanner />}
+      {!board && <UpdateNotice />}
       <main className="app" id="content" tabIndex={-1}>
         <InviteBanner />
         <Outlet />

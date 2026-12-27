@@ -56,7 +56,9 @@ def _result(game: SoloGameRow) -> PlayerResult | None:
         outcome=_OUTCOMES[game.status],
         filled_cells=rules.filled_cells(_board(game)),
         mistakes=game.mistakes if game.show_mistakes else None,
-        duration_ms=game.elapsed_ms if game.status == "finished" else None,
+        duration_ms=game.elapsed_ms
+        if game.status == "finished" and game.client_result_id is None
+        else None,
     )
 
 
@@ -141,7 +143,9 @@ async def list_levels(db: AsyncSession, user: User, query: rest.LevelQuery) -> r
                 select(
                     SoloGameRow.puzzle_id,
                     # A game with hints completes the level, but sets no best time.
-                    func.min(SoloGameRow.elapsed_ms).filter(SoloGameRow.hints_used == 0),
+                    func.min(SoloGameRow.elapsed_ms).filter(
+                        SoloGameRow.hints_used == 0, SoloGameRow.client_result_id.is_(None)
+                    ),
                 )
                 .where(*mine, SoloGameRow.status == "finished")
                 .group_by(SoloGameRow.puzzle_id)

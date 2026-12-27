@@ -37,6 +37,8 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   blocked_by_you: 'You have blocked this player. Unblock them first.',
   limit_reached: 'The limit for this has been reached.',
   hints_off: 'There are no hints in a game that hides mistakes.',
+  wrong_player: 'This result belongs to another player.',
+  wrong_grid: 'This is not the solution of the level.',
 }
 
 function wait(seconds: number): string {

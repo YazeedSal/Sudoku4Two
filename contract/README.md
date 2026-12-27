@@ -41,6 +41,8 @@ in `app.main`. The server writes its own routes with the same paths, models and 
 | `POST /api/games/{game_id}/hint` | | `SoloHint` (see Hints) |
 | `POST /api/games/{game_id}/pause` | | `SoloGame` |
 | `POST /api/games/{game_id}/resume` | | `SoloGame` |
+| `POST /api/offline/levels` | `{difficulty, count, exclude}` | `OfflineLevels` (see Offline play) |
+| `POST /api/offline/results` | `{ticket, result_id, grid}` | `OfflineResult` |
 | `GET /api/me/stats` | | `PlayerStats` |
 | `GET /api/me/games?page=&page_size=` | | `GameHistoryPage` |
 | `POST /api/rooms` | `{mode, difficulty}` | 201 `Room` |
@@ -92,7 +94,7 @@ Every error is `{"error": {"code", "message", "fields"}}`.
 | 403 | `forbidden`, `invalid_credentials` (wrong current password) |
 | 404 | `not_found` |
 | 405 | `method_not_allowed` |
-| 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused`, `username_taken`, `email_taken`, `already_signed_in`, `penalty`, `tournament_not_running`, `tournament_started`, `join_closed`, `limit_reached`, `wrong_puzzle`, `skip_not_ready`, `own_account`, `blocked_by_you`, `room_full` (invite), `hints_off` |
+| 409 | `game_not_active`, `game_paused`, `given_cell`, `cell_filled`, `move_id_reused`, `username_taken`, `email_taken`, `already_signed_in`, `penalty`, `tournament_not_running`, `tournament_started`, `join_closed`, `limit_reached`, `wrong_puzzle`, `skip_not_ready`, `own_account`, `blocked_by_you`, `room_full` (invite), `hints_off`, `wrong_player`, `wrong_grid` |
 | 422 | `validation_error` |
 | 429 | `rate_limited` |
 | 500 | `internal_error` |
@@ -361,6 +363,44 @@ rows, columns and boxes are counted from 1.
 - A game with a hint earns the base XP without `speed` and `no_mistakes`, and sets no best time:
   the level counts as `completed`, but `best_time_ms` (levels and stats) leaves the game out. So
   does the skill estimate of quick match.
+
+### Offline play
+
+Solo levels downloaded to the device and solved without a connection. Guests too. Races, co-op,
+tournaments, hints and everything else need the server.
+
+1. `POST /api/offline/levels` gives the lowest numbered levels of a difficulty that the player has
+   not solved and does not name in `exclude` (at most 20 a time): the clues, never the solution,
+   and a `ticket` that records that this player was given this level.
+2. The device works the solution out from the clues (every puzzle has exactly one) to mark
+   mistakes, and runs the game by itself: three shown mistakes end an attempt, as online. Failed
+   and unfinished attempts are never sent.
+3. A solved grid is kept on the device until `POST /api/offline/results` has taken it, with the
+   ticket and a `result_id` the device chose for this solve.
+
+What the server does with a result:
+
+- It takes the grid only. There is no time and no mistake count, since neither could be checked.
+  The grid must be the solution (`wrong_grid`), the ticket one it issued (`not_found`) and the
+  caller's own (`wrong_player`: a device that changed hands never gives a result to another).
+- It is **counted once**: the same `result_id` gets the same answer however often and from however
+  many places it is sent (`move_id_reused` if the id comes with another grid or level).
+- It becomes a finished solo game, ended when it **arrived**: that day counts for the streak and
+  the weekly ranking.
+- **XP:** the base only (`solved`), without `no_mistakes` and `speed`; for a level solved before,
+  also online in the meantime, what a repeat gives. An online game of the level that is still open
+  stays open.
+- It sets no best time, and is left out of average times and the skill estimate of quick match.
+  In the history it has `offline: true` and `elapsed_ms: 0`; in `SoloGame` mistakes are hidden.
+- A level that was downloaded earns **no speed bonus** online afterwards: it could be studied
+  before the clock ran.
+- **Limit:** 30 results per player and UTC day (`OFFLINE_GAMES_PER_DAY` in `app/xp/rules.py`).
+  Further ones are answered 429 `limit_reached` with `Retry-After`; the device keeps them and
+  sends them the next day, so nothing is lost. Also 30 downloads and 120 submissions in 10 minutes.
+
+On the device, levels and waiting results are stored per user id. Signing up keeps the user id,
+so a guest's waiting results go to the account. Results of a player who is not signed in wait; a
+guest who signed in to another account cannot come back, so the site warns before that.
 
 ### XP, levels and streaks
 
