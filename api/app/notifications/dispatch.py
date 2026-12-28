@@ -48,8 +48,11 @@ class Dispatcher:
 
     async def drain(self) -> None:
         """Waits until everything submitted is done."""
-        while self._tasks:
-            await asyncio.gather(*self._tasks, return_exceptions=True)
+        while tasks := list(self._tasks):
+            await asyncio.gather(*tasks, return_exceptions=True)
+            # If all were done already, that did not let their own callbacks run: without
+            # this the loop would never end.
+            self._tasks.difference_update(tasks)
 
     async def close(self) -> None:
         for task in self._tasks:

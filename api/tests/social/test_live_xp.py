@@ -208,6 +208,8 @@ async def test_history_uses_its_indexes(friends):
     async with SessionLocal() as db:
         await db.execute(text("SET LOCAL enable_seqscan = off"))
         await db.execute(text("SET LOCAL enable_bitmapscan = off"))
+        # Sorting the few rows of a test can look as cheap as reading them in order.
+        await db.execute(text("SET LOCAL enable_sort = off"))
         query = _history(a.user_id, 20).compile(db.bind, compile_kwargs={"literal_binds": True})
         plan = "\n".join(await db.scalars(text(f"EXPLAIN {query}")))
     assert "ix_games_history" in plan and "ix_live_seats_history" in plan, plan

@@ -1,5 +1,7 @@
 """Who hears that a tournament is about to start."""
 
+import asyncio
+
 from app.notifications import dispatch
 from tests.tournaments.conftest import (  # noqa: F401  (fixtures)
     bank,
@@ -128,3 +130,12 @@ async def test_nothing_is_recorded_without_keys(make_player, frozen_clock, sql):
     frozen_clock.advance(minutes=55)
     await dispatch.tick()
     assert await sql("SELECT 1 FROM tournament_reminders") == []
+
+
+async def test_waiting_ends_when_a_task_is_done_but_not_yet_removed():
+    dispatcher = dispatch.Dispatcher()
+    task = asyncio.create_task(asyncio.sleep(0))
+    await task
+    dispatcher._tasks.add(task)
+    await dispatcher.drain()
+    assert not dispatcher._tasks
