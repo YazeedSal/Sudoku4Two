@@ -14,8 +14,9 @@ _hasher = PasswordHasher(
     parallelism=settings.argon2_parallelism,
     type=Type.ID,
 )
-# Each hash takes argon2_memory_kib of memory, so only a few run at once.
-_limiter = CapacityLimiter(4)
+# Each hash takes argon2_memory_kib of memory (64 MB), so only two run at once, which suits
+# a server with 512 MB. The others wait their turn.
+_limiter = CapacityLimiter(2)
 # Verified against when there is no such account, so that both cases take as long.
 _dummy_hash = _hasher.hash(secrets.token_urlsafe())
 

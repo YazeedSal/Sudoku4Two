@@ -37,13 +37,13 @@ export function PrivacyPage() {
 
         <h2>How long</h2>
         <p>
-          Your account and your play are kept until you delete the account. A guest is kept until you
-          delete the guest data; guests who have not played for a long time may be removed.
+          Your account and your play are kept until you delete the account. A guest is removed
+          after three to six months without a visit, soon after signing out, or when you delete the guest data.
         </p>
         <p>
           A sign-in lasts 30 days (180 for a guest) and is renewed while you keep visiting. A reset
-          link works once, for a short time. Its fingerprint is removed when you change your password,
-          or when you ask for another link a day or more later.
+          link works once, for a short time. Its fingerprint is removed when you set a new password,
+          or about a day later.
         </p>
 
         <h2>On your device</h2>

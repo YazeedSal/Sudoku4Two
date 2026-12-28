@@ -1,8 +1,10 @@
 from datetime import time
+from pathlib import Path
 from typing import Annotated, Literal, Self
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from py_vapid import Vapid02
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -14,11 +16,20 @@ class Settings(BaseSettings):
 
     # The safe value is the default: development conveniences must be asked for.
     app_env: Literal["development", "production"] = "production"
-    public_url: str = "http://localhost:5173"
+    public_url: str = Field(
+        "http://localhost:5173",
+        # Render tells a web service its own address.
+        validation_alias=AliasChoices("public_url", "render_external_url"),
+    )
     """Where people reach the website. Used in the links of emails."""
     allowed_origins: Annotated[list[str], NoDecode] = []
     """Origins that may change state, comma separated. Empty: the origin of public_url."""
     cookie_secure: bool = True
+    web_dir: Path | None = None
+    """The built website, served by this process. Empty: not served (Vite does in development)."""
+    client_ip_header: str = ""
+    """A header the host's proxy always overwrites with the visitor's address. Never set it
+    without such a proxy: anybody could then claim any address."""
 
     session_days: int = Field(30, ge=1)
     guest_session_days: int = Field(180, ge=1)
@@ -43,6 +54,22 @@ class Settings(BaseSettings):
     argon2_time_cost: int = Field(3, ge=1)
     argon2_memory_kib: int = Field(65536, ge=8)
     argon2_parallelism: int = Field(4, ge=1)
+
+    @field_validator("database_url")
+    @classmethod
+    def use_asyncpg(cls, value: str) -> str:
+        """Takes the postgresql:// form that hosts give, and libpq's sslmode parameter."""
+        parts = urlsplit(value)
+        if parts.scheme not in ("postgres", "postgresql", "postgresql+asyncpg"):
+            return value
+        query = [("ssl" if k == "sslmode" else k, v) for k, v in parse_qsl(parts.query)]
+        parts = parts._replace(scheme="postgresql+asyncpg", query=urlencode(query))
+        return urlunsplit(parts)
+
+    @field_validator("web_dir", mode="before")
+    @classmethod
+    def no_web_dir(cls, value: object) -> object:
+        return value or None
 
     @field_validator("allowed_origins", mode="before")
     @classmethod
