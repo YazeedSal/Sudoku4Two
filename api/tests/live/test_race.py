@@ -2,7 +2,11 @@
 
 import json
 
-from app.live import hooks
+from sqlalchemy import select
+
+from app.db import SessionLocal
+from app.live import hooks, rooms
+from app.live.models import LiveMove
 from app.live.service import live
 from tests.live.conftest import SOLUTIONS
 from tests.live.games import count_down, fill, open_room, start
@@ -266,6 +270,19 @@ async def test_a_short_absence_does_not_cost_the_win(pair, frozen_clock):
     await live.sweep()
     finished = await back.expect("finished")
     assert [r["outcome"] for r in finished["results"]] == ["abandoned", "won"]
+
+
+async def test_only_the_latest_moves_are_remembered(pair, frozen_clock, monkeypatch):
+    monkeypatch.setattr(rooms, "MOVES_KEPT", 3)
+    monkeypatch.setattr(rooms, "PRUNE_EVERY", 5)
+    game = await start(*pair, frozen_clock)
+    kept = []
+    for _ in range(6):
+        game.move(game.sa, game.empty[0], 1, "toggle_note")
+        await game.sa.expect("move_accepted")
+        async with SessionLocal() as db:
+            kept.append(sorted(await db.scalars(select(LiveMove.seq))))
+    assert kept[3:] == [[1, 2, 3, 4], [3, 4, 5], [3, 4, 5, 6]]
 
 
 async def test_a_reconnect_continues_and_resends_are_safe(pair, frozen_clock):

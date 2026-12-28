@@ -339,7 +339,7 @@ async def ensure_public(db_factory) -> int:
                 continue
             tournament = TournamentRow(
                 id=uuid.uuid4(),
-                name=f"Daily tournament {day.isoformat()}",
+                name=f"Daily tournament, {day.day} {day:%B}",
                 kind="public",
                 difficulty=rules.PUBLIC_DIFFICULTY,
                 starts_at=starts_at,

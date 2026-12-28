@@ -1,4 +1,5 @@
 import { DIFFICULTY_NAMES, formatTime } from '../game/format'
+import { DATE_LOCALE } from '../dates'
 import type { Tournament, TournamentDifficulty } from '../contract/rest'
 
 export const difficultyName = (difficulty: TournamentDifficulty) =>
@@ -7,9 +8,9 @@ export const difficultyName = (difficulty: TournamentDifficulty) =>
 export const minutesOf = (t: Pick<Tournament, 'starts_at' | 'ends_at'>) =>
   Math.round((Date.parse(t.ends_at) - Date.parse(t.starts_at)) / 60_000)
 
-/** In the visitor's own time zone and language. */
+/** In the visitor's own time zone. */
 export const localTime = (iso: string) =>
-  new Intl.DateTimeFormat(undefined, {
+  new Intl.DateTimeFormat(DATE_LOCALE, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
