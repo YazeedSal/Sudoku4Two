@@ -7,6 +7,7 @@ client gets them in the order of the changes.
 
 import secrets
 import uuid
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -49,6 +50,9 @@ READY_CAP = timedelta(seconds=60)
 # After a restart nobody is disconnected for longer than the server was able to listen.
 RESTART_GRACE = timedelta(seconds=30)
 MOVES_KEPT = 256
+# Older moves are deleted once in so many moves.
+PRUNE_EVERY = 16
+PUZZLES_REMEMBERED = 1000
 JOIN_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 DELETED_NAME = "Deleted player"
 
@@ -167,12 +171,31 @@ def _holder(table: Table, seat: LiveSeat) -> LiveGame | LiveSeat:
     return table.game if table.game.mode == "coop" else seat
 
 
-def _board(puzzle: Puzzle, holder: LiveGame | LiveSeat) -> rules.Board:
+def _board(puzzle: "_Grids", holder: LiveGame | LiveSeat) -> rules.Board:
     return rules.Board(puzzle.clues, holder.grid, tuple(holder.notes))
 
 
-async def _puzzle(table: Table) -> Puzzle:
-    return await table.db.get(Puzzle, table.game.puzzle_id)
+@dataclass(frozen=True, slots=True)
+class _Grids:
+    clues: str
+    solution: str
+
+
+_puzzles: OrderedDict[uuid.UUID, _Grids] = OrderedDict()
+"""The puzzles played lately. A puzzle never changes, and every move needs its game's."""
+
+
+async def _puzzle(table: Table) -> _Grids:
+    puzzle_id = table.game.puzzle_id
+    known = _puzzles.get(puzzle_id)
+    if known is None:
+        stored = await table.db.get_one(Puzzle, puzzle_id)
+        known = _puzzles[puzzle_id] = _Grids(stored.clues, stored.solution)
+        if len(_puzzles) > PUZZLES_REMEMBERED:
+            _puzzles.popitem(last=False)
+    else:
+        _puzzles.move_to_end(puzzle_id)
+    return known
 
 
 async def _filled(table: Table, seat: LiveSeat) -> int:
@@ -673,13 +696,14 @@ async def move(table: Table, seat: LiveSeat, request: messages.Move) -> None:
             filled_cells=filled,
         )
     )
-    await table.db.execute(
-        delete(LiveMove).where(
-            LiveMove.game_id == game.id,
-            LiveMove.board == board_number,
-            LiveMove.seq <= holder.seq - MOVES_KEPT,
+    if holder.seq % PRUNE_EVERY == 0:
+        await table.db.execute(
+            delete(LiveMove).where(
+                LiveMove.game_id == game.id,
+                LiveMove.board == board_number,
+                LiveMove.seq <= holder.seq - MOVES_KEPT,
+            )
         )
-    )
     accepted = messages.MoveAccepted(
         seq=holder.seq,
         move_id=request.move_id,
