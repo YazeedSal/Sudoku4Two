@@ -20,6 +20,13 @@ function Continue() {
   )
 }
 
+const MODES = [
+  { to: '/levels', name: 'Solo', about: 'Levels from easy to expert, at your own pace.' },
+  { to: '/together?mode=race', name: 'Race', about: 'Same puzzle, two boards. First to solve it wins.' },
+  { to: '/together?mode=coop', name: 'Co-op', about: 'One board, solved together with a friend.' },
+  { to: '/tournaments', name: 'Tournaments', about: 'Most puzzles solved in an hour wins. Needs an account.' },
+]
+
 export function HomePage() {
   return (
     <div className="home">
@@ -35,23 +42,26 @@ export function HomePage() {
           <span />
           <span className="tile-theirs">2</span>
         </div>
-        <p>Fill the grid so every row, column and box holds 1 to 9. No account needed.</p>
+        <p>Fill the grid so every row, column and box holds 1 to 9. No account needed to play.</p>
         <div className="home-actions">
           <Continue />
-          <Link to="/levels" className="button-link">
-            Play
-          </Link>
           <ContinueLive />
-          <Link to="/together" className="button-link">
-            Play together
-          </Link>
-          <Link to="/practice" className="text-link">
-            Play a practice puzzle
-          </Link>
+        </div>
+        <ul className="modes">
+          {MODES.map(({ to, name, about }) => (
+            <li key={to}>
+              <Link to={to}>
+                <strong>{name}</strong>
+                <span>{about}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="home-actions">
+          <NextDaily />
           <Link to="/offline" className="text-link">
             Play offline
           </Link>
-          <NextDaily />
           <InstallCard />
         </div>
       </Page>

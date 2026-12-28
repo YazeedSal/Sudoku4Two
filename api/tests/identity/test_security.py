@@ -1,12 +1,12 @@
 import logging
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from app.config import Settings, settings
 from app.db import get_session
 from app.identity import ratelimit
-from app.identity.mail import LogMailer, NoMailer, get_mailer
+from app.identity.mail import LogMailer, ResendMailer, get_mailer
 from app.main import app
 from app.origin import OriginCheckMiddleware, origin_allowed
 from tests.identity.helpers import NEW_PASSWORD, PASSWORD, account, cookie, error, sign_up
@@ -285,10 +285,9 @@ async def test_reset_link_is_logged_only_in_development(monkeypatch, caplog):
     link = "https://test/reset-password#token=SECRET"
     with pytest.raises(RuntimeError):
         LogMailer()
-    assert isinstance(get_mailer(), NoMailer)
-    await get_mailer().send_password_reset("ada@example.com", link)
-    assert "not sent" in caplog.text
-    assert "SECRET" not in caplog.text and "ada@example.com" not in caplog.text
+    assert get_mailer() is None
+    monkeypatch.setattr(settings, "resend_api_key", SecretStr("key"))
+    assert isinstance(get_mailer(), ResendMailer)
 
     monkeypatch.setattr(settings, "app_env", "development")
     assert isinstance(get_mailer(), LogMailer)

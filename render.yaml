@@ -1,0 +1,54 @@
+# What Render creates from this repository. See "Publish" in README.md.
+# The region cannot be changed afterwards; both must be in the same one.
+services:
+  - type: web
+    name: sudoku4two
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb
+    # Live games and rate limits are in the server's memory: never more than one.
+    numInstances: 1
+    # A service with a disk is stopped before its new version starts. Nothing is written
+    # to it: it is what keeps two servers from running side by side during a deploy.
+    disk:
+      name: one-at-a-time
+      mountPath: /var/disk
+      sizeGB: 1
+    preDeployCommand: /app/release.sh
+    healthCheckPath: /api/health
+    # Only when the CI checks of the commit passed.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sudoku4two-db
+          property: connectionString
+      # Render's proxy (Cloudflare) overwrites this header with the visitor's address.
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      # The public address and the address people can write to, both shown to everybody.
+      - key: VITE_SITE_URL
+        sync: false
+      - key: VITE_CONTACT_EMAIL
+        sync: false
+      # Password reset emails; off while empty.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Notifications; off while empty. Asked for when the Blueprint is created.
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+
+databases:
+  - name: sudoku4two-db
+    region: frankfurt
+    plan: 0.1c-256mb
+    postgresMajorVersion: "18"
+    databaseName: sudoku4two
+    user: sudoku4two
+    diskSizeGB: 1
+    # Reachable only from services of the same account and region.
+    ipAllowList: []

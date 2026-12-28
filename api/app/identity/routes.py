@@ -122,6 +122,9 @@ async def sign_up(
     if user is not None and not user.is_guest:
         raise already
     limits.check(limits.SIGN_UP_PER_IP, limits.client_address(request))
+    # Hashing can wait its turn: no database connection is held meanwhile, or a burst of
+    # sign-ins would use them all up. The same before the other hashes below.
+    await db.commit()
     account = {
         "username": body.username,
         "email": body.email,
@@ -168,6 +171,7 @@ async def sign_in(
     column = User.email if "@" in body.identifier else User.username
     user = await db.scalar(select(User).where(func.lower(column) == func.lower(body.identifier)))
     password_hash = user.password_hash if user else None
+    await db.commit()
     if not await verify_password(password_hash, body.password):
         raise wrong
 
@@ -211,6 +215,7 @@ async def change_password(
 ) -> auth.Me:
     limits.check(limits.PASSWORD_CHECK_PER_USER, str(user.id))
     old_hash = user.password_hash
+    await db.commit()
     if not await verify_password(old_hash, body.current_password):
         raise _wrong_password()
     new_hash = await hash_password(body.new_password)
@@ -233,17 +238,20 @@ async def change_password(
     "/password-reset",
     operation_id="requestPasswordReset",
     status_code=202,
-    responses=errors(403, 429),
+    responses=errors(403, 429, 503),
 )
 async def request_password_reset(
     body: auth.PasswordResetRequest,
     request: Request,
     tasks: BackgroundTasks,
-    mailer: Annotated[Mailer, Depends(get_mailer)],
+    mailer: Annotated[Mailer | None, Depends(get_mailer)],
 ) -> auth.Done:
     # Both limits apply whether or not there is such an account.
     limits.check(limits.RESET_REQUEST_PER_IP, limits.client_address(request))
     limits.check(limits.RESET_REQUEST_PER_EMAIL, body.email.lower())
+    if mailer is None:
+        # The same for every address.
+        raise ApiError(503, "email_unavailable", "This site cannot send email at the moment.")
     tasks.add_task(send_reset_link, body.email, mailer)
     return DONE
 
@@ -255,14 +263,12 @@ async def reset_password(
     body: auth.ResetPasswordRequest, request: Request, response: Response, db: Database
 ) -> auth.Done:
     limits.check(limits.RESET_PER_IP, limits.client_address(request))
+    # Before the token is looked up, which locks the user's row.
+    password_hash = await hash_password(body.new_password)
     user_id = await use_reset_token(db, body.token)
     if user_id is None:
         raise ApiError(400, "invalid_token", "This reset link is not valid any more.")
-    await db.execute(
-        update(User)
-        .where(User.id == user_id)
-        .values(password_hash=await hash_password(body.new_password))
-    )
+    await db.execute(update(User).where(User.id == user_id).values(password_hash=password_hash))
     await end_all_sessions(db, user_id)
     await drop_reset_tokens(db, user_id)
     await db.commit()
@@ -276,6 +282,7 @@ async def delete_account(
 ) -> auth.Done:
     if not user.is_guest:
         limits.check(limits.PASSWORD_CHECK_PER_USER, str(user.id))
+        await db.commit()
         if body.password is None or not await verify_password(user.password_hash, body.password):
             raise _wrong_password()
     # Sessions and reset tokens go with the row (ON DELETE CASCADE). The conditions make

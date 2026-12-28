@@ -1,0 +1,15 @@
+# Only what the image is built from.
+*
+!api/app
+!api/engine
+!api/migrations
+!api/alembic.ini
+!api/pyproject.toml
+!api/uv.lock
+!web
+!scripts/start.sh
+!scripts/release.sh
+web/node_modules
+web/dist
+**/__pycache__
+**/.env*

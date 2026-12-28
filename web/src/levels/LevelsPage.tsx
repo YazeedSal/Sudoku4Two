@@ -33,7 +33,7 @@ export function LevelsPage() {
         </ul>
         <p>
           <Link to="/practice" className="text-link">
-            Practise without an account
+            Play a practice puzzle
           </Link>
         </p>
         <p>

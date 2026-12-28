@@ -28,6 +28,7 @@ test('the home page leads to the board, and focus moves to the new heading', asy
   const server = stubServer({ 'GET /api/auth/me': SIGNED_OUT })
   visit('/')
   expect(document.body).toHaveFocus()
+  await userEvent.click(screen.getByRole('link', { name: /^Solo.*own pace/ }))
   await userEvent.click(screen.getByRole('link', { name: 'Play a practice puzzle' }))
   expect(screen.getByRole('grid', { name: 'Sudoku board' })).toBeInTheDocument()
   expect(window.location.pathname).toBe('/practice')
@@ -36,6 +37,13 @@ test('the home page leads to the board, and focus moves to the new heading', asy
   await userEvent.click(screen.getAllByRole('gridcell')[1])
   await userEvent.keyboard('2')
   expect(server.calls()).toEqual([])
+})
+
+test('the home page opens co-op with co-op chosen', async () => {
+  stubServer({ 'GET /api/auth/me': SIGNED_OUT })
+  visit('/')
+  await userEvent.click(screen.getByRole('link', { name: /^Co-op/ }))
+  expect(screen.getByRole('radio', { name: /^Co-op/ })).toBeChecked()
 })
 
 test('the header offers to sign in and remembers the page', async () => {

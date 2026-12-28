@@ -211,6 +211,7 @@ export type ErrorCode =
       | "wrong_grid"
       | "push_unavailable"
       | "push_endpoint_refused"
+      | "email_unavailable"
     )
   | MoveRejectReason;
 

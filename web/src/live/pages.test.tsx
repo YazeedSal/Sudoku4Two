@@ -270,7 +270,7 @@ test('looking at another page keeps the seat, says so, and gives up nothing', as
 test('leaving the waiting room page is not being ready', async () => {
   await open(joined('race'), waiting('race'))
   await userEvent.click(await button('I am ready'))
-  await userEvent.click(screen.getByRole('link', { name: 'Levels' }))
+  await userEvent.click(screen.getByRole('link', { name: 'Solo levels' }))
   await waitFor(() =>
     expect(socket().of('ready')).toEqual([
       { type: 'ready', ready: true },

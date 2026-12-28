@@ -464,6 +464,8 @@ async def test_rankings_use_their_indexes(database):
         assert await db.scalar(leaderboard.xp_of(this_week, a)) == 35
         # Too few rows for the planner to prefer an index by itself.
         await db.execute(text("SET LOCAL enable_seqscan = off"))
+        await db.execute(text("SET LOCAL enable_bitmapscan = off"))
+        await db.execute(text("SET LOCAL enable_sort = off"))
         for query, index in (
             (leaderboard.top(None, 2), "ix_player_xp_total"),
             (week, "ix_weekly_xp_ranking"),

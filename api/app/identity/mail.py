@@ -1,15 +1,20 @@
-"""Sending email. There is no provider yet.
+"""Sending email, through Resend: https://resend.com/docs/api-reference/emails/send-email
 
-To go live: write a Mailer that calls the provider, return it from get_mailer,
-and set PUBLIC_URL to the website's address.
+Without RESEND_API_KEY nothing can be sent. Development writes the link to the log instead.
 """
 
+import html
 import logging
 from typing import Protocol
+
+import httpx
 
 from app.config import settings
 
 logger = logging.getLogger(__name__)
+
+RESEND_URL = "https://api.resend.com/emails"
+TIMEOUT_SECONDS = 5.0
 
 
 class Mailer(Protocol):
@@ -28,10 +33,50 @@ class LogMailer:
         logger.warning("Development mail to %s: reset your password at %s", to, link)
 
 
-class NoMailer:
+class ResendMailer:
+    """Logs a failure without the address, the link or the key."""
+
     async def send_password_reset(self, to: str, link: str) -> None:
-        logger.error("No email provider is configured: a password reset email was not sent.")
+        try:
+            async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+                response = await _post(client, _reset_email(to, link))
+        except Exception as error:
+            # Only the kind of error: its message can quote what was sent.
+            logger.error("A password reset email was not sent: %s.", type(error).__name__)
+            return
+        if not response.is_success:
+            logger.error("A password reset email was not sent: HTTP %s.", response.status_code)
 
 
-def get_mailer() -> Mailer:
-    return LogMailer() if settings.app_env == "development" else NoMailer()
+async def _post(client: httpx.AsyncClient, body: dict) -> httpx.Response:
+    headers = {"Authorization": f"Bearer {settings.resend_api_key.get_secret_value()}"}
+    try:
+        return await client.post(RESEND_URL, json=body, headers=headers)
+    except (httpx.ConnectError, httpx.ConnectTimeout):
+        # Nothing was sent, so trying once more cannot send it twice.
+        return await client.post(RESEND_URL, json=body, headers=headers)
+
+
+def _reset_email(to: str, link: str) -> dict:
+    intro = "Somebody, hopefully you, asked to choose a new password for your Sudoku4Two account."
+    once = f"The link works once, for {settings.reset_token_minutes} minutes."
+    ignore = "If you did not ask for this, you can ignore this email. Your password is unchanged."
+    address = html.escape(link)
+    return {
+        "from": f"{settings.mail_from_name} <{settings.mail_from}>",
+        "to": [to],
+        "subject": "Choose a new password for Sudoku4Two",
+        "text": f"{intro}\n\n{link}\n\n{once}\n\n{ignore}\n",
+        "html": (
+            f"<!doctype html><html><body><p>{intro}</p><p>Open this address:</p>"
+            f'<p><a href="{address}">{address}</a></p>'
+            f"<p>{once}</p><p>{ignore}</p></body></html>"
+        ),
+    }
+
+
+def get_mailer() -> Mailer | None:
+    """None: this server cannot send email."""
+    if settings.app_env == "development":
+        return LogMailer()
+    return ResendMailer() if settings.resend_api_key.get_secret_value() else None

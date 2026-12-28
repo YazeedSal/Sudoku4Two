@@ -3,10 +3,9 @@
 Limits: they start again when the server restarts, and each worker process
 counts for itself. For more than one process, give RateLimiter a shared store.
 
-The client address is the one the ASGI server reports. No header is read here.
-Uvicorn replaces the address with X-Forwarded-For only for connections from the
-proxies in --forwarded-allow-ips (default 127.0.0.1). Behind a proxy on another
-machine that option must name it, or all visitors share one limit.
+The client address is the one in the ASGI scope. No header is read here: behind a
+proxy, CLIENT_IP_HEADER names the one it writes (app/guard.py), or all visitors share
+one limit.
 """
 
 import ipaddress
@@ -39,6 +38,9 @@ SIGN_IN_PER_IP_AND_NAME = Limit("sign-in-ip-name", 10, 15 * MINUTES)
 SIGN_IN_PER_NAME = Limit("sign-in-name", 50, 15 * MINUTES)
 RESET_REQUEST_PER_IP = Limit("reset-ip", 10, HOUR)
 RESET_REQUEST_PER_EMAIL = Limit("reset-email", 3, HOUR)
+# Emails really sent, so that Resend's free plan (100 a day) is not used up. Reaching it is
+# silent: the answer to a request never depends on it.
+RESET_MAILS_PER_DAY = Limit("reset-mail-all", 90, 24 * HOUR)
 RESET_PER_IP = Limit("reset-confirm-ip", 20, HOUR)
 PASSWORD_CHECK_PER_USER = Limit("password-user", 10, 15 * MINUTES)
 # Far above what a person does, also when undo sends several moves at once.
