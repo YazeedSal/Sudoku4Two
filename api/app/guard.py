@@ -86,6 +86,9 @@ class SecurityHeadersMiddleware:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
                 headers.update(SECURITY_HEADERS)
+                # FastAPI's own /docs, in development, loads its scripts from elsewhere.
+                if settings.web_dir is None and scope["path"] in ("/docs", "/redoc"):
+                    del headers["Content-Security-Policy"]
                 if settings.app_env != "development":
                     headers["Strict-Transport-Security"] = "max-age=31536000"
             await send(message)

@@ -60,7 +60,7 @@ async def test_what_others_share_with_a_removed_guest_stays(make_client):
     puzzle = uuid.uuid4()
     await sql(
         "INSERT INTO puzzles (id, clues, solution, difficulty, score, pool) VALUES "
-        "(:id, :clues, :solution, 'easy', 1, 'room') ON CONFLICT DO NOTHING",
+        "(:id, :clues, :solution, 'easy', 1, 'room')",
         id=puzzle,
         clues="0" * 81,
         solution="1" * 81,
@@ -116,6 +116,8 @@ async def test_what_others_share_with_a_removed_guest_stays(make_client):
     await sql("DELETE FROM users")
     await cleanup.tick()
     assert await sql("SELECT 1 FROM live_games") == []
+    await sql("DELETE FROM tournaments")
+    await sql("DELETE FROM puzzles WHERE id = :id", id=puzzle)
 
 
 async def test_expired_and_used_reset_tokens_and_old_moves_go(make_client):

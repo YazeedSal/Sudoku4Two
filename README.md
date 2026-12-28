@@ -56,6 +56,9 @@ Stop both to see it offline. Use a port other than the one of `npm run dev`: a s
 belongs to the whole address and would go on serving the built files there. To remove one, use the
 browser's site settings (clear site data).
 
+On a database with games finished before XP existed, run `uv run python -m app.xp.backfill` in
+`api/` once after upgrading. It only adds missing awards, so it is safe to repeat.
+
 The development database lives in `.pgdata/` on port 5433, separate from any system PostgreSQL.
 
 ## Live games
@@ -162,7 +165,7 @@ To load an export instead, see Render's page "PostgreSQL recovery and backups" (
 
 ### Roll back
 
-Service > **Events**, **Rollback** next to the last good deploy, confirm. This turns automatic
+Service > **Deploys**, **Rollback** next to the last good deploy, confirm. This turns automatic
 deploys off: after fixing the problem, turn them on again under **Settings**. The database is not
 rolled back. An older version runs on the newer schema, so a migration that removes or renames
 something needs a restore instead.
