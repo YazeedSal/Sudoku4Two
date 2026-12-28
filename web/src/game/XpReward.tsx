@@ -1,4 +1,7 @@
+import { Link, useLocation } from 'react-router'
 import type { XpGain, XpPart } from '../contract/rest'
+import { withNext } from '../safePath'
+import { useSession } from '../session/context'
 import './xp.css'
 
 const PARTS: Record<XpPart['kind'], string> = {
@@ -23,6 +26,8 @@ export function XpReward({
   /** Why a puzzle solved before earned little. The default speaks of solo levels. */
   repeatHint?: string
 }) {
+  const { session } = useSession()
+  const { pathname } = useLocation()
   if (!xp) return null
   const repeat = xp.parts.some((part) => part.kind === 'repeat')
   return (
@@ -49,6 +54,13 @@ export function XpReward({
             <span />
           </span>
           Level up! You reached level {xp.level_after}.
+        </p>
+      )}
+      {session.status === 'signed-in' && session.user.is_guest && (
+        <p className="hint">
+          You play as a guest, on this browser only.{' '}
+          <Link to={withNext('/sign-up', pathname)}>Create an account</Link> to keep your XP and get
+          on the leaderboard.
         </p>
       )}
     </div>

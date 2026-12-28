@@ -127,7 +127,8 @@ Every error is `{"error": {"code", "message", "fields"}}`.
 - Every request that changes something, and the WebSocket handshake, needs an `Origin` header
   from an allowed origin. Browsers send it by themselves; other clients must add it.
 - A visitor starts with `GET /api/auth/me`; on 401, `POST /api/auth/guest`.
-- Signing up as a guest keeps the same `user_id` and display name. Signing in to another account
+- Signing up as a guest keeps the same `user_id`, and the display name if the guest had chosen
+  one; a random guest name becomes the username. Signing in to another account
   from a guest session leaves the guest's progress with the guest; nothing is merged.
 - `identifier` is an email or a username, without surrounding spaces.
 - Changing the password ends all other sessions. Resetting it ends all sessions.

@@ -169,6 +169,10 @@ test('the finish screen says what was earned and celebrates a new player level',
   enter(last, right(last))
   await screen.findByRole('heading', { name: 'Solved!' })
   expect(screen.getByText('+29 XP')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+    'href',
+    '/sign-up?next=%2Fplay%2Fg1',
+  )
   expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
     'Solving it +20',
     'No mistakes +5',

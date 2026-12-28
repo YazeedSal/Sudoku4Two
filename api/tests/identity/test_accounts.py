@@ -43,12 +43,18 @@ async def test_cookie_flags_and_only_a_hash_is_stored(client, sql):
     assert token not in response.text
 
 
+async def test_sign_up_keeps_a_name_the_guest_chose(client):
+    await client.post("/api/auth/guest")
+    await client.patch("/api/auth/me", json={"new_display_name": "Lucky Ada"})
+    assert (await sign_up(client, username="Ada_1"))["display_name"] == "Lucky Ada"
+
+
 async def test_sign_up_turns_the_guest_into_the_account(client, sql):
     guest = (await client.post("/api/auth/guest")).json()
     old = cookie(client)
     me = await sign_up(client, username="Ada_1")
     assert me["user_id"] == guest["user_id"]
-    assert me["display_name"] == guest["display_name"]
+    assert me["display_name"] == "Ada_1"
     assert not me["is_guest"] and me["username"] == "Ada_1" and me["email"] == "ada@example.com"
     assert cookie(client) != old
     assert (await sql("SELECT count(*) FROM users"))[0][0] == 1

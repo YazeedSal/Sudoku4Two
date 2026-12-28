@@ -120,9 +120,9 @@ test('shows level, streak, difficulties, games with others and history', async (
   expect(screen.getByRole('row', { name: /Medium 0 0 .*none .*none/ })).toBeInTheDocument()
   const history = within(await screen.findByRole('region', { name: 'Past games' }))
   const rows = history.getAllByRole('listitem').map((row) => row.textContent)
-  expect(rows[0]).toBe('Solo, easy, level 3Solved20 Dec 2026, 1:05+29 XP')
-  expect(rows[1]).toBe('Race, easyLost20 Dec 2026, 1:05+14 XP')
-  expect(rows[2]).toBe('Co-op, easyGave up20 Dec 2026, 1:05No XP')
+  expect(rows[0]).toBe('Solo, easy, level 3SolvedDec 20, 2026, 1:05+29 XP')
+  expect(rows[1]).toBe('Race, easyLostDec 20, 2026, 1:05+14 XP')
+  expect(rows[2]).toBe('Co-op, easyGave upDec 20, 2026, 1:05No XP')
 })
 
 test('the history is paged', async () => {

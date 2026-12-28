@@ -14,7 +14,7 @@ from app.identity import ratelimit as limits
 from app.identity.deps import AccountUser, CurrentUser, Database, OptionalUser
 from app.identity.mail import Mailer, get_mailer
 from app.identity.models import EMAIL_INDEX, USERNAME_INDEX, User
-from app.identity.names import guest_name
+from app.identity.names import guest_name, is_guest_name
 from app.identity.passwords import hash_password, needs_rehash, verify_password
 from app.identity.reset import drop_reset_tokens, send_reset_link, use_reset_token
 from app.identity.sessions import (
@@ -139,6 +139,9 @@ async def sign_up(
             await db.refresh(user)
         else:
             # The guest's row becomes the account, unless another request got there first.
+            # A name the guest chose stays; a made-up one gives way to the username.
+            if is_guest_name(user.display_name):
+                account["display_name"] = body.username
             user = await db.scalar(
                 update(User)
                 .where(User.id == user.id, User.username.is_(None))

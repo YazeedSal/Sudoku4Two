@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { friendlyMessage } from '../api/messages'
+import { DATE_LOCALE } from '../dates'
 import type { HistoryGame, Me, PlayerStats } from '../contract/rest'
 import { DIFFICULTY_NAMES, formatTime } from '../game/format'
 import { Page } from '../layout/Page'
@@ -240,7 +241,7 @@ function History() {
               <p className="history-outcome">{outcome(game)}</p>
               <p className="history-facts">
                 <time dateTime={game.ended_at}>
-                  {new Date(game.ended_at).toLocaleDateString('en-GB', {
+                  {new Date(game.ended_at).toLocaleDateString(DATE_LOCALE, {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
