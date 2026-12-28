@@ -76,9 +76,11 @@
   }
 }
 
-/* One column: the hint takes the place of what can wait until it is closed. */
+/*
+ * One column: the hint takes the place of what can wait until it is closed. Not of the notes
+ * and undo: many hints are followed by changing a note. On a small screen they are a scroll away.
+ */
 @media (max-width: 51.99rem) and (orientation: portrait), (max-width: 33.99rem) {
-  .play-hinting .tools,
   .play-hinting .play-extra,
   .play-hinting .play-note:not(:has(.connection:not(:empty), [role='alert'])) {
     position: absolute;
@@ -96,7 +98,6 @@
 /* No height to spare: the bar as well, and a long text scrolls inside the hint. */
 @media (max-height: 44rem) {
   .play-hinting .play-bar,
-  .play-hinting .tools,
   .play-hinting .play-note:not(:has(.connection:not(:empty), [role='alert'])) {
     position: absolute;
     grid-area: auto;
